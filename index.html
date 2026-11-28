@@ -2687,7 +2687,7 @@ var BG_KEY='shisochan_bg';
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 4.05</div>
+    <div class="ps-version">version 4.06</div>
     <div class="ps-test-badge">試験放送中</div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -3080,6 +3080,10 @@ try{ IS_TVAPP=/ShisochanTV\//.test(navigator.userAgent); }catch(_){}
 var IS_STOREAPP=(function(){
   try{
     if(/ShisochanApp\//.test(navigator.userAgent)) return 'ios';
+    // ★lab 4.82：作り替えた Android 版（Capacitor 1.1.0）は名乗りに「ShisochanDroid/」を足して開く。
+    //   見分けないと「ホーム画面に追加」の案内が出ていた（依頼者「ホーム画面に追加する？マークが右下に出ている。これは出ないようにした上で」2026-11-29）。
+    //   'droid' は 'ios'・'android' の処理には入らない（効くのは regHome と、追加した数に入れない所だけ）
+    if(/ShisochanDroid\//.test(navigator.userAgent)) return 'droid';
     if(/^android-app:\/\/net\.shisochan\.app/.test(document.referrer||'')){ try{ sessionStorage.setItem('sc_twa','1'); }catch(_){} return 'android'; }
     if(sessionStorage.getItem('sc_twa')==='1') return 'android';
   }catch(_){}
@@ -3102,7 +3106,11 @@ var SC_DROID=(function(){ try{
 //   （依頼者「横画面の時の上の余白がなおってない」→「アプリを更新して消す」・「全画面云々のポップアップもうざすぎる 出ないようにしろ」2026-11-28）。
 //   ページから全画面を頼む（requestFullscreen）と Chrome が「全画面表示を終了するには…」を毎回出すので、アプリに開き直してもらって帯を隠す。
 //   1.0.1 以前のアプリ・ブラウザでは形を頼まない（'' を返す）
-function droidWantMode(){ try{ if(!SC_DROID||!SC_DROID.mode) return ''; return isLandscapeNow()?'imm':'std'; }catch(_){ return ''; } }
+// ★lab 4.81：表示の形は頼まない（いつも ''）。開き直すとページが読み直しになり、全画面のボタンを押すたびに放送開始の画面へ戻っていた
+//   （依頼者「4.05のほうも全画面にするたびに放送開始画面にもどるというクソみたいな症状がでてた」2026-11-28）。
+//   imm でも上に約40の空きが残ると moto g06・1.0.2 で実測済み＝頼む得も無い。4.80 の「横向きで触ったら本物の全画面」は、
+//   全画面のたびに案内が出るので却下（依頼者「こんなクソ仕様使えるか」2026-11-28）。横の帯はアプリの作り替えで根治する
+function droidWantMode(){ return ''; }
 function droidApplyColor(hex, wantPlay){
   try{
     if(!SC_DROID||!/^#[0-9a-fA-F]{6}$/.test(hex||'')) return false;
@@ -6977,8 +6985,26 @@ function holdRelease(){
   if(window._scBgResume){ try{ window._scBgResume(); }catch(_){} return; }
   try{ ytPlayer.playVideo(); }catch(_){}
 }
+// ★lab 4.82：歯車は、指が歯車の近くに触れた時だけ開く（依頼者「たびたび意図せず設定画面が開くことがある」「手の一部が画面に触れていたからかもしれない」2026-11-29）。
+//   作り替えた Android 版の横向きは時計の帯が無く、歯車が画面の右上の角（右から 6・上から 13）にある。
+//   画面の端に触れた手を Chrome が近くのボタンに寄せて「押した」にするため、端に触れただけで開いていた
+//   （moto g06 の試しの版で、歯車の外の (936,2)(914,2)(937,17) を触って3回とも開いた。この形にした後は3回とも開かず、歯車の上の3点は開いた）。
+//   指で触れた点が、歯車の周り 8 以内で、しかも画面の端 5 より内側の時だけ開く。リモコン（テレビ）とマウスは今までどおり
+var _gearDown={t:0,x:-1,y:-1};
+document.addEventListener('pointerdown',function(e){ if(e.pointerType!=='touch') return; _gearDown={t:Date.now(),x:e.clientX,y:e.clientY}; },{passive:true,capture:true});
+function _gearTouchMiss(){
+  try{
+    if(Date.now()-_gearDown.t>1000) return false;
+    var g=document.getElementById('h-gear'); if(!g) return false;
+    var r=g.getBoundingClientRect(), m=8, ed=5, x=_gearDown.x, y=_gearDown.y;
+    var near=x>=r.left-m&&x<=r.right+m&&y>=r.top-m&&y<=r.bottom+m;
+    var edge=x<ed||y<ed||x>innerWidth-ed||y>innerHeight-ed;
+    return !near||edge;
+  }catch(_){ return false; }
+}
 function openSettings(){
   if(isTapBlocked()) return;
+  if(_gearTouchMiss()) return;
   var p=document.getElementById('settings-panel');
   if(!p) return;
   tvWrapSettings();
