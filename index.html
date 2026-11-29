@@ -2687,7 +2687,7 @@ var BG_KEY='shisochan_bg';
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 4.06</div>
+    <div class="ps-version">version 4.07</div>
     <div class="ps-test-badge">試験放送中</div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -9349,7 +9349,13 @@ NTF.sw=NTF.lab?'sw-lab.js':'sw.js'; NTF.scope=NTF.lab?'./lab':'./';
 // そのため、アプリの通知（Apple の APNs）で受け取る。端末の番号（トークン）は受付係の /push/apns に預ける。
 // 送るのは今までどおり管理アプリの「新番組を通知する」（受付係が Web の宛先とアプリの宛先の両方に送る）。
 // 使う部品は Capacitor の公式の通知部品（@capacitor/push-notifications）。アプリが Capacitor の窓口をページに差し込む
-function _ntfApp(){ try{ return (IS_STOREAPP==='ios'&&window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.PushNotifications)||null; }catch(_){ return null; } }
+// ★lab 4.83：作り替えた Android 版も同じ部品で受け取る（Google の FCM・段3 2026-11-29 依頼者「段3を始めて」）。
+//   使えるのは 1.2 から（1.1.0 には Firebase の設定が入っておらず、番号を頼むとアプリが落ちるおそれがある）。名乗り ShisochanDroid/1.2 で見分ける。
+//   番号は受付係の /push/fcm に預ける（iPhone の番号とは形が違うので別の受け口）
+var DROID_FCM=(function(){ try{ var m=navigator.userAgent.match(/ShisochanDroid\/(\d+)\.(\d+)/); return !!m&&(+m[1]>1||(+m[1]===1&&+m[2]>=2)); }catch(_){ return false; } })();
+function _ntfApp(){ try{ return ((IS_STOREAPP==='ios'||(IS_STOREAPP==='droid'&&DROID_FCM))&&window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.PushNotifications)||null; }catch(_){ return null; } }
+// 預け先と、覚えておく欄（iPhone は前からの名前のまま）
+function _ntfAppWay(){ return IS_STOREAPP==='droid'?{sub:'/push/fcm',unsub:'/push/fcm-unsub',key:'sc_fcm_tok'}:{sub:'/push/apns',unsub:'/push/apns-unsub',key:'sc_apns_tok'}; }
 // 端末の番号をもらう（許可が済んでいる時だけ呼ぶ）。20秒で返事が無ければあきらめる
 function _ntfAppToken(P){
   return new Promise(function(ok,ng){
@@ -9364,8 +9370,9 @@ function _ntfAppToken(P){
   });
 }
 function _ntfAppSend(tok){
-  return fetch(NTF.api+'/push/apns',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tok,lab:NTF.lab})})
-    .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); nvSet('sc_apns_tok',tok); });
+  var w=_ntfAppWay();
+  return fetch(NTF.api+w.sub,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tok,lab:NTF.lab})})
+    .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); nvSet(w.key,tok); });
 }
 function ntfSupported(){ try{ if(_ntfApp()) return true; return !IS_TVAPP&&('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window); }catch(_){ return false; } }
 function ntfOn(){ try{ if(_ntfApp()) return nvGet('sc_ntf_on')===true; return ntfSupported()&&Notification.permission==='granted'&&nvGet('sc_ntf_on')===true; }catch(_){ return false; } }
@@ -9397,9 +9404,9 @@ function ntfEnable(){
 function ntfDisable(){
   nvSet('sc_ntf_on',false);
   if(_ntfApp()){
-    var tok=nvGet('sc_apns_tok'); nvSet('sc_apns_tok','');
+    var w=_ntfAppWay(), tok=nvGet(w.key); nvSet(w.key,'');
     if(!tok) return Promise.resolve();
-    return fetch(NTF.api+'/push/apns-unsub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tok})}).catch(function(){});
+    return fetch(NTF.api+w.unsub,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tok})}).catch(function(){});
   }
   try{ if(navigator.clearAppBadge) navigator.clearAppBadge().catch(function(){}); }catch(_){}
   if(!ntfSupported()) return Promise.resolve();
@@ -9458,7 +9465,7 @@ function ntfTakeProg(){
       if(!st||st.receive!=='granted'){ if(nvGet('sc_ntf_on')===true){ nvSet('sc_ntf_on',false); try{ renderOpts(); }catch(_){} } return; }
       // 受け取る設定の時は、開くたびに番号を確かめる（Apple の勧め：番号は変わることがある）。変わった時だけ預け直す
       if(nvGet('sc_ntf_on')!==true) return;
-      _ntfAppToken(P).then(function(tok){ if(tok&&tok!==nvGet('sc_apns_tok')) return _ntfAppSend(tok); })
+      _ntfAppToken(P).then(function(tok){ if(tok&&tok!==nvGet(_ntfAppWay().key)) return _ntfAppSend(tok); })
         .catch(function(e){ try{ console.warn('[お知らせ] '+((e&&e.message)||e)); }catch(_){} });
     }).catch(function(){});
   }catch(_){}
