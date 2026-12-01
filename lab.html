@@ -2348,9 +2348,26 @@ body{font-family:'Zen Maru Gothic','Zen Kaku Gothic New','Noto Sans JP',sans-ser
 #ps-clock i{display:inline-block;font-style:normal;width:.54em;text-align:center;}
 #ps-clock i.cc{width:.28em;}
 #power-screen .ps-btn{margin-top:4px;background:none;padding:0;border-radius:0;letter-spacing:0;color:inherit;
-  display:flex;flex-direction:column;align-items:center;gap:11px;}
-.ps-go-c{width:116px;height:116px;border-radius:50%;background:var(--gold);color:var(--forest);display:grid;place-items:center;
-  box-shadow:0 0 0 5px rgba(232,184,74,.3),0 5px 0 0 #9f781c;}
+  display:flex;flex-direction:column;align-items:center;gap:11px;isolation:isolate;}
+.ps-go-c{position:relative;width:116px;height:116px;border-radius:50%;background:var(--gold);color:var(--forest);display:grid;place-items:center;
+  box-shadow:0 5px 0 0 #9f781c;}
+/* ★lab 4.85（2026-12-02 依頼者「丸の縁が光って回転しているような（光の当たる角度が回転するように変わっているような）演出も加えろ」・見本の案B）：
+   前の淡い金の輪（外側 5px）の場所を金属の輪にして、光の当たる向きが1周4秒でゆっくり回る。明るい所が向かい合って2つ、間は暗い金。
+   輪（::after）と外のにじみ（::before）は丸の後ろ（z-index:-1・ボタンが重なりの基準）に置き、丸の下の影が輪の上に重なる＝今と同じ立体。
+   回すのは輪ごと（transform）。放送開始の画面は display:none で隠すので、隠れている間は回らない。丸・▶・影・字は変えない */
+.ps-go-c::before,.ps-go-c::after{content:"";position:absolute;border-radius:50%;pointer-events:none;z-index:-1;
+  animation:psRing 4s linear infinite;}
+.ps-go-c::after{inset:-5px;
+  background:conic-gradient(from 0deg,#7a5a12 0deg,#c8992a 30deg,#fff4d0 58deg,#ffe9a8 66deg,#c8992a 96deg,#6e5010 135deg,
+    #a7801e 180deg,#e8c46a 232deg,#f6dc95 242deg,#c8992a 268deg,#7a5a12 320deg,#7a5a12 360deg);
+  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 5.5px),#000 calc(100% - 5px));
+          mask:radial-gradient(closest-side,transparent calc(100% - 5.5px),#000 calc(100% - 5px));}
+.ps-go-c::before{inset:-14px;filter:blur(6px);
+  background:conic-gradient(from 0deg,transparent 20deg,rgba(255,236,180,.45) 60deg,transparent 100deg,
+    transparent 210deg,rgba(255,226,150,.25) 240deg,transparent 270deg);
+  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 16px),#000 calc(100% - 12px),#000 calc(100% - 4px),transparent 100%);
+          mask:radial-gradient(closest-side,transparent calc(100% - 16px),#000 calc(100% - 12px),#000 calc(100% - 4px),transparent 100%);}
+@keyframes psRing{to{transform:rotate(360deg);}}
 .ps-go-c svg{width:64px;height:64px;display:block;}
 .ps-go-l{font-size:17px;font-weight:900;letter-spacing:.3em;padding-left:.3em;color:var(--gold2);line-height:1.2;}
 #power-screen .ps-hint{font-size:11px;color:rgba(255,255,255,.78);letter-spacing:.02em;margin-top:-4px;}
@@ -2496,8 +2513,8 @@ html.ori-p .set-line b{font-size:14px;font-weight:700;}
 html.ori-p .set-line{flex-wrap:wrap;row-gap:1px;}
 html.ori-p .set-line i{max-width:100%;}
 /* 縦の画面の切り替えの行は、見本どおり題の下に補足（題を 14px・700 にした分で「新番組のお知らせ」の補足が切れたため。:has は古い iPhone で効かないので行の名前で指定） */
-html.ori-p #row-aicap .set-line,html.ori-p #row-volsave .set-line,html.ori-p #row-ntf .set-line{flex-direction:column;align-items:flex-start;gap:1px;}
-html.ori-p #row-aicap .set-line i,html.ori-p #row-volsave .set-line i,html.ori-p #row-ntf .set-line i{white-space:normal;overflow:visible;text-overflow:clip;}
+html.ori-p #row-aicap .set-line,html.ori-p #row-volsave .set-line,html.ori-p #row-ntf .set-line,html.ori-p #row-intro .set-line,html.ori-p #row-pskip .set-line{flex-direction:column;align-items:flex-start;gap:1px;}
+html.ori-p #row-aicap .set-line i,html.ori-p #row-volsave .set-line i,html.ori-p #row-ntf .set-line i,html.ori-p #row-intro .set-line i,html.ori-p #row-pskip .set-line i{white-space:normal;overflow:visible;text-overflow:clip;}
 .set-seg button{border-color:#ddd2bd;background:transparent;color:var(--ink);}
 html.ori-p .set-seg button{height:34px;padding:0;font-size:13.5px;font-weight:700;}
 .set-seg button{border-radius:99px;}
@@ -2688,7 +2705,7 @@ var BG_KEY='shisochan_bg';
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 4.83-lab（Android のアプリにも新番組のお知らせ）</div>
+    <div class="ps-version">version 4.85-lab（放送開始ボタンの縁が光って回る）</div>
     <div class="ps-test-badge">試験放送中</div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -2950,6 +2967,19 @@ var BG_KEY='shisochan_bg';
       <div class="set-row" id="row-ntf" style="display:none">
         <div class="set-line"><b>新番組のお知らせ</b><i>通知とアイコンの数字で知らせます</i></div>
         <button class="set-sw" id="opt-ntf" aria-label="新番組のお知らせ"></button>
+      </div>
+
+      <!-- ★lab 4.84（2026-12-02 依頼者「起動時の演出は入れないようにできるようにしろ」）：ダウンロード版の起動の幕の動きと音。
+           幕はアプリが出すので、アプリが受け取れる時だけ出す（Android 1.3 から・iPhone は受け口を足した版から）。次に開いた時から効く -->
+      <div class="set-row" id="row-intro" style="display:none">
+        <div class="set-line"><b>起動の演出</b><i>アプリを開いた時の動きと音</i></div>
+        <button class="set-sw" id="opt-intro" aria-label="起動の演出"></button>
+      </div>
+      <!-- ★lab 4.84（依頼者「放送開始を入れないようにできるなら」）：ダウンロード版だけ。アプリは押す前でも音つきで流せる。
+           ブラウザは押す前に音つきで始められない決まりなので出さない（いつも放送開始の画面） -->
+      <div class="set-row" id="row-pskip" style="display:none">
+        <div class="set-line"><b>すぐに放送を始める</b><i>放送開始の画面を出しません</i></div>
+        <button class="set-sw" id="opt-pskip" aria-label="すぐに放送を始める"></button>
       </div>
     </div>
 
@@ -6703,8 +6733,28 @@ var OPTS={
   muted:false,     // 前回の消音状態
   cursor:1,        // ポインタの大きさ 0=小 1=標準 2=大（テレビ用アプリのみ使用）
   scroll:1,        // 外のサイトを読む時のスクロールの速さ 0=ゆっくり 1=標準 2=速い（同上）
-  aicap:true       // AIの答えを画面にも出す（テレビ用アプリのみ。既定=オン）
+  aicap:true,      // AIの答えを画面にも出す（テレビ用アプリのみ。既定=オン）
+  intro:true,      // 起動の演出（ダウンロード版のアプリが出す幕の動きと音。既定=オン・lab 4.84）
+  psskip:false     // すぐに放送を始める＝放送開始の画面を出さない（ダウンロード版だけ。既定=オフ・lab 4.84）
 };
+// ダウンロード版のアプリが「起動の演出」の設定を受け取れるか（Android 1.3 の ShisoNative.setIntro・iPhone の scIntro）
+function appIntroWay(){
+  try{
+    if(IS_STOREAPP==='droid' && window.ShisoNative && typeof ShisoNative.setIntro==='function') return 'droid';
+    if(IS_STOREAPP==='ios' && window.webkit && webkit.messageHandlers && webkit.messageHandlers.scIntro) return 'ios';
+  }catch(_){}
+  return '';
+}
+// 今の設定をアプリに渡す（アプリが覚えて、次の起動から効く）。開くたびにも渡して、アプリの覚えとそろえる
+function appIntroSync(){
+  try{
+    var w=appIntroWay(), on=OPTS.intro!==false;
+    if(w==='droid') ShisoNative.setIntro(on);
+    else if(w==='ios') webkit.messageHandlers.scIntro.postMessage(on);
+  }catch(_){}
+}
+// 「すぐに放送を始める」を出せるか：ダウンロード版のアプリだけ（押す前でも音つきで流せる作り）。テレビ用アプリは除く
+function appPsSkipOk(){ return (IS_STOREAPP==='droid'||IS_STOREAPP==='ios') && !IS_TVAPP; }
 var _wakeLock=null;
 function loadOpts(){
   try{ var v=JSON.parse(localStorage.getItem(OPT_KEY)||'null');
@@ -6719,6 +6769,8 @@ function loadOpts(){
       OPTS.stopnews=!!v.stopnews;
       if(typeof v.volsave==='boolean') OPTS.volsave=v.volsave;   // 未保存の人は既定(オン)のまま
       if(typeof v.aicap==='boolean')   OPTS.aicap=v.aicap;       // 同上
+      if(typeof v.intro==='boolean')   OPTS.intro=v.intro;       // 同上（lab 4.84）
+      if(typeof v.psskip==='boolean')  OPTS.psskip=v.psskip;     // 未保存の人は既定(オフ)のまま（lab 4.84）
       if(typeof v.vol==='number')   OPTS.vol=Math.max(0,Math.min(100,v.vol));
       OPTS.muted=!!v.muted;
     } }catch(_){}
@@ -6839,6 +6891,10 @@ function renderOpts(){
     var ac=document.getElementById('opt-aicap');   if(ac)  ac.classList.toggle('on', !!OPTS.aicap);
     var nr=document.getElementById('row-ntf');     if(nr)  nr.style.display=ntfSupported()?'':'none';
     var nt=document.getElementById('opt-ntf');     if(nt)  nt.classList.toggle('on', ntfOn());
+    var ir=document.getElementById('row-intro');   if(ir)  ir.style.display=appIntroWay()?'':'none';
+    var io=document.getElementById('opt-intro');   if(io)  io.classList.toggle('on', OPTS.intro!==false);
+    var sr=document.getElementById('row-pskip');   if(sr)  sr.style.display=appPsSkipOk()?'':'none';
+    var so=document.getElementById('opt-pskip');   if(so)  so.classList.toggle('on', !!OPTS.psskip);
     var v=document.getElementById('about-ver');
     if(v){ var m=(document.querySelector('.ps-version')||{}).textContent||''; v.textContent=(m.match(/version\s*([0-9.]+[^（(]*)/)||[])[1]||'-'; }
   }catch(_){}
@@ -6849,9 +6905,9 @@ function resetAllSettings(){
     localStorage.removeItem(OPT_KEY);
     localStorage.removeItem(BG_KEY);
   }catch(_){}
-  OPTS={text:0,skip:30,stopnews:false,volsave:true,vol:null,muted:false,cursor:1,scroll:1,aicap:true};
+  OPTS={text:0,skip:30,stopnews:false,volsave:true,vol:null,muted:false,cursor:1,scroll:1,aicap:true,intro:true,psskip:false};
   applyBg('forest');
-  applyOpts(); renderOpts();
+  applyOpts(); renderOpts(); appIntroSync();
 }
 
 // ══ 投稿・お問い合わせ（Googleフォーム）══
@@ -10160,6 +10216,9 @@ function init(){
       if(sessionStorage.getItem('shiso_resume')==='1') _resume=true;
       sessionStorage.removeItem('shiso_resume');
     }catch(_){}
+    // ★lab 4.84：ダウンロード版で「すぐに放送を始める」を選んだ人は、放送開始の画面を出さずに始める
+    //   （依頼者 2026-12-02。アプリは押す前でも音つきで流せる作り＝iPhone・Android とも Capacitor の設定で確認）
+    try{ if(OPTS.psskip && appPsSkipOk()) _resume=true; }catch(_){}
     // sessionStorageが消える環境（TVのブラウザ・テレビ用アプリ）向けの控え。30分以内だけ有効。
     // ★スマホでこの控えを使うと、アプリを終了して起動し直した時まで「戻ってきた」と
     //   誤認する。スマホは操作なしの再生をiOSが止めるので、放送画面に入ったまま
@@ -10276,7 +10335,12 @@ function init(){
       else { OPTS.vol=null; OPTS.muted=false; }                // オフにしたら記憶を消す
       saveOpts(); applyOpts(); renderOpts();
     });
-    try{ applyOpts(); renderOpts(); }catch(_){}
+    // ★lab 4.84：起動の演出（アプリに渡す）・すぐに放送を始める（次に開いた時から効く）
+    var ib=document.getElementById('opt-intro');
+    if(ib) ib.addEventListener('click', function(){ OPTS.intro=(OPTS.intro===false); saveOpts(); appIntroSync(); renderOpts(); });
+    var sb=document.getElementById('opt-pskip');
+    if(sb) sb.addEventListener('click', function(){ OPTS.psskip=!OPTS.psskip; saveOpts(); renderOpts(); });
+    try{ applyOpts(); renderOpts(); appIntroSync(); }catch(_){}
   })();
 
   // 設定：ご利用にあたって（免責事項）。ヘルプと同じ作り
