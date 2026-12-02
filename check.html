@@ -60,6 +60,8 @@ body{background:var(--forest);color:var(--text);font-family:'Zen Kaku Gothic New
 
 /* ══ 電源画面 ══ */
 #power-screen{position:fixed;inset:0;z-index:999;background:var(--forest);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;}
+/* ★lab 4.88：「すぐに放送を始める」の時は、開いた時から放送開始の画面を見せない（場所と大きさは残す＝絵の読み込みとアプリの合図はそのまま） */
+#power-screen.ps-skip{visibility:hidden;}
 .ps-logo-main{font-family:'CorpLogoB','Zen Kaku Gothic New',sans-serif;font-size:32px;font-weight:700;color:var(--white);letter-spacing:0.077em;}
 /* NET(英字)はこの書体だとカナより小さく見えるので1.125倍。ベースライン-0.062em下げてカナと高さ(中心)を合わせる */
 .ps-logo-main em{color:var(--gold2);font-style:normal;font-size:1.125em;vertical-align:-0.062em;}
@@ -684,7 +686,9 @@ body.iphone-mode.ori-p, body.droid-fit.ori-p{
     height:calc(100vh - var(--hdr-h, 84px));
     height:calc(var(--vpH, 100dvh) - var(--hdr-h, 84px));
     overflow:hidden;
-    padding-bottom:6px;
+    /* ★lab 4.88（2026-12-03 依頼者「番組表を少し詰めて、お知らせ・イベントを少しだけ上に表示して、見やすくしろ　今のは画面下ギリギリすぎて見づらい」→「10px 上げる」）：
+       下の空き 6→16px。番組表は残りの高さ（1fr）なので 10px 短くなり、お知らせの箱は大きさを変えずに 10px 上がる。横画面は今のまま */
+    padding-bottom:16px;
   }body.iphone-mode.ori-p .sidebar, body.droid-fit.ori-p .sidebar{
     position:static;
     height:100%;
@@ -2714,7 +2718,7 @@ var BG_KEY='shisochan_bg';
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 4.87-lab（吹き出しの催しをランダムに）</div>
+    <div class="ps-version">version 4.88-lab（すぐに放送で放送開始を出さない・お知らせを上へ）</div>
     <div class="ps-test-badge">試験放送中</div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -10290,7 +10294,13 @@ function init(){
     }catch(_){}
     // ★lab 4.84：ダウンロード版で「すぐに放送を始める」を選んだ人は、放送開始の画面を出さずに始める
     //   （依頼者 2026-12-02。アプリは押す前でも音つきで流せる作り＝iPhone・Android とも Capacitor の設定で確認）
-    try{ if(OPTS.psskip && appPsSkipOk()) _resume=true; }catch(_){}
+    // ★lab 4.88（2026-12-03 依頼者「設定ですぐに放送を始めるにしても、一瞬放送開始画面が映る。そうならないようにしろ」）：
+    //   アプリは「放送開始の画面の絵がそろい、ボタンが準備中でなくなった」合図で幕を外す。ページは YouTube の準備を
+    //   0.15秒ごとに見て放送を始めるので、その差（測って 0〜125ms）だけ放送開始の画面が見えていた。
+    //   ここで最初から見えなくする。YouTube の準備が5秒（アプリの幕の打ち切りと同じ）たってもできない時だけ、今までどおり出す
+    try{ if(OPTS.psskip && appPsSkipOk()){ _resume=true;
+      var _psEl=document.getElementById('power-screen'); if(_psEl){ _psEl.classList.add('ps-skip');
+        setTimeout(function(){ if(!hasPoweredOn) _psEl.classList.remove('ps-skip'); },5000); } } }catch(_){}
     // sessionStorageが消える環境（TVのブラウザ・テレビ用アプリ）向けの控え。30分以内だけ有効。
     // ★スマホでこの控えを使うと、アプリを終了して起動し直した時まで「戻ってきた」と
     //   誤認する。スマホは操作なしの再生をiOSが止めるので、放送画面に入ったまま
