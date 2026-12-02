@@ -2714,7 +2714,7 @@ var BG_KEY='shisochan_bg';
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 4.86-lab（読み込み中は番組の絵）</div>
+    <div class="ps-version">version 4.87-lab（吹き出しの催しをランダムに）</div>
     <div class="ps-test-badge">試験放送中</div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -3951,12 +3951,22 @@ try{ if(document.fonts) document.fonts.addEventListener('loadingdone',function()
 window.addEventListener('resize', function(){ fitTextSoon(); });
 // 吹き出しで話す人：日替わり（岡本→加藤→菊地）。その日のうちは変わらない
 function psSpeaker(){ var d=new Date(); return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)%3; }
-// 吹き出しに出す催し：お知らせのうち「イベント」「催し」で、今日以降のいちばん近い物
+// 吹き出しに出す催し：お知らせのうち「イベント」「催し」で、今日から7日以内の物からランダムに1つ（lab 4.87・2026-12-03 依頼者「ランダムで直近のお知らせを出すようにしろ」）
+//   7日以内に1件も無い日は、今日以降の近い順の5件から選ぶ。
+//   選ぶのはページを開いた時の1回だけ（放送開始の画面はページを開いた時にしか出ない）。お知らせは8秒ごとに切り替わり、
+//   そのたびにここが呼ばれるので、選んだ物が候補に残っている間は選び直さない（中身が変わってちらつかないように）
+var _psEvKey=null;
 function psNextEvent(){
-  var d=new Date(), f2=function(n){ return (n<10?'0':'')+n; }, today=d.getFullYear()+'-'+f2(d.getMonth()+1)+'-'+f2(d.getDate());
-  var all=[].concat((typeof CIVIC_NEWS!=='undefined'&&CIVIC_NEWS)||[], (typeof CITY_NEWS!=='undefined'&&CITY_NEWS)||[]), best=null;
-  all.forEach(function(n){ if(!n||!n.title||!n.when) return; if(n.tag!=='イベント'&&n.tag!=='催し') return; if(n.when<today) return; if(!best||n.when<best.when) best=n; });
-  if(!best) return null;
+  var f2=function(n){ return (n<10?'0':'')+n; }, ymd=function(x){ return x.getFullYear()+'-'+f2(x.getMonth()+1)+'-'+f2(x.getDate()); };
+  var d=new Date(), today=ymd(d), lim=ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()+6));
+  var all=[].concat((typeof CIVIC_NEWS!=='undefined'&&CIVIC_NEWS)||[], (typeof CITY_NEWS!=='undefined'&&CITY_NEWS)||[]), up=[], seen={};
+  all.forEach(function(n){ if(!n||!n.title||!n.when) return; if(n.tag!=='イベント'&&n.tag!=='催し') return; if(n.when<today) return;
+    var k=n.when+'|'+n.title; if(seen[k]) return; seen[k]=1; up.push(n); });
+  if(!up.length) return null;
+  up.sort(function(a,b){ return a.when<b.when?-1:a.when>b.when?1:0; });
+  var pool=up.filter(function(n){ return n.when<=lim; }); if(!pool.length) pool=up.slice(0,5);
+  var best=null; for(var i=0;i<pool.length;i++) if(pool[i].when+'|'+pool[i].title===_psEvKey){ best=pool[i]; break; }
+  if(!best){ best=pool[Math.floor(Math.random()*pool.length)]; _psEvKey=best.when+'|'+best.title; }
   var p=best.when.split('-'), dt=new Date(+p[0],+p[1]-1,+p[2]), wd='日月火水木金土'.charAt(dt.getDay());
   return {head:(+p[1])+'/'+(+p[2])+'（'+wd+'）のお知らせ・イベント', name:String(best.title).replace(/^\s*\d{1,2}\/\d{1,2}\s*/,'')};
 }
