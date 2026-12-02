@@ -61,7 +61,7 @@ body{background:var(--forest);color:var(--text);font-family:'Zen Kaku Gothic New
 /* ══ 電源画面 ══ */
 #power-screen{position:fixed;inset:0;z-index:999;background:var(--forest);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;}
 /* ★lab 4.88：「すぐに放送を始める」の時は、開いた時から放送開始の画面を見せない（場所と大きさは残す＝絵の読み込みとアプリの合図はそのまま） */
-#power-screen.ps-skip{visibility:hidden;}
+html.ps-skip #power-screen{visibility:hidden;}   /* ★lab 4.89：印は head の中で付ける（head の終わりを参照） */
 .ps-logo-main{font-family:'CorpLogoB','Zen Kaku Gothic New',sans-serif;font-size:32px;font-weight:700;color:var(--white);letter-spacing:0.077em;}
 /* NET(英字)はこの書体だとカナより小さく見えるので1.125倍。ベースライン-0.062em下げてカナと高さ(中心)を合わせる */
 .ps-logo-main em{color:var(--gold2);font-style:normal;font-size:1.125em;vertical-align:-0.062em;}
@@ -2709,6 +2709,18 @@ var BG_KEY='shisochan_bg';
     }
   }catch(_){}
 })();
+// ★lab 4.89（2026-12-03）：「すぐに放送を始める」の印は、放送開始の画面を描く前（ここ＝head）で付ける。
+//   4.88 は本文の終わりの方で付けていたので、読み込みが遅いと、そこへ届く前に放送開始の画面（時計 00:00:00）が
+//   描かれ、幕が溶ける間に見えた（moto の録画 2本中1本・2026-12-03）。決め方は本文の appPsSkipOk・loadOpts と同じ
+//   （ダウンロード版の名乗り・テレビ用アプリは除く・保存した設定の psskip）。本文で同じ決め方でもう一度そろえる
+(function(){
+  try{
+    var u=navigator.userAgent;
+    if(!/ShisochanApp\/|ShisochanDroid\//.test(u) || /ShisochanTV\//.test(u)) return;
+    var v=JSON.parse(localStorage.getItem('shisochan_opts')||'null');
+    if(v && v.psskip===true) document.documentElement.classList.add('ps-skip');
+  }catch(_){}
+})();
 </script>
 </head>
 <body>
@@ -2718,7 +2730,7 @@ var BG_KEY='shisochan_bg';
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 4.88-lab（すぐに放送で放送開始を出さない・お知らせを上へ）</div>
+    <div class="ps-version">version 4.89-lab（すぐに放送で読み込みが遅い時も放送開始を出さない）</div>
     <div class="ps-test-badge">試験放送中</div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -10297,10 +10309,13 @@ function init(){
     // ★lab 4.88（2026-12-03 依頼者「設定ですぐに放送を始めるにしても、一瞬放送開始画面が映る。そうならないようにしろ」）：
     //   アプリは「放送開始の画面の絵がそろい、ボタンが準備中でなくなった」合図で幕を外す。ページは YouTube の準備を
     //   0.15秒ごとに見て放送を始めるので、その差（測って 0〜125ms）だけ放送開始の画面が見えていた。
-    //   ここで最初から見えなくする。YouTube の準備が5秒（アプリの幕の打ち切りと同じ）たってもできない時だけ、今までどおり出す
-    try{ if(OPTS.psskip && appPsSkipOk()){ _resume=true;
-      var _psEl=document.getElementById('power-screen'); if(_psEl){ _psEl.classList.add('ps-skip');
-        setTimeout(function(){ if(!hasPoweredOn) _psEl.classList.remove('ps-skip'); },5000); } } }catch(_){}
+    //   最初から見えなくし、放送が始まったら powerOn がそのまま消す。
+    //   ★lab 4.89：印は head で付けている。ここでは本文の決め方でそろえ直すだけ。
+    //   4.88 の「5秒たっても準備ができない時は出す」はやめた：通信が遅い時（毎秒300KB で測って約4秒）に、押せない
+    //   「準備中…」の放送開始の画面が映った。前から YouTube が読めない時は押せない画面が出たままだったので、出さなくても失う物は無い
+    try{ var _de=document.documentElement;
+      if(OPTS.psskip && appPsSkipOk()){ _resume=true; _de.classList.add('ps-skip'); }
+      else _de.classList.remove('ps-skip'); }catch(_){}
     // sessionStorageが消える環境（TVのブラウザ・テレビ用アプリ）向けの控え。30分以内だけ有効。
     // ★スマホでこの控えを使うと、アプリを終了して起動し直した時まで「戻ってきた」と
     //   誤認する。スマホは操作なしの再生をiOSが止めるので、放送画面に入ったまま
