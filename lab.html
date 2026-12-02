@@ -265,7 +265,16 @@ body.ori-l .h-gear svg, body.ori-tp .h-gear svg, body.ori-tl .h-gear svg{width:3
 #own-video{position:absolute;left:0;top:0;width:100%;height:100%;z-index:1;background:#000;object-fit:contain;display:none;pointer-events:none;}
 
 #ended-ov{position:absolute;inset:0;z-index:35;background:var(--forest);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;}
-#sw-ov{position:absolute;inset:0;z-index:30;background:rgba(30,58,40,0.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;}
+#sw-ov{position:absolute;inset:0;z-index:30;background:rgba(30,58,40,0.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+/* ★lab 4.86（2026-12-03 依頼者「android版の動画を読み込んでいる時の画像をどうにかしろ　いまのはクソダサすぎる」→ 3案から「A 番組の絵」「全部の端末」「番組名を出す」）
+   読み込み中は、これから流れる番組の絵（動画保管庫の thumb.jpg・YouTube は hqdefault）を暗くして敷き、くるくるの下に番組名。
+   絵が読めるまで・読めない時は今までの緑の覆い。知らせの文（通信を待っています 等）は今までどおり sw-lbl に出す */
+#sw-ov.has-thumb{background:#000;}
+#sw-thumb{position:absolute;inset:0;background:center/cover no-repeat;display:none;}
+#sw-ov.has-thumb #sw-thumb{display:block;}
+#sw-thumb::after{content:'';position:absolute;inset:0;background:rgba(10,18,12,0.55);}
+#sw-ov .sw-spinner,#sw-ov .sw-lbl,#sw-ov .sw-ttl{position:relative;}
+.sw-ttl{color:#f2efe6;font-size:15px;font-weight:700;letter-spacing:.04em;line-height:1.4;text-align:center;padding:0 6%;max-width:100%;word-break:auto-phrase;text-wrap:balance;}
 .ended-icon{font-size:38px;opacity:0.5;}
 .ended-ttl{font-size:17px;font-weight:700;color:rgba(255,255,255,0.75);letter-spacing:2px;text-align:center;padding:0 20px;}
 .ended-sub{font-size:12px;color:rgba(255,255,255,0.35);letter-spacing:1px;}
@@ -2705,7 +2714,7 @@ var BG_KEY='shisochan_bg';
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 4.85-lab（放送開始ボタンの縁が光って回る）</div>
+    <div class="ps-version">version 4.86-lab（読み込み中は番組の絵）</div>
     <div class="ps-test-badge">試験放送中</div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -2791,11 +2800,13 @@ var BG_KEY='shisochan_bg';
           <button class="reload-btn" id="reload-btn" onclick="location.reload()" style="display:none;"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M17.65 6.35A7.96 7.96 0 0012 4a8 8 0 108 8h-2a6 6 0 11-1.76-4.24L13 11h7V4z"/></svg>再読み込み</button>
         </div>
         <div id="sw-ov">
+          <div id="sw-thumb"></div>
           <div class="sw-spinner"></div>
           <div class="sw-lbl" id="sw-lbl">切り替え中...</div>
+          <div class="sw-ttl" id="sw-ttl" style="display:none"></div>
         </div>
         <div id="yt-player-api"></div>
-        <video id="own-video" playsinline webkit-playsinline preload="none" disablepictureinpicture></video>
+        <video id="own-video" playsinline webkit-playsinline preload="none" disablepictureinpicture poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
         <div id="yt-mouse-block"></div>
         <!-- 中央の半透明・再生ボタン（一時停止中のみ表示・視覚用） -->
         <div id="center-play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
@@ -7380,6 +7391,7 @@ function applySchedule(d){
   if(d.airStart!=null)S=d.airStart;
   if(d.airEnd!=null)E=d.airEnd;
   _buildOffsets();
+  try{ swWarm(); }catch(_){}   // ★lab 4.86 今と次の番組の絵を先に読む
   try{renderSB();}catch(_){}
   scheduleFailed=false; try{showLoadErr('hide');}catch(_){}
   // 視聴意思がある場合は現在番組へ同期。番組表が未取得のまま放送開始→off-air表示になっていた時も、
@@ -7924,6 +7936,7 @@ function applyCmList(list,doc){
   var sig=JSON.stringify(ok); if(sig===_cmSig) return;
   _cmSig=sig; CMS=ok;
   try{ _ownMap(CYCLE); }catch(_){}
+  try{ swWarm(); }catch(_){}   // ★lab 4.86 CM の絵を先に読む
 }
 function loadRemoteCms(){
   if(typeof CMPLAN==='undefined'||!FIREBASE.projectId||!FIREBASE.apiKey) return;
@@ -9014,9 +9027,56 @@ function clearFsUiTimer(){if(fsUiTimer){clearTimeout(fsUiTimer);fsUiTimer=null;}
 
 // ── オーバーレイ ──
 function showEnded(v){document.getElementById('ended-ov').style.display=v?'flex':'none';}
+// ★lab 4.86 読み込み中の覆いに、これから流れる番組の絵と番組名を出す（2026-12-03）
+var SWT=SWT||{id:'',img:{}};   // 番組表の控えはこの行より前に当てはめられることがあるので、先に作られていれば残す
+var SW_GENERIC=/^(切り替え中|放送中の番組に切り替えています|番組を読み込んでいます|次の番組を読み込んでいます|CMを読み込んでいます|読み込み中)/;
+function swThumbUrl(id){
+  if(typeof id!=='string'||!id) return '';
+  var v=(id.indexOf('own~')===0||id.indexOf('cm~')===0)?id.slice(id.indexOf('~')+1):((OWN&&OWN.map&&OWN.map[id])||'');
+  if(v&&_ownVidOk(v)) return OWN.base+encodeURIComponent(v)+'/thumb.jpg';
+  if(/^[A-Za-z0-9_-]{11}$/.test(id)) return 'https://i.ytimg.com/vi/'+id+'/hqdefault.jpg';
+  return '';
+}
+function swTitleFor(id){
+  if(typeof id!=='string'||!id) return '';
+  if(id.indexOf('cm~')===0) return (CUR_CM&&(CUR_CM.sponsor||CUR_CM.title))||'CM';
+  for(var i=0;i<CYCLE.length;i++){ if(CYCLE[i].ytId===id) return CYCLE[i].title||''; }
+  return '';
+}
+function swPreload(id){   // 絵を先に読んでおく（覆いが出てから絵が遅れて出るのを減らす）
+  SWT=SWT||{id:'',img:{}};
+  var u=swThumbUrl(id); if(!u) return null;
+  var im=SWT.img[u];
+  if(im&&!(im.complete&&!im._ok)) return im;   // 読めた・読んでいる途中の物は使い回す。壊れた物（通信が切れていた時など）は捨てて読み直す
+  im=new Image(); im._ok=false; im.onload=function(){ im._ok=im.naturalWidth>0; }; im.onerror=function(){ if(SWT.img[u]===im) delete SWT.img[u]; }; im.src=u; SWT.img[u]=im; return im;
+}
+function swWarm(){   // 今の番組と次の番組、CM の絵を先に読む（CM は番組の前にどれが流れるか先に分からないので全部）
+  try{ var pos=nowPos(); if(pos&&CYCLE.length){ swPreload(CYCLE[pos.p].ytId); swPreload(CYCLE[(pos.p+1)%CYCLE.length].ytId); } }catch(_){}
+  try{ for(var i=0;i<CMS.length;i++) swPreload('cm~'+CMS[i].vid); }catch(_){}
+}
+window.addEventListener('load',function(){ try{ swWarm(); }catch(_){} });   // 番組表の控えは OWN より先に当てはめられるので、読み終えてからも先読みする
+function swSetProg(id){
+  SWT=SWT||{id:'',img:{}};
+  if(SWT.id===id) return;
+  SWT.id=id;
+  var ov=document.getElementById('sw-ov'), th=document.getElementById('sw-thumb');
+  ov.classList.remove('has-thumb'); th.style.backgroundImage='';
+  var im=swPreload(id); if(!im) return;
+  var put=function(){ if(SWT.id!==id) return; th.style.backgroundImage='url("'+im.src+'")'; ov.classList.add('has-thumb'); };
+  if(im._ok) put(); else im.addEventListener('load',function(){ if(im.naturalWidth>0) put(); });
+}
+var _swInLoad=false;
 function showSpinner(v,t){
+  // 番組の読み込みの外で出す「切り替え中...」（番組の終わり・YouTubeの終わりの画面を隠す覆い）は、次の番組がまだ決まっていない。
+  // 終わった番組の絵と名前を出さないよう外し、今までの緑の覆いにする（2026-12-03 検品の指摘）
+  if(v&&t==='切り替え中...'&&!_swInLoad){ try{ swSetProg(''); }catch(_){} }
   document.getElementById('sw-ov').style.display=v?'flex':'none';
-  if(t)document.getElementById('sw-lbl').textContent=t;
+  var lbl=document.getElementById('sw-lbl'), ttl=document.getElementById('sw-ttl');
+  if(t)lbl.textContent=t;
+  if(v){
+    var tt=SW_GENERIC.test(lbl.textContent)?swTitleFor(SWT.id):'';
+    ttl.textContent=tt; ttl.style.display=tt?'':'none'; lbl.style.display=tt?'none':'';
+  }
 }
 
 // ── タイマー ──
@@ -9067,6 +9127,8 @@ function maybeShowTelop(ytId){
 }
 
 function loadVideo(ytId,sec,msg){
+  try{ swSetProg(ytId); }catch(_){}   // ★lab 4.86 覆いの番組の絵と番組名
+  try{ swWarm(); }catch(_){}
   _shownSinceLoad=false;
   try{statsSessionStart(ytId);}catch(_){}
   try{clearNewProg(ytId);}catch(_){}     // ★見た番組の「新」は消す（2026-09-15）
@@ -9084,7 +9146,7 @@ function loadVideo(ytId,sec,msg){
     if(pb)pb.classList.remove('no-transition');
     if(pbfs)pbfs.classList.remove('no-transition');
   });
-  showSpinner(true,msg||'切り替え中...');
+  _swInLoad=true; try{ showSpinner(true,msg||'切り替え中...'); }finally{ _swInLoad=false; }
   vCurrentId=ytId; vCurrentSec=sec; // 現在の動画情報を保存
   if(ytReady&&ytPlayer){
     try{ fitPlayer(); }catch(_){} // ロード前に内部サイズ固定を保証
