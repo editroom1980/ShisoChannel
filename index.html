@@ -59,6 +59,8 @@ body{background:var(--forest);color:var(--text);font-family:'Zen Kaku Gothic New
 
 /* ══ 電源画面 ══ */
 #power-screen{position:fixed;inset:0;z-index:999;background:var(--forest);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;}
+/* ★lab 4.88：「すぐに放送を始める」の時は、開いた時から放送開始の画面を見せない（場所と大きさは残す＝絵の読み込みとアプリの合図はそのまま） */
+html.ps-skip #power-screen{visibility:hidden;}   /* ★lab 4.89：印は head の中で付ける（head の終わりを参照） */
 .ps-logo-main{font-family:'CorpLogoB','Zen Kaku Gothic New',sans-serif;font-size:32px;font-weight:700;color:var(--white);letter-spacing:0.077em;}
 /* NET(英字)はこの書体だとカナより小さく見えるので1.125倍。ベースライン-0.062em下げてカナと高さ(中心)を合わせる */
 .ps-logo-main em{color:var(--gold2);font-style:normal;font-size:1.125em;vertical-align:-0.062em;}
@@ -264,7 +266,16 @@ body.ori-l .h-gear svg, body.ori-tp .h-gear svg, body.ori-tl .h-gear svg{width:3
 #own-video{position:absolute;left:0;top:0;width:100%;height:100%;z-index:1;background:#000;object-fit:contain;display:none;pointer-events:none;}
 
 #ended-ov{position:absolute;inset:0;z-index:35;background:var(--forest);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;}
-#sw-ov{position:absolute;inset:0;z-index:30;background:rgba(30,58,40,0.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;}
+#sw-ov{position:absolute;inset:0;z-index:30;background:rgba(30,58,40,0.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+/* ★lab 4.86（2026-12-03 依頼者「android版の動画を読み込んでいる時の画像をどうにかしろ　いまのはクソダサすぎる」→ 3案から「A 番組の絵」「全部の端末」「番組名を出す」）
+   読み込み中は、これから流れる番組の絵（動画保管庫の thumb.jpg・YouTube は hqdefault）を暗くして敷き、くるくるの下に番組名。
+   絵が読めるまで・読めない時は今までの緑の覆い。知らせの文（通信を待っています 等）は今までどおり sw-lbl に出す */
+#sw-ov.has-thumb{background:#000;}
+#sw-thumb{position:absolute;inset:0;background:center/cover no-repeat;display:none;}
+#sw-ov.has-thumb #sw-thumb{display:block;}
+#sw-thumb::after{content:'';position:absolute;inset:0;background:rgba(10,18,12,0.55);}
+#sw-ov .sw-spinner,#sw-ov .sw-lbl,#sw-ov .sw-ttl{position:relative;}
+.sw-ttl{color:#f2efe6;font-size:15px;font-weight:700;letter-spacing:.04em;line-height:1.4;text-align:center;padding:0 6%;max-width:100%;word-break:auto-phrase;text-wrap:balance;}
 .ended-icon{font-size:38px;opacity:0.5;}
 .ended-ttl{font-size:17px;font-weight:700;color:rgba(255,255,255,0.75);letter-spacing:2px;text-align:center;padding:0 20px;}
 .ended-sub{font-size:12px;color:rgba(255,255,255,0.35);letter-spacing:1px;}
@@ -674,7 +685,9 @@ body.iphone-mode.ori-p, body.droid-fit.ori-p{
     height:calc(100vh - var(--hdr-h, 84px));
     height:calc(var(--vpH, 100dvh) - var(--hdr-h, 84px));
     overflow:hidden;
-    padding-bottom:6px;
+    /* ★lab 4.88（2026-12-03 依頼者「番組表を少し詰めて、お知らせ・イベントを少しだけ上に表示して、見やすくしろ　今のは画面下ギリギリすぎて見づらい」→「10px 上げる」）：
+       下の空き 6→16px。番組表は残りの高さ（1fr）なので 10px 短くなり、お知らせの箱は大きさを変えずに 10px 上がる。横画面は今のまま */
+    padding-bottom:16px;
   }body.iphone-mode.ori-p .sidebar, body.droid-fit.ori-p .sidebar{
     position:static;
     height:100%;
@@ -2347,9 +2360,26 @@ body{font-family:'Zen Maru Gothic','Zen Kaku Gothic New','Noto Sans JP',sans-ser
 #ps-clock i{display:inline-block;font-style:normal;width:.54em;text-align:center;}
 #ps-clock i.cc{width:.28em;}
 #power-screen .ps-btn{margin-top:4px;background:none;padding:0;border-radius:0;letter-spacing:0;color:inherit;
-  display:flex;flex-direction:column;align-items:center;gap:11px;}
-.ps-go-c{width:116px;height:116px;border-radius:50%;background:var(--gold);color:var(--forest);display:grid;place-items:center;
-  box-shadow:0 0 0 5px rgba(232,184,74,.3),0 5px 0 0 #9f781c;}
+  display:flex;flex-direction:column;align-items:center;gap:11px;isolation:isolate;}
+.ps-go-c{position:relative;width:116px;height:116px;border-radius:50%;background:var(--gold);color:var(--forest);display:grid;place-items:center;
+  box-shadow:0 5px 0 0 #9f781c;}
+/* ★lab 4.85（2026-12-02 依頼者「丸の縁が光って回転しているような（光の当たる角度が回転するように変わっているような）演出も加えろ」・見本の案B）：
+   前の淡い金の輪（外側 5px）の場所を金属の輪にして、光の当たる向きが1周4秒でゆっくり回る。明るい所が向かい合って2つ、間は暗い金。
+   輪（::after）と外のにじみ（::before）は丸の後ろ（z-index:-1・ボタンが重なりの基準）に置き、丸の下の影が輪の上に重なる＝今と同じ立体。
+   回すのは輪ごと（transform）。放送開始の画面は display:none で隠すので、隠れている間は回らない。丸・▶・影・字は変えない */
+.ps-go-c::before,.ps-go-c::after{content:"";position:absolute;border-radius:50%;pointer-events:none;z-index:-1;
+  animation:psRing 4s linear infinite;}
+.ps-go-c::after{inset:-5px;
+  background:conic-gradient(from 0deg,#7a5a12 0deg,#c8992a 30deg,#fff4d0 58deg,#ffe9a8 66deg,#c8992a 96deg,#6e5010 135deg,
+    #a7801e 180deg,#e8c46a 232deg,#f6dc95 242deg,#c8992a 268deg,#7a5a12 320deg,#7a5a12 360deg);
+  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 5.5px),#000 calc(100% - 5px));
+          mask:radial-gradient(closest-side,transparent calc(100% - 5.5px),#000 calc(100% - 5px));}
+.ps-go-c::before{inset:-14px;filter:blur(6px);
+  background:conic-gradient(from 0deg,transparent 20deg,rgba(255,236,180,.45) 60deg,transparent 100deg,
+    transparent 210deg,rgba(255,226,150,.25) 240deg,transparent 270deg);
+  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 16px),#000 calc(100% - 12px),#000 calc(100% - 4px),transparent 100%);
+          mask:radial-gradient(closest-side,transparent calc(100% - 16px),#000 calc(100% - 12px),#000 calc(100% - 4px),transparent 100%);}
+@keyframes psRing{to{transform:rotate(360deg);}}
 .ps-go-c svg{width:64px;height:64px;display:block;}
 .ps-go-l{font-size:17px;font-weight:900;letter-spacing:.3em;padding-left:.3em;color:var(--gold2);line-height:1.2;}
 #power-screen .ps-hint{font-size:11px;color:rgba(255,255,255,.78);letter-spacing:.02em;margin-top:-4px;}
@@ -2495,8 +2525,8 @@ html.ori-p .set-line b{font-size:14px;font-weight:700;}
 html.ori-p .set-line{flex-wrap:wrap;row-gap:1px;}
 html.ori-p .set-line i{max-width:100%;}
 /* 縦の画面の切り替えの行は、見本どおり題の下に補足（題を 14px・700 にした分で「新番組のお知らせ」の補足が切れたため。:has は古い iPhone で効かないので行の名前で指定） */
-html.ori-p #row-aicap .set-line,html.ori-p #row-volsave .set-line,html.ori-p #row-ntf .set-line{flex-direction:column;align-items:flex-start;gap:1px;}
-html.ori-p #row-aicap .set-line i,html.ori-p #row-volsave .set-line i,html.ori-p #row-ntf .set-line i{white-space:normal;overflow:visible;text-overflow:clip;}
+html.ori-p #row-aicap .set-line,html.ori-p #row-volsave .set-line,html.ori-p #row-ntf .set-line,html.ori-p #row-intro .set-line,html.ori-p #row-pskip .set-line{flex-direction:column;align-items:flex-start;gap:1px;}
+html.ori-p #row-aicap .set-line i,html.ori-p #row-volsave .set-line i,html.ori-p #row-ntf .set-line i,html.ori-p #row-intro .set-line i,html.ori-p #row-pskip .set-line i{white-space:normal;overflow:visible;text-overflow:clip;}
 .set-seg button{border-color:#ddd2bd;background:transparent;color:var(--ink);}
 html.ori-p .set-seg button{height:34px;padding:0;font-size:13.5px;font-weight:700;}
 .set-seg button{border-radius:99px;}
@@ -2678,6 +2708,18 @@ var BG_KEY='shisochan_bg';
     }
   }catch(_){}
 })();
+// ★lab 4.89（2026-12-03）：「すぐに放送を始める」の印は、放送開始の画面を描く前（ここ＝head）で付ける。
+//   4.88 は本文の終わりの方で付けていたので、読み込みが遅いと、そこへ届く前に放送開始の画面（時計 00:00:00）が
+//   描かれ、幕が溶ける間に見えた（moto の録画 2本中1本・2026-12-03）。決め方は本文の appPsSkipOk・loadOpts と同じ
+//   （ダウンロード版の名乗り・テレビ用アプリは除く・保存した設定の psskip）。本文で同じ決め方でもう一度そろえる
+(function(){
+  try{
+    var u=navigator.userAgent;
+    if(!/ShisochanApp\/|ShisochanDroid\//.test(u) || /ShisochanTV\//.test(u)) return;
+    var v=JSON.parse(localStorage.getItem('shisochan_opts')||'null');
+    if(v && v.psskip===true) document.documentElement.classList.add('ps-skip');
+  }catch(_){}
+})();
 </script>
 </head>
 <body>
@@ -2687,7 +2729,7 @@ var BG_KEY='shisochan_bg';
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 4.07</div>
+    <div class="ps-version">version 4.08</div>
     <div class="ps-test-badge">試験放送中</div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -2773,11 +2815,13 @@ var BG_KEY='shisochan_bg';
           <button class="reload-btn" id="reload-btn" onclick="location.reload()" style="display:none;"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M17.65 6.35A7.96 7.96 0 0012 4a8 8 0 108 8h-2a6 6 0 11-1.76-4.24L13 11h7V4z"/></svg>再読み込み</button>
         </div>
         <div id="sw-ov">
+          <div id="sw-thumb"></div>
           <div class="sw-spinner"></div>
           <div class="sw-lbl" id="sw-lbl">切り替え中...</div>
+          <div class="sw-ttl" id="sw-ttl" style="display:none"></div>
         </div>
         <div id="yt-player-api"></div>
-        <video id="own-video" playsinline webkit-playsinline preload="none" disablepictureinpicture></video>
+        <video id="own-video" playsinline webkit-playsinline preload="none" disablepictureinpicture poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
         <div id="yt-mouse-block"></div>
         <!-- 中央の半透明・再生ボタン（一時停止中のみ表示・視覚用） -->
         <div id="center-play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
@@ -2949,6 +2993,19 @@ var BG_KEY='shisochan_bg';
       <div class="set-row" id="row-ntf" style="display:none">
         <div class="set-line"><b>新番組のお知らせ</b><i>通知とアイコンの数字で知らせます</i></div>
         <button class="set-sw" id="opt-ntf" aria-label="新番組のお知らせ"></button>
+      </div>
+
+      <!-- ★lab 4.84（2026-12-02 依頼者「起動時の演出は入れないようにできるようにしろ」）：ダウンロード版の起動の幕の動きと音。
+           幕はアプリが出すので、アプリが受け取れる時だけ出す（Android 1.3 から・iPhone は受け口を足した版から）。次に開いた時から効く -->
+      <div class="set-row" id="row-intro" style="display:none">
+        <div class="set-line"><b>起動の演出</b><i>アプリを開いた時の動きと音</i></div>
+        <button class="set-sw" id="opt-intro" aria-label="起動の演出"></button>
+      </div>
+      <!-- ★lab 4.84（依頼者「放送開始を入れないようにできるなら」）：ダウンロード版だけ。アプリは押す前でも音つきで流せる。
+           ブラウザは押す前に音つきで始められない決まりなので出さない（いつも放送開始の画面） -->
+      <div class="set-row" id="row-pskip" style="display:none">
+        <div class="set-line"><b>すぐに放送を始める</b><i>放送開始の画面を出しません</i></div>
+        <button class="set-sw" id="opt-pskip" aria-label="すぐに放送を始める"></button>
       </div>
     </div>
 
@@ -3909,12 +3966,22 @@ try{ if(document.fonts) document.fonts.addEventListener('loadingdone',function()
 window.addEventListener('resize', function(){ fitTextSoon(); });
 // 吹き出しで話す人：日替わり（岡本→加藤→菊地）。その日のうちは変わらない
 function psSpeaker(){ var d=new Date(); return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)%3; }
-// 吹き出しに出す催し：お知らせのうち「イベント」「催し」で、今日以降のいちばん近い物
+// 吹き出しに出す催し：お知らせのうち「イベント」「催し」で、今日から7日以内の物からランダムに1つ（lab 4.87・2026-12-03 依頼者「ランダムで直近のお知らせを出すようにしろ」）
+//   7日以内に1件も無い日は、今日以降の近い順の5件から選ぶ。
+//   選ぶのはページを開いた時の1回だけ（放送開始の画面はページを開いた時にしか出ない）。お知らせは8秒ごとに切り替わり、
+//   そのたびにここが呼ばれるので、選んだ物が候補に残っている間は選び直さない（中身が変わってちらつかないように）
+var _psEvKey=null;
 function psNextEvent(){
-  var d=new Date(), f2=function(n){ return (n<10?'0':'')+n; }, today=d.getFullYear()+'-'+f2(d.getMonth()+1)+'-'+f2(d.getDate());
-  var all=[].concat((typeof CIVIC_NEWS!=='undefined'&&CIVIC_NEWS)||[], (typeof CITY_NEWS!=='undefined'&&CITY_NEWS)||[]), best=null;
-  all.forEach(function(n){ if(!n||!n.title||!n.when) return; if(n.tag!=='イベント'&&n.tag!=='催し') return; if(n.when<today) return; if(!best||n.when<best.when) best=n; });
-  if(!best) return null;
+  var f2=function(n){ return (n<10?'0':'')+n; }, ymd=function(x){ return x.getFullYear()+'-'+f2(x.getMonth()+1)+'-'+f2(x.getDate()); };
+  var d=new Date(), today=ymd(d), lim=ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()+6));
+  var all=[].concat((typeof CIVIC_NEWS!=='undefined'&&CIVIC_NEWS)||[], (typeof CITY_NEWS!=='undefined'&&CITY_NEWS)||[]), up=[], seen={};
+  all.forEach(function(n){ if(!n||!n.title||!n.when) return; if(n.tag!=='イベント'&&n.tag!=='催し') return; if(n.when<today) return;
+    var k=n.when+'|'+n.title; if(seen[k]) return; seen[k]=1; up.push(n); });
+  if(!up.length) return null;
+  up.sort(function(a,b){ return a.when<b.when?-1:a.when>b.when?1:0; });
+  var pool=up.filter(function(n){ return n.when<=lim; }); if(!pool.length) pool=up.slice(0,5);
+  var best=null; for(var i=0;i<pool.length;i++) if(pool[i].when+'|'+pool[i].title===_psEvKey){ best=pool[i]; break; }
+  if(!best){ best=pool[Math.floor(Math.random()*pool.length)]; _psEvKey=best.when+'|'+best.title; }
   var p=best.when.split('-'), dt=new Date(+p[0],+p[1]-1,+p[2]), wd='日月火水木金土'.charAt(dt.getDay());
   return {head:(+p[1])+'/'+(+p[2])+'（'+wd+'）のお知らせ・イベント', name:String(best.title).replace(/^\s*\d{1,2}\/\d{1,2}\s*/,'')};
 }
@@ -6702,8 +6769,28 @@ var OPTS={
   muted:false,     // 前回の消音状態
   cursor:1,        // ポインタの大きさ 0=小 1=標準 2=大（テレビ用アプリのみ使用）
   scroll:1,        // 外のサイトを読む時のスクロールの速さ 0=ゆっくり 1=標準 2=速い（同上）
-  aicap:true       // AIの答えを画面にも出す（テレビ用アプリのみ。既定=オン）
+  aicap:true,      // AIの答えを画面にも出す（テレビ用アプリのみ。既定=オン）
+  intro:true,      // 起動の演出（ダウンロード版のアプリが出す幕の動きと音。既定=オン・lab 4.84）
+  psskip:false     // すぐに放送を始める＝放送開始の画面を出さない（ダウンロード版だけ。既定=オフ・lab 4.84）
 };
+// ダウンロード版のアプリが「起動の演出」の設定を受け取れるか（Android 1.3 の ShisoNative.setIntro・iPhone の scIntro）
+function appIntroWay(){
+  try{
+    if(IS_STOREAPP==='droid' && window.ShisoNative && typeof ShisoNative.setIntro==='function') return 'droid';
+    if(IS_STOREAPP==='ios' && window.webkit && webkit.messageHandlers && webkit.messageHandlers.scIntro) return 'ios';
+  }catch(_){}
+  return '';
+}
+// 今の設定をアプリに渡す（アプリが覚えて、次の起動から効く）。開くたびにも渡して、アプリの覚えとそろえる
+function appIntroSync(){
+  try{
+    var w=appIntroWay(), on=OPTS.intro!==false;
+    if(w==='droid') ShisoNative.setIntro(on);
+    else if(w==='ios') webkit.messageHandlers.scIntro.postMessage(on);
+  }catch(_){}
+}
+// 「すぐに放送を始める」を出せるか：ダウンロード版のアプリだけ（押す前でも音つきで流せる作り）。テレビ用アプリは除く
+function appPsSkipOk(){ return (IS_STOREAPP==='droid'||IS_STOREAPP==='ios') && !IS_TVAPP; }
 var _wakeLock=null;
 function loadOpts(){
   try{ var v=JSON.parse(localStorage.getItem(OPT_KEY)||'null');
@@ -6718,6 +6805,8 @@ function loadOpts(){
       OPTS.stopnews=!!v.stopnews;
       if(typeof v.volsave==='boolean') OPTS.volsave=v.volsave;   // 未保存の人は既定(オン)のまま
       if(typeof v.aicap==='boolean')   OPTS.aicap=v.aicap;       // 同上
+      if(typeof v.intro==='boolean')   OPTS.intro=v.intro;       // 同上（lab 4.84）
+      if(typeof v.psskip==='boolean')  OPTS.psskip=v.psskip;     // 未保存の人は既定(オフ)のまま（lab 4.84）
       if(typeof v.vol==='number')   OPTS.vol=Math.max(0,Math.min(100,v.vol));
       OPTS.muted=!!v.muted;
     } }catch(_){}
@@ -6838,6 +6927,10 @@ function renderOpts(){
     var ac=document.getElementById('opt-aicap');   if(ac)  ac.classList.toggle('on', !!OPTS.aicap);
     var nr=document.getElementById('row-ntf');     if(nr)  nr.style.display=ntfSupported()?'':'none';
     var nt=document.getElementById('opt-ntf');     if(nt)  nt.classList.toggle('on', ntfOn());
+    var ir=document.getElementById('row-intro');   if(ir)  ir.style.display=appIntroWay()?'':'none';
+    var io=document.getElementById('opt-intro');   if(io)  io.classList.toggle('on', OPTS.intro!==false);
+    var sr=document.getElementById('row-pskip');   if(sr)  sr.style.display=appPsSkipOk()?'':'none';
+    var so=document.getElementById('opt-pskip');   if(so)  so.classList.toggle('on', !!OPTS.psskip);
     var v=document.getElementById('about-ver');
     if(v){ var m=(document.querySelector('.ps-version')||{}).textContent||''; v.textContent=(m.match(/version\s*([0-9.]+[^（(]*)/)||[])[1]||'-'; }
   }catch(_){}
@@ -6848,9 +6941,9 @@ function resetAllSettings(){
     localStorage.removeItem(OPT_KEY);
     localStorage.removeItem(BG_KEY);
   }catch(_){}
-  OPTS={text:0,skip:30,stopnews:false,volsave:true,vol:null,muted:false,cursor:1,scroll:1,aicap:true};
+  OPTS={text:0,skip:30,stopnews:false,volsave:true,vol:null,muted:false,cursor:1,scroll:1,aicap:true,intro:true,psskip:false};
   applyBg('forest');
-  applyOpts(); renderOpts();
+  applyOpts(); renderOpts(); appIntroSync();
 }
 
 // ══ 投稿・お問い合わせ（Googleフォーム）══
@@ -7323,6 +7416,7 @@ function applySchedule(d){
   if(d.airStart!=null)S=d.airStart;
   if(d.airEnd!=null)E=d.airEnd;
   _buildOffsets();
+  try{ swWarm(); }catch(_){}   // ★lab 4.86 今と次の番組の絵を先に読む
   try{renderSB();}catch(_){}
   scheduleFailed=false; try{showLoadErr('hide');}catch(_){}
   // 視聴意思がある場合は現在番組へ同期。番組表が未取得のまま放送開始→off-air表示になっていた時も、
@@ -7867,6 +7961,7 @@ function applyCmList(list,doc){
   var sig=JSON.stringify(ok); if(sig===_cmSig) return;
   _cmSig=sig; CMS=ok;
   try{ _ownMap(CYCLE); }catch(_){}
+  try{ swWarm(); }catch(_){}   // ★lab 4.86 CM の絵を先に読む
 }
 function loadRemoteCms(){
   if(typeof CMPLAN==='undefined'||!FIREBASE.projectId||!FIREBASE.apiKey) return;
@@ -8957,9 +9052,56 @@ function clearFsUiTimer(){if(fsUiTimer){clearTimeout(fsUiTimer);fsUiTimer=null;}
 
 // ── オーバーレイ ──
 function showEnded(v){document.getElementById('ended-ov').style.display=v?'flex':'none';}
+// ★lab 4.86 読み込み中の覆いに、これから流れる番組の絵と番組名を出す（2026-12-03）
+var SWT=SWT||{id:'',img:{}};   // 番組表の控えはこの行より前に当てはめられることがあるので、先に作られていれば残す
+var SW_GENERIC=/^(切り替え中|放送中の番組に切り替えています|番組を読み込んでいます|次の番組を読み込んでいます|CMを読み込んでいます|読み込み中)/;
+function swThumbUrl(id){
+  if(typeof id!=='string'||!id) return '';
+  var v=(id.indexOf('own~')===0||id.indexOf('cm~')===0)?id.slice(id.indexOf('~')+1):((OWN&&OWN.map&&OWN.map[id])||'');
+  if(v&&_ownVidOk(v)) return OWN.base+encodeURIComponent(v)+'/thumb.jpg';
+  if(/^[A-Za-z0-9_-]{11}$/.test(id)) return 'https://i.ytimg.com/vi/'+id+'/hqdefault.jpg';
+  return '';
+}
+function swTitleFor(id){
+  if(typeof id!=='string'||!id) return '';
+  if(id.indexOf('cm~')===0) return (CUR_CM&&(CUR_CM.sponsor||CUR_CM.title))||'CM';
+  for(var i=0;i<CYCLE.length;i++){ if(CYCLE[i].ytId===id) return CYCLE[i].title||''; }
+  return '';
+}
+function swPreload(id){   // 絵を先に読んでおく（覆いが出てから絵が遅れて出るのを減らす）
+  SWT=SWT||{id:'',img:{}};
+  var u=swThumbUrl(id); if(!u) return null;
+  var im=SWT.img[u];
+  if(im&&!(im.complete&&!im._ok)) return im;   // 読めた・読んでいる途中の物は使い回す。壊れた物（通信が切れていた時など）は捨てて読み直す
+  im=new Image(); im._ok=false; im.onload=function(){ im._ok=im.naturalWidth>0; }; im.onerror=function(){ if(SWT.img[u]===im) delete SWT.img[u]; }; im.src=u; SWT.img[u]=im; return im;
+}
+function swWarm(){   // 今の番組と次の番組、CM の絵を先に読む（CM は番組の前にどれが流れるか先に分からないので全部）
+  try{ var pos=nowPos(); if(pos&&CYCLE.length){ swPreload(CYCLE[pos.p].ytId); swPreload(CYCLE[(pos.p+1)%CYCLE.length].ytId); } }catch(_){}
+  try{ for(var i=0;i<CMS.length;i++) swPreload('cm~'+CMS[i].vid); }catch(_){}
+}
+window.addEventListener('load',function(){ try{ swWarm(); }catch(_){} });   // 番組表の控えは OWN より先に当てはめられるので、読み終えてからも先読みする
+function swSetProg(id){
+  SWT=SWT||{id:'',img:{}};
+  if(SWT.id===id) return;
+  SWT.id=id;
+  var ov=document.getElementById('sw-ov'), th=document.getElementById('sw-thumb');
+  ov.classList.remove('has-thumb'); th.style.backgroundImage='';
+  var im=swPreload(id); if(!im) return;
+  var put=function(){ if(SWT.id!==id) return; th.style.backgroundImage='url("'+im.src+'")'; ov.classList.add('has-thumb'); };
+  if(im._ok) put(); else im.addEventListener('load',function(){ if(im.naturalWidth>0) put(); });
+}
+var _swInLoad=false;
 function showSpinner(v,t){
+  // 番組の読み込みの外で出す「切り替え中...」（番組の終わり・YouTubeの終わりの画面を隠す覆い）は、次の番組がまだ決まっていない。
+  // 終わった番組の絵と名前を出さないよう外し、今までの緑の覆いにする（2026-12-03 検品の指摘）
+  if(v&&t==='切り替え中...'&&!_swInLoad){ try{ swSetProg(''); }catch(_){} }
   document.getElementById('sw-ov').style.display=v?'flex':'none';
-  if(t)document.getElementById('sw-lbl').textContent=t;
+  var lbl=document.getElementById('sw-lbl'), ttl=document.getElementById('sw-ttl');
+  if(t)lbl.textContent=t;
+  if(v){
+    var tt=SW_GENERIC.test(lbl.textContent)?swTitleFor(SWT.id):'';
+    ttl.textContent=tt; ttl.style.display=tt?'':'none'; lbl.style.display=tt?'none':'';
+  }
 }
 
 // ── タイマー ──
@@ -9010,6 +9152,8 @@ function maybeShowTelop(ytId){
 }
 
 function loadVideo(ytId,sec,msg){
+  try{ swSetProg(ytId); }catch(_){}   // ★lab 4.86 覆いの番組の絵と番組名
+  try{ swWarm(); }catch(_){}
   _shownSinceLoad=false;
   try{statsSessionStart(ytId);}catch(_){}
   try{clearNewProg(ytId);}catch(_){}     // ★見た番組の「新」は消す（2026-09-15）
@@ -9027,7 +9171,7 @@ function loadVideo(ytId,sec,msg){
     if(pb)pb.classList.remove('no-transition');
     if(pbfs)pbfs.classList.remove('no-transition');
   });
-  showSpinner(true,msg||'切り替え中...');
+  _swInLoad=true; try{ showSpinner(true,msg||'切り替え中...'); }finally{ _swInLoad=false; }
   vCurrentId=ytId; vCurrentSec=sec; // 現在の動画情報を保存
   if(ytReady&&ytPlayer){
     try{ fitPlayer(); }catch(_){} // ロード前に内部サイズ固定を保証
@@ -10159,6 +10303,18 @@ function init(){
       if(sessionStorage.getItem('shiso_resume')==='1') _resume=true;
       sessionStorage.removeItem('shiso_resume');
     }catch(_){}
+    // ★lab 4.84：ダウンロード版で「すぐに放送を始める」を選んだ人は、放送開始の画面を出さずに始める
+    //   （依頼者 2026-12-02。アプリは押す前でも音つきで流せる作り＝iPhone・Android とも Capacitor の設定で確認）
+    // ★lab 4.88（2026-12-03 依頼者「設定ですぐに放送を始めるにしても、一瞬放送開始画面が映る。そうならないようにしろ」）：
+    //   アプリは「放送開始の画面の絵がそろい、ボタンが準備中でなくなった」合図で幕を外す。ページは YouTube の準備を
+    //   0.15秒ごとに見て放送を始めるので、その差（測って 0〜125ms）だけ放送開始の画面が見えていた。
+    //   最初から見えなくし、放送が始まったら powerOn がそのまま消す。
+    //   ★lab 4.89：印は head で付けている。ここでは本文の決め方でそろえ直すだけ。
+    //   4.88 の「5秒たっても準備ができない時は出す」はやめた：通信が遅い時（毎秒300KB で測って約4秒）に、押せない
+    //   「準備中…」の放送開始の画面が映った。前から YouTube が読めない時は押せない画面が出たままだったので、出さなくても失う物は無い
+    try{ var _de=document.documentElement;
+      if(OPTS.psskip && appPsSkipOk()){ _resume=true; _de.classList.add('ps-skip'); }
+      else _de.classList.remove('ps-skip'); }catch(_){}
     // sessionStorageが消える環境（TVのブラウザ・テレビ用アプリ）向けの控え。30分以内だけ有効。
     // ★スマホでこの控えを使うと、アプリを終了して起動し直した時まで「戻ってきた」と
     //   誤認する。スマホは操作なしの再生をiOSが止めるので、放送画面に入ったまま
@@ -10275,7 +10431,12 @@ function init(){
       else { OPTS.vol=null; OPTS.muted=false; }                // オフにしたら記憶を消す
       saveOpts(); applyOpts(); renderOpts();
     });
-    try{ applyOpts(); renderOpts(); }catch(_){}
+    // ★lab 4.84：起動の演出（アプリに渡す）・すぐに放送を始める（次に開いた時から効く）
+    var ib=document.getElementById('opt-intro');
+    if(ib) ib.addEventListener('click', function(){ OPTS.intro=(OPTS.intro===false); saveOpts(); appIntroSync(); renderOpts(); });
+    var sb=document.getElementById('opt-pskip');
+    if(sb) sb.addEventListener('click', function(){ OPTS.psskip=!OPTS.psskip; saveOpts(); renderOpts(); });
+    try{ applyOpts(); renderOpts(); appIntroSync(); }catch(_){}
   })();
 
   // 設定：ご利用にあたって（免責事項）。ヘルプと同じ作り
