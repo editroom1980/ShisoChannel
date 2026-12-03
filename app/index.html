@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<!-- ダウンロード版の振り分け（2026-12-03 依頼者「振り分けを作れ」）。
+     QR（Tシャツ・ジャンパー・お店のシール）には https://shisochan.net/app だけを入れる。
+     開いた端末を見て、iPhone は App Store、Android は Google Play へ送る。それ以外の端末と公開前は、このページで案内する。
+     ・iPhone：Apple の公開の検索（net.shisochan.app）で見つかれば、そのページへ送る＝公開の日に何も変えなくてよい
+     ・Android：status.json の android を true にした時だけ Google Play へ送る（公開前の Google Play は「見つからない」になるため）
+     ・LINE の中で開いたら、外のブラウザで開き直す（openExternalBrowser=1・実機で確かめた方法） -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1e3a28">
+<meta name="color-scheme" content="only light">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>しそチャンNET ダウンロード版</title>
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<script>
+(function(){
+  var ua = navigator.userAgent || '';
+  // LINE の中のブラウザは、外のブラウザで開き直す（ストアへ移れないことがあるため）
+  if (/\bLine\//i.test(ua) && !/openExternalBrowser=1/.test(location.search)) {
+    location.replace(location.pathname + '?openExternalBrowser=1');
+  }
+})();
+</script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap');
+:root{
+  color-scheme: only light;
+  --bg:#1e3a28; --head:#ffffff; --headsub:rgba(255,255,255,.85);
+  --card:#ffffff; --ink:#1a2520; --sub:#41584a;
+  --btn:#2f7a4b; --btnsh:#1f5534; --btnink:#ffffff;
+  --gold2:#e8b84a; --off:#e9efea; --offink:#41584a;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+html{background:var(--bg);}
+body{
+  background:var(--bg);color:var(--head);
+  font-family:'Zen Kaku Gothic New','Noto Sans JP',sans-serif;
+  font-size:19px;line-height:1.75;font-weight:500;
+  padding:max(28px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 40px) max(16px,env(safe-area-inset-left));
+}
+/* 上の安全域（時計の帯）を地と同じ色で塗る */
+body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--bg);z-index:5;}
+.wrap{max-width:480px;margin:0 auto;}
+.nb{white-space:nowrap;}   /* 段落の終わりのひと続きは改行しない＝最後の行が2〜3文字だけにならない（絶対ルール10） */
+.top{display:flex;align-items:center;gap:14px;margin-bottom:18px;}
+.top img{width:64px;height:64px;border-radius:15px;display:block;flex:none;}
+.logo{font-weight:900;font-size:26px;letter-spacing:.06em;line-height:1.3;}
+.logo em{font-style:normal;color:var(--gold2);}
+h1{font-size:27px;font-weight:900;line-height:1.4;margin-bottom:10px;}
+.lead{font-size:18px;color:var(--headsub);margin-bottom:22px;}
+.card{background:var(--card);color:var(--ink);border-radius:16px;padding:9px 18px 18px;margin-bottom:18px;}   /* 上は字の上の端まで18px（書体の上の余り分を引いた・画素で測った）*/
+.card .btn{margin-bottom:0;}   /* カードの中のボタンは下に余白を持たない（上下の余白はカードで決める） */
+.card h2{font-size:21px;font-weight:900;line-height:1.45;margin-bottom:6px;}
+.card p{font-size:17px;color:var(--sub);margin-bottom:12px;}
+.btn{display:block;text-align:center;text-decoration:none;background:var(--btn);color:var(--btnink);
+  font-weight:900;font-size:21px;line-height:1.4;border-radius:14px;padding:16px 12px;margin:6px 0 16px;
+  box-shadow:0 4px 0 var(--btnsh);-webkit-tap-highlight-color:transparent;}
+.btn.off{background:var(--off);color:var(--offink);box-shadow:none;font-size:18px;}
+.web{background:transparent;border:2px solid rgba(255,255,255,.7);box-shadow:none;}
+[hidden]{display:none !important;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><img src="../icon-180.png" alt=""><div class="logo">しそチャン<em>NET</em></div></div>
+
+  <!-- 移る間だけ出す（ストアのページへ移る1秒ほど） -->
+  <div id="going" hidden>
+    <h1 id="goingTitle">ストアを<span class="nb">開いています</span></h1>
+    <p class="lead">開かないときは、<span class="nb">下のボタンを押してください。</span></p>
+  </div>
+
+  <!-- 案内（公開前・パソコンなど・移れなかった時） -->
+  <div id="guide">
+    <h1>ダウンロード版</h1>
+    <p class="lead" id="leadPre">ダウンロード版は<span id="dateText">12月中ごろ</span>に<span class="nb">公開します。</span><span class="nb">それまでは、</span><span class="nb">Web版で見られます。</span></p>
+    <p class="lead" id="leadLive" hidden>お使いのスマホに合う方から<span class="nb">入れてください。</span></p>
+  </div>
+
+  <div class="card" id="cardIos">
+    <h2>iPhone</h2>
+    <a class="btn off" id="btnIos" href="#" aria-disabled="true">公開前です</a>
+  </div>
+  <div class="card" id="cardDroid">
+    <h2>Android</h2>
+    <a class="btn off" id="btnDroid" href="#" aria-disabled="true">公開前です</a>
+  </div>
+
+  <a class="btn web" href="https://shisochan.net/">Web版で見る</a>
+</div>
+
+<script>
+(function(){
+  var ua = navigator.userAgent || '';
+  if (/\bLine\//i.test(ua) && !/openExternalBrowser=1/.test(location.search)) return;   // 外のブラウザで開き直す途中
+  var isIos = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var isDroid = /Android/i.test(ua);
+  var PLAY = 'https://play.google.com/store/apps/details?id=net.shisochan.app';
+  var $ = function(id){ return document.getElementById(id); };
+
+  function setBtn(el, url, label){ el.href = url; el.textContent = label; el.classList.remove('off'); el.removeAttribute('aria-disabled'); }
+  function offBtn(el){ el.addEventListener('click', function(e){ if (el.classList.contains('off')) e.preventDefault(); }); }
+  offBtn($('btnIos')); offBtn($('btnDroid'));
+
+  // 自分の機種の欄だけを残す（パソコンなどは両方）
+  if (isIos) $('cardDroid').hidden = true;
+  if (isDroid) $('cardIos').hidden = true;
+
+  function go(url, store){
+    $('goingTitle').textContent = store + ' を';
+    var nb = document.createElement('span'); nb.className = 'nb'; nb.textContent = '開いています'; $('goingTitle').appendChild(nb);
+    $('going').hidden = false; $('guide').hidden = true;
+    location.replace(url);
+  }
+  function showLive(){ $('leadPre').hidden = true; $('leadLive').hidden = false; }
+
+  // 公開の印（Android）と公開予定の日の言葉。読めない時は公開前として扱う
+  var stP = fetch('status.json', {cache: 'no-store'}).then(function(r){ return r.json(); }).catch(function(){ return {}; });
+
+  // iPhone：Apple の公開の検索（3秒で打ち切り）。見つかればそのページの住所
+  var iosP = new Promise(function(res){
+    var done = false, t = setTimeout(function(){ if (!done){ done = true; res(null); } }, 3000);
+    fetch('https://itunes.apple.com/lookup?bundleId=net.shisochan.app&country=jp', {cache: 'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(j){ var u = j && j.resultCount > 0 && j.results[0].trackViewUrl; if (!done){ done = true; clearTimeout(t); res(u || null); } })
+      .catch(function(){ if (!done){ done = true; clearTimeout(t); res(null); } });
+  });
+
+  Promise.all([stP, iosP]).then(function(v){
+    var st = v[0] || {}, iosUrl = v[1];
+    if (st.dateText) $('dateText').textContent = st.dateText;
+    var droidLive = st.android === true;
+    if (iosUrl) setBtn($('btnIos'), iosUrl, 'App Store で入れる');
+    if (droidLive) setBtn($('btnDroid'), PLAY, 'Google Play で入れる');
+    if (isIos && iosUrl) return go(iosUrl, 'App Store');
+    if (isDroid && droidLive) return go(PLAY, 'Google Play');
+    if ((isIos && iosUrl) || (isDroid && droidLive) || (!isIos && !isDroid && (iosUrl || droidLive))) showLive();
+  });
+})();
+</script>
+</body>
+</html>
