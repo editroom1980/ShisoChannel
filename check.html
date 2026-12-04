@@ -2730,7 +2730,7 @@ var BG_KEY='shisochan_bg';
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 4.89-lab（すぐに放送で読み込みが遅い時も放送開始を出さない）</div>
+    <div class="ps-version">version 4.90-lab（バナーの切り替えで一瞬空になるのを直す）</div>
     <div class="ps-test-badge">試験放送中</div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -7266,10 +7266,36 @@ function updateSponsorDisplay(){
   //   スポンサーが実際に切り替わった時（または中身が空の時）だけ差し替える。
   if(_sponsorShownIdx!==sponsorIndex || (img && !img.innerHTML) || (fimg && !fimg.innerHTML)){
     _sponsorShownIdx=sponsorIndex;
-    if(img){ img.innerHTML = s.bannerC; }
-    if(fimg){ fimg.innerHTML=s.bannerC; }
+    var boxes=[]; if(img)boxes.push(img); if(fimg)boxes.push(fimg);
+    _spSwapWhenReady(boxes, s.bannerC);
   }
   try{ setHdrVar(); }catch(_){}
+}
+// ★切り替えの一瞬に何も出ない直し（lab 4.90・2026-12-04 依頼者「バナー広告が切り替わるときに一瞬何も表示され無い状態がある」）。
+//   前は古い画像を消してすぐ新しい<img>を入れていた。新しい<img>は読み終わって絵になるまで空で、
+//   測ると11回とも入れた瞬間は幅0・手元のサーバーでも4〜12ミリ秒は空だった（携帯の通信ではもっと長い）。
+//   新しい画像を裏で作って絵にし終えてから（decode）、古い画像と入れ替える＝古い画像が出たまま次へ移る。
+//   ・枠が空の時（最初の1枚）は残す絵が無いので、すぐ入れる
+//   ・待っている間にまた切り替わったら、古い方の入れ替えは捨てる（最後の1枚だけ入れる）
+//   ・読めないまま4秒たったら今までどおり入れる（1枚に止まり続けない）
+var _sponsorSwapTok=0;
+function _spSwapWhenReady(boxes, html){
+  var tok=++_sponsorSwapTok, pairs=[], waits=[];
+  boxes.forEach(function(b){
+    var d=document.createElement('div'); d.innerHTML=html; var el=d.firstChild;
+    if(!b.innerHTML){ b.appendChild(el); return; }
+    pairs.push([b,el]);
+    waits.push(el.decode ? el.decode().catch(function(){}) : new Promise(function(r){ if(el.complete) r(); else el.onload=el.onerror=r; }));
+  });
+  if(!pairs.length) return;
+  var done=false;
+  function swap(){
+    if(done) return; done=true;
+    if(tok!==_sponsorSwapTok) return;
+    pairs.forEach(function(p){ p[0].innerHTML=''; p[0].appendChild(p[1]); });
+  }
+  Promise.all(waits).then(swap);
+  setTimeout(swap, 4000);
 }
 
 // バナークリックでスポンサーのサイトへ（同一タブ遷移→戻った時にbfキャッシュ復元で再生再開）
