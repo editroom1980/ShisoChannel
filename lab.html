@@ -2730,7 +2730,7 @@ var BG_KEY='shisochan_bg';
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 4.90-lab（バナーの切り替えで一瞬空になるのを直す）</div>
+    <div class="ps-version">version 4.91-lab（バナーの入れ替えを待つ間も押した先を見えている方に）</div>
     <div class="ps-test-badge">試験放送中</div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -7253,11 +7253,11 @@ function loadRemoteSponsors(){
 var _swipeSuppressClick=false;
 
 // バナー画像を更新（通常バナー＋全画面バナー両方）
-var _sponsorShownIdx=-1;   // いま画面に入れてあるスポンサー番号
+var _sponsorShownIdx=-1;   // いま画面に入れてあるスポンサー番号（入れ替えを待っている間は、次に出す番号）
+var _sponsorVis=null;      // 画面に実際に見えているスポンサー。押した時の行き先と押した数はこれに付ける（lab 4.91）
 function updateSponsorDisplay(){
   var s=SPONSORS[sponsorIndex];
   if(!s)return;
-  try{statsBannerImp(s.name);}catch(_){}
   // 1170×107の細長いバナー(bannerC)に統一（縦・横・全画面すべて同じ画像）
   var img=document.getElementById('sponsor-img');
   var fimg=document.getElementById('fs-sponsor-img');
@@ -7267,33 +7267,50 @@ function updateSponsorDisplay(){
   if(_sponsorShownIdx!==sponsorIndex || (img && !img.innerHTML) || (fimg && !fimg.innerHTML)){
     _sponsorShownIdx=sponsorIndex;
     var boxes=[]; if(img)boxes.push(img); if(fimg)boxes.push(fimg);
-    _spSwapWhenReady(boxes, s.bannerC);
+    // 表示回数は、画面に出た瞬間に数える（lab 4.91。前は入れ替えを待たずに数えていた）
+    _spSwapWhenReady(boxes, s.bannerC, function(){ _sponsorVis=s; try{statsBannerImp(s.name);}catch(_){} });
+  }else{
+    try{statsBannerImp(s.name);}catch(_){}   // 入れ替えの無い呼び出し（回転など）は今までどおり数える（9秒以内の同じ物は数えない）
   }
   try{ setHdrVar(); }catch(_){}
 }
 // ★切り替えの一瞬に何も出ない直し（lab 4.90・2026-12-04 依頼者「バナー広告が切り替わるときに一瞬何も表示され無い状態がある」）。
 //   前は古い画像を消してすぐ新しい<img>を入れていた。新しい<img>は読み終わって絵になるまで空で、
 //   測ると11回とも入れた瞬間は幅0・手元のサーバーでも4〜12ミリ秒は空だった（携帯の通信ではもっと長い）。
-//   新しい画像を裏で作って絵にし終えてから（decode）、古い画像と入れ替える＝古い画像が出たまま次へ移る。
+//   新しい画像を裏で読み終えてから、古い画像と入れ替える＝古い画像が出たまま次へ移る。
 //   ・枠が空の時（最初の1枚）は残す絵が無いので、すぐ入れる
 //   ・待っている間にまた切り替わったら、古い方の入れ替えは捨てる（最後の1枚だけ入れる）
 //   ・読めないまま4秒たったら今までどおり入れる（1枚に止まり続けない）
+// ★lab 4.91：待つのは「届いた（load）」＋「絵にし終えた（decode）を最大0.3秒」。
+//   4.90 は decode だけを待っていたが、decode の知らせが来ない場合があり（画像が1.5秒で届いても4.1秒待った・手元で測定）、
+//   その間は「見えているのは前のバナー・押した先と数は次のバナー」になっていた（検品役の指摘）。
 var _sponsorSwapTok=0;
-function _spSwapWhenReady(boxes, html){
+function _spImgReady(el){
+  return new Promise(function(res){
+    function dec(){
+      if(!el.decode) return res();
+      var t=setTimeout(res,300);
+      el.decode().then(function(){ clearTimeout(t); res(); },function(){ clearTimeout(t); res(); });
+    }
+    if(el.complete) dec(); else { el.onload=dec; el.onerror=function(){ res(); }; }
+  });
+}
+function _spSwapWhenReady(boxes, html, onShown){
   var tok=++_sponsorSwapTok, pairs=[], waits=[];
   boxes.forEach(function(b){
     var d=document.createElement('div'); d.innerHTML=html; var el=d.firstChild;
     if(!b.innerHTML){ b.appendChild(el); return; }
     pairs.push([b,el]);
-    waits.push(el.decode ? el.decode().catch(function(){}) : new Promise(function(r){ if(el.complete) r(); else el.onload=el.onerror=r; }));
+    waits.push(_spImgReady(el));
   });
-  if(!pairs.length) return;
   var done=false;
   function swap(){
     if(done) return; done=true;
     if(tok!==_sponsorSwapTok) return;
     pairs.forEach(function(p){ p[0].innerHTML=''; p[0].appendChild(p[1]); });
+    if(onShown){ try{ onShown(); }catch(_){} }
   }
+  if(!pairs.length){ swap(); return; }
   Promise.all(waits).then(swap);
   setTimeout(swap, 4000);
 }
@@ -7302,7 +7319,7 @@ function _spSwapWhenReady(boxes, html){
 function openSponsorLink(){
   if(_swipeSuppressClick){ _swipeSuppressClick=false; return; }
   if(isTapBlocked()) return;   // 全画面解除直後の突き抜け防止
-  var s=SPONSORS[sponsorIndex];
+  var s=_sponsorVis||SPONSORS[sponsorIndex];   // ★画面に見えているバナーの行き先へ（lab 4.91。入れ替えを待つ間に押しても、見えている方へ行く）
   if(s&&s.url){
     try{statsBannerClick(s.name);statsFlush(true);}catch(_){}   // 計測は窓・遷移どちらの経路でも打つ
     // ★テレビ用アプリは、どのサイトもアプリが「別の層」で開く（2026-08-19指示）。
