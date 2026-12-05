@@ -1256,7 +1256,7 @@ html.tvapp #row-cursor,html.tvapp #row-scroll,html.tvapp #row-aicap{display:flex
 #ai-list li.ai-best{
   background:rgba(200,153,42,0.16);border-left:5px solid var(--ai-gold);
   border-bottom:none;padding:9px 0 9px 14px;
-  font-size:20px;font-weight:700;color:#fff;border-radius:4px;margin:2px 0 4px;
+  font-size:20px;font-weight:700;color:var(--ai-ink);border-radius:4px;margin:2px 0 4px;   /* ★lab 4.93：白い窓の上で白い字だった（窓を白にした 9-01 の残り。点検 W1-03） */
 }
 /* 乗り換えの待ち時間 */
 #ai-list li.ai-wait{
@@ -2730,7 +2730,7 @@ var BG_KEY='shisochan_bg';
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 4.92-lab（警報の読み先を直した）</div>
+    <div class="ps-version">version 4.93-lab（動画の部品が読めなかった時に立ち直るように）</div>
     <div class="ps-test-badge">試験放送中</div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -3122,6 +3122,7 @@ var BG_KEY='shisochan_bg';
 </div>
 
 <script src="cmplan.js?v=20261125b"></script>
+<script>window._ytApiErr=0;window.addEventListener('error',function(e){var t=e&&e.target;if(t&&t.tagName==='SCRIPT'&&/^https:\/\/www\.youtube\.com\//.test(t.src||''))window._ytApiErr=Date.now();},true);</script><!-- ★lab 4.93：YouTube の部品が読めなかったことを覚える（_ytApiWatch が読み直す） -->
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
 // ══ テレビ用アプリ（ShisochanTV）の判定 ══
@@ -3654,7 +3655,11 @@ function tourAskIfFirst(){
       //   古い指示のまま進めると必ず詰まるので、最初からやり直してもらう（2026-08-13指示）
       if(_regOri && _regOri!==regOri()){
         _regArwAns=''; _regArwPick={};
-        try{ regShow('route'); }catch(_){}
+        // ★lab 4.93：やり直すのは、向きで指す場所が変わる手順の画面（帯・矢印・場所を選ぶ・絵で選ぶ）だけ。
+        //   お知らせの問いかけ・「追加できました」などで回すと、手順の入口へ飛ばされていた（点検 W2-02）
+        var _rsc=(typeof REG!=='undefined'&&REG[_regAt])||{};
+        if(_rsc.strip||_rsc.arw||_rsc.pick||_rsc.pics){ try{ regShow('route'); }catch(_){} }
+        else{ _regOri=regOri(); try{ regArwShow(_regArwNow); regFit(); regStripFit(); }catch(_){} }
       }else{
         try{ regArwShow(_regArwNow); regFit(); regStripFit(); }catch(_){}
       }
@@ -6516,7 +6521,7 @@ var _ffHold=0, _ffLastAt=0, _ffTimer=null;
 var _ffPos=null;                    // 掴み中の仮の再生位置（秒）。nullなら送っていない
 function _tvSeekDan(n){ return (n<=4)?1:(n<=10)?10:(n<=18)?20:30; }
 function _tvSeekAccel(dir){
-  if(cmLock()) return;
+  if(seekBlocked()) return;   // ★lab 4.93：放送終了の画面でもリモコンの掴みで裏の番組が動いた（ほかの送り方と同じ判定に。点検 W3-01）
   if(!ytPlayer||!ytReady) return;
   var dur=0; try{ dur=ytPlayer.getDuration()||0; }catch(_){}
   if(dur<=0) return;
@@ -6535,7 +6540,7 @@ function _tvSeekAccel(dir){
 function _tvSeekCommit(){
   if(_ffTimer){ clearTimeout(_ffTimer); _ffTimer=null; }
   _ffHold=0;
-  if(cmLock()){ _ffPos=null; return; }
+  if(seekBlocked()){ _ffPos=null; return; }   // ★lab 4.93：同上（W3-01）
   if(_ffPos===null) return;
   var t=_ffPos; _ffPos=null;
   _lastSeekAt=Date.now();
@@ -7224,6 +7229,7 @@ function validSponsorList(list){
   }
   return '';
 }
+function _remoteRefresh(){ try{ if(window._schedRefetch) window._schedRefetch(); }catch(_){} try{ loadRemoteSponsors(); }catch(_){} }
 function activeSponsorList(list,today){
   if(!today){var d=new Date();today=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
   return (list||[]).filter(function(s){
@@ -7248,11 +7254,17 @@ function applySponsorList(list,interval){
   try{updateSponsorDisplay();}catch(_){}
   return true;
 }
+// ★lab 4.93：スポンサーは開いた時の1回だけ取り、失敗しても取り直さず、日付の絞り込みも当てた時だけだった
+//   （つけっぱなしの画面で終了日を過ぎたバナーが出続ける。点検 W3-02・W3-03）。
+//   1時間ごと・通信が戻った時に取り直し（_remoteRefresh）、失敗したら1分・2分…最大10分おきに取り直す。
+//   当て直すのは「中身か今日の日付」が変わった時だけ（同じならバナーは飛ばない）
+var _spSig='', _spFails=0, _spRetryT=null;
+function _spDay(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
 function loadRemoteSponsors(){
   if(!FIREBASE.projectId||!FIREBASE.apiKey)return;
+  clearTimeout(_spRetryT);
   var cached=null;try{cached=JSON.parse(localStorage.getItem(_spKEY)||'null');}catch(_){}
-  var appliedSig='';
-  if(cached&&cached.list&&validSponsorList(cached.list)===''){ if(applySponsorList(cached.list,cached.interval))appliedSig=JSON.stringify([cached.list,cached.interval]); }
+  if(cached&&cached.list&&validSponsorList(cached.list)===''){ var cs=JSON.stringify([cached.list,cached.interval,_spDay()]); if(cs!==_spSig&&applySponsorList(cached.list,cached.interval))_spSig=cs; }
   var url='https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(FIREBASE.projectId)+'/databases/(default)/documents/broadcast/sponsors?key='+encodeURIComponent(FIREBASE.apiKey);
   fetch(url,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
   .then(function(doc){
@@ -7260,9 +7272,10 @@ function loadRemoteSponsors(){
     var err=validSponsorList(d.list);
     if(err)throw new Error('データ不正: '+err);
     try{localStorage.setItem(_spKEY,JSON.stringify({list:d.list,v:d.v,interval:d.interval}));}catch(_){}
-    var sig=JSON.stringify([d.list,d.interval]);
-    if(sig!==appliedSig){applySponsorList(d.list,d.interval);appliedSig=sig;}
-  }).catch(function(e){console.warn('[スポンサー] Firestoreから読めないので内蔵の一覧で続ける('+e.message+')');});
+    var sig=JSON.stringify([d.list,d.interval,_spDay()]);
+    if(sig!==_spSig){applySponsorList(d.list,d.interval);_spSig=sig;}
+    _spFails=0;
+  }).catch(function(e){console.warn('[スポンサー] Firestoreから読めないので内蔵の一覧で続ける('+e.message+')'); _spFails++; _spRetryT=setTimeout(loadRemoteSponsors, Math.min(600000, 60000*_spFails));});
 }
 var _swipeSuppressClick=false;
 
@@ -7546,15 +7559,18 @@ function loadRemoteSchedule(){
     appliedSig=schedSig(cached.data);
   }
   var url='https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(FIREBASE.projectId)+'/databases/(default)/documents/broadcast/schedule?key='+encodeURIComponent(FIREBASE.apiKey);
-  var attempt=0, MAX=4;
+  var attempt=0, MAX=4, busy=false, fails=0, retryT=null;
   function useCacheOrWait(){
+    busy=false;
     // 取得失敗時：既にキャッシュを適用済みならそのまま継続（オフライン等）。無ければ読み込み中のまま自動再試行。
-    if(appliedSig) return;
+    // ★lab 4.93：控えがある時も取り直しをやめない（以前は「そのまま継続」で二度と取らず、古い番組表のままだった。点検 W3-03）。
+    //   1分・2分…最大10分おきに取り直す
+    if(appliedSig){ fails++; clearTimeout(retryT); retryT=setTimeout(function(){ attempt=0; tryFetch(); }, Math.min(600000, 60000*fails)); return; }
     scheduleFailed=true; try{renderSB();}catch(_){}  try{showLoadErr('error');}catch(_){}
     setTimeout(function(){ scheduleFailed=false; try{showLoadErr('loading');}catch(_){} attempt=0; tryFetch(); }, 15000);
   }
   function tryFetch(){
-    attempt++;
+    attempt++; busy=true;
     fetch(url,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
     .then(function(doc){
       var d={},f=doc.fields||{};for(var k in f)d[k]=fsVal(f[k]);
@@ -7563,6 +7579,7 @@ function loadRemoteSchedule(){
       try{localStorage.setItem(KEY,JSON.stringify({data:d}));}catch(_){}
       var sig=schedSig(d);
       if(sig!==appliedSig){ applySchedule(d); appliedSig=sig; } // 変わった時だけ差し替え（無駄な再生切替を防ぐ）
+      busy=false; fails=0;
     })
     .catch(function(e){
       console.warn('[番組表] 取得失敗('+e.message+') 試行'+attempt+'/'+MAX);
@@ -7570,6 +7587,8 @@ function loadRemoteSchedule(){
       else { useCacheOrWait(); }
     });
   }
+  // ★lab 4.93：開いた後も取り直せるようにする（1時間ごと・通信が戻った時。_remoteRefresh が呼ぶ。点検 W3-02）
+  window._schedRefetch=function(){ if(busy) return; clearTimeout(retryT); attempt=0; tryFetch(); };
   tryFetch();
 }
 
@@ -8112,7 +8131,7 @@ var OWN={
   apple:(function(){ var ua=navigator.userAgent||''; return /iP(hone|ad|od)/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||(/Safari\//.test(ua)&&!/Chrome|Chromium|CriOS|Android/.test(ua)); })(),
   hlsSrc:'https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.6.15/hls.min.js',
   hlsSri:'sha512-CSVqc4a7tn+tizDNt+eDoVn2fXYAwMDpCLrwGlWrOktNfZQ9gp4dKKScElMeRlrIifhliXs0a06BLaUgmMlCUw==',
-  hlsState:0, hlsWait:[]   // 0=未読込 1=読込中 2=読込済 3=失敗
+  hlsState:0, hlsWait:[], hlsFailAt:0   // 0=未読込 1=読込中 2=読込済 3=失敗。hlsFailAt＝失敗した時刻（OWN_HLS_RETRY の後に読み直す）
 };
 // 試験用（labで確かめる時だけ）：?vbase=http://…/ で置き場を、?vmap=ytId:vid,…（*:vid で全番組）で番組との対応を差し替える。
 // ?owndebug=1 で画面の左下に状態を出し、自前の動画は消音で流す（試験の音を出さないため）
@@ -8170,14 +8189,17 @@ function _ownUnlock(){
   OWN.unlocked=true;
   if(!OWN.active){ try{ v.load(); }catch(_){} }
 }
+// ★lab 4.93：読み込みに1回失敗すると、開き直すまで二度と読まなかった（自前の動画が全滅。点検 W4-01）。
+//   失敗は OWN_HLS_RETRY の間だけ覚え、その後・通信が戻った時・画面をつけ直した時（_ownClearMarks）に読み直す
+var OWN_HLS_RETRY=30*1000;
 function _ownHls(cb){
   if(window.Hls){ OWN.hlsState=2; cb(true); return; }
-  if(OWN.hlsState===3){ cb(false); return; }
+  if(OWN.hlsState===3){ if(Date.now()-OWN.hlsFailAt<OWN_HLS_RETRY){ cb(false); return; } OWN.hlsState=0; }
   OWN.hlsWait.push(cb);
   if(OWN.hlsState===1) return;
   OWN.hlsState=1;
-  function done(ok){ OWN.hlsState=ok?2:3; var w=OWN.hlsWait; OWN.hlsWait=[]; w.forEach(function(f){ try{ f(ok); }catch(_){} }); }
   var s=document.createElement('script');
+  function done(ok){ OWN.hlsState=ok?2:3; if(!ok){ OWN.hlsFailAt=Date.now(); try{ s.parentNode&&s.parentNode.removeChild(s); }catch(_){} } var w=OWN.hlsWait; OWN.hlsWait=[]; w.forEach(function(f){ try{ f(ok); }catch(_){} }); }
   s.src=OWN.hlsSrc; s.integrity=OWN.hlsSri; s.crossOrigin='anonymous'; s.async=true;
   s.onload=function(){ done(!!window.Hls); };
   s.onerror=function(){ done(false); };
@@ -8289,7 +8311,7 @@ function _ownMarked(vid){
   if(!(Date.now()-f.t<OWN_FAIL_TTL)){ delete OWN.failed[vid]; return false; }
   return true;
 }
-function _ownClearMarks(){ OWN.failed={}; }
+function _ownClearMarks(){ OWN.failed={}; if(OWN.hlsState===3) OWN.hlsState=0; }   // ★hls.js の失敗も忘れて読み直す（lab 4.93）
 // 通信が生きているかを、置き場の目録（704バイト・記憶されない）を読んで確かめる。6秒で答えが無ければ切れている扱い
 function _ownProbe(cb){
   var done=false; function fin(ok){ if(done) return; done=true; cb(ok); }
@@ -8339,9 +8361,20 @@ document.addEventListener('visibilitychange',function(){ if(!document.hidden){ _
 //   何か1本でも再生が始まれば（_ytOnState の 1）数え直す
 function _ownSkip(){
   _ownSkip.n=(_ownSkip.n||0)+1;
-  if(_ownSkip.n>Math.max(3,CYCLE.length)){ CUR_CM=null; CM_NEXT=null; try{ cmCountStop(); }catch(_){} try{ clearSpinnerTimer(); showSpinner(true,'番組を読み込めません。通信を確かめてください'); }catch(_){} return; }   // ★CMの印を消す（残ると番組表・LIVEも押せない。2026-11-26 lab 4.60 総点検）
+  if(_ownSkip.n>Math.max(3,CYCLE.length)){ CUR_CM=null; CM_NEXT=null; try{ cmCountStop(); }catch(_){} try{ clearSpinnerTimer(); showSpinner(true,'番組を読み込めません。通信を確かめてください'); }catch(_){} _ownSkipRetry(); return; }   // ★CMの印を消す（残ると番組表・LIVEも押せない。2026-11-26 lab 4.60 総点検）
   var req=OWN.req;
   setTimeout(function(){ if(OWN.req!==req) return; try{ onEnded(); }catch(_){} },300);   // ★その間に別の番組が選ばれていたら、その選択を守る
+}
+// ★lab 4.93：「番組を読み込めません」で止めたあと、自動では二度と読み直さなかった（点検 W4-03。誰も触らないテレビは止まったまま）。
+//   60秒ごとに放送の時計に合わせて読み直す。その間に再生が始まった・番組を選んだ（数が変わった）・放送終了・止めている時は読み直さない
+function _ownSkipRetry(){
+  clearTimeout(_ownSkipRetry.t);
+  var n=_ownSkip.n;
+  _ownSkipRetry.t=setTimeout(function(){
+    if(_ownSkip.n!==n||isOff||!userWantsPlay) return;
+    try{ if(playHeld()||bgHeld()){ _ownSkipRetry(); return; } }catch(_){}
+    _ownSkip.n=0; try{ forceResync(); }catch(_){}
+  },60000);
 }
 function _ownFail(why){
   if(!OWN.active) return;
@@ -8359,7 +8392,8 @@ function _ownFail(why){
       try{ console.log('動画保管庫の動画が読めず、YouTubeの予備も無いので次の番組へ',vid,why); }catch(_){} _ownSkip(); return;
     }
     try{ console.log('自前の動画が読めないのでYouTubeで流す',vid,why); }catch(_){}
-    try{ raw.loadVideoById({videoId:ytId,startSeconds:Math.floor(t>0?t:(vCurrentSec||0)),suggestedQuality:'hd1080'}); }catch(_){}
+    var _cue=false; try{ _cue=playHeld()||bgHeld()||isOff; }catch(_){}   // ★lab 4.93：止め中・放送終了の画面では流れない読み込み（W4-04）
+    try{ raw[_cue?'cueVideoById':'loadVideoById']({videoId:ytId,startSeconds:Math.floor(t>0?t:(vCurrentSec||0)),suggestedQuality:'hd1080'}); }catch(_){}
   });
 }
 // ytPlayer の振り分け役。YouTubeの持つ働きは全部そのまま通し、自前の番組の間だけ自前の動画を動かす
@@ -8493,6 +8527,7 @@ document.addEventListener('visibilitychange',function(){
       clearFsUiTimer();
       var btn=document.getElementById('expand-close-btn');
       if(btn){btn.style.opacity='0';btn.style.pointerEvents='none';}
+      try{ hideFsUi(); }catch(_){}   // ★lab 4.93：全画面の操作バーも隠す（Esc で抜けると通常の画面に残っていた。点検 W4-07）
     }
   });
 });
@@ -9236,7 +9271,11 @@ function loadVideo(ytId,sec,msg){
     // suggestedQuality は「この画質を希望する」という提案（強制ではない）。
     // 画質を強制するAPIはYouTubeが廃止済みで存在しないため、これが唯一できる働きかけ。
     // 実際の画質はYouTubeが回線速度とプレーヤーの大きさを見て決める（2026-08-11調査）
-    ytPlayer.loadVideoById({videoId:ytId,startSeconds:sec,suggestedQuality:'hd1080'});
+    // ★lab 4.93：止め中（設定・使い方・お知らせの窓・裏）と放送終了の画面では、流れない読み込み（cue）にする。
+    //   以前は自動で流れる読み込みをして、流れ出してから（状態1）止めていたので、止めるまで短く音が出た（点検 W4-04）。
+    //   止めが外れた時は holdRelease・戻りの処理が playVideo で流す
+    var _cue=false; try{ _cue=playHeld()||bgHeld()||isOff; }catch(_){}
+    ytPlayer[_cue?'cueVideoById':'loadVideoById']({videoId:ytId,startSeconds:sec,suggestedQuality:'hd1080'});
     try{ fitPlayer(); }catch(_){}
     setTimeout(function(){
       if(isOff) return;   // ★その0.5秒の間に放送終了の画面へ移っていたら流さない（lab 4.69）
@@ -9401,7 +9440,9 @@ function forceResync(){
   if(CUR_CM){ var cmT=0; try{ cmT=OWN.active?(OWN.v.currentTime||0):((OWN.waitNet&&OWN.waitNet.t)||0); }catch(_){} loadVideo('cm~'+CUR_CM.vid, Math.floor(cmT), 'CMを読み込んでいます...'); try{ cmCountStart(); }catch(_){} return; }
   if(isManual){
     if(typeof vCurrentId!=='undefined' && vCurrentId){
-      loadVideo(vCurrentId, (typeof vCurrentSec!=='undefined'?vCurrentSec:0)||0, '読み込み中...');
+      // ★lab 4.93：読み込んだ時の位置（0など）でなく、今の位置から読み直す（戻りで頭に巻き戻っていた。W4-05）
+      var cur=0; try{ cur=ytPlayer.getCurrentTime()||0; }catch(_){}
+      loadVideo(vCurrentId, cur>0?Math.floor(cur):((typeof vCurrentSec!=='undefined'?vCurrentSec:0)||0), '読み込み中...');
     }
   }else{
     var pos=nowPos();
@@ -9480,10 +9521,14 @@ function addTap(el,onTap){
     el.addEventListener('touchmove',function(e){
       if(Math.abs(e.touches[0].clientY-startY)>8||Math.abs(e.touches[0].clientX-startX)>8)moved=true;
     },{passive:true});
+    var tapAt=0;
     el.addEventListener('touchend',function(e){
-      if(!moved){e.preventDefault();onTap();}
+      if(!moved){e.preventDefault();tapAt=Date.now();onTap();}
     },{passive:false});
-    // タッチデバイスのclickは300ms遅延があるので使わない
+    // タッチデバイスのclickは300ms遅延があるので、指の操作には使わない
+    // ★lab 4.93：画面に触れるパソコン（タッチ対応の Windows・Chromebook）は、マウスやタッチパッドで押しても何も起きなかった（点検 M-01）。
+    //   マウスの click も受ける。指で押した時は上の preventDefault で click が来ないが、念のため指の直後0.7秒の click は捨てる（二重に動かない）
+    el.addEventListener('click',function(){ if(Date.now()-tapAt<700) return; onTap(); });
   }else{
     // マウス（PC/Mac）：通常のclickのみ
     el.addEventListener('click',function(){onTap();});
@@ -10055,6 +10100,22 @@ function initYTPlayer(){
     onYouTubeIframeAPIReady();
   }
 }
+// ★lab 4.93：YouTube の部品（iframe_api とその本体）が1回読めないと、二度と読み直さず、
+//   自前の動画の番組も含めて何も流れなかった（点検 W4-02。YouTube だけ届かない Chrome で、押して36秒たっても再生の器が無いのを確かめた）。
+//   読めなかった時（_ytApiErr）か、20秒たっても揃わない時に、入口から読み直す。揃えば onReady が押して待っていた番組を流す
+var _ytApiAt=Date.now();
+function _ytApiWatch(){
+  if(ytInitialized) return;
+  if(window.YT&&window.YT.Player){ onYouTubeIframeAPIReady(); return; }
+  if(window._ytApiErr||Date.now()-_ytApiAt>20000){
+    window._ytApiErr=0; _ytApiAt=Date.now();
+    try{ var o=document.querySelectorAll('script[src^="https://www.youtube.com/"]'); for(var i=0;i<o.length;i++) o[i].parentNode.removeChild(o[i]); }catch(_){}
+    try{ window.YT=undefined; }catch(_){}   // 途中まで読めた印（YT.loading）が残ると、入口が本体を読みに行かない
+    var s=document.createElement('script'); s.src='https://www.youtube.com/iframe_api'; s.async=true;
+    (document.head||document.documentElement).appendChild(s);
+  }
+  setTimeout(_ytApiWatch,5000);
+}
 
 var isSilk=navigator.userAgent.indexOf('Silk')!==-1||navigator.userAgent.indexOf('AFT')!==-1;
 
@@ -10232,6 +10293,8 @@ function init(){
   setTimeout(setHdrVar,300); setTimeout(setHdrVar,1200);
   loadRemoteSchedule(); // Firestoreから番組表を取得（未設定なら何もしない）
   loadRemoteSponsors(); // スポンサー一覧も同じく（無ければ内蔵の一覧のまま）
+  // ★lab 4.93：番組表とスポンサーも CM と同じく1時間ごと・通信が戻った時に取り直す（点検 W3-02）
+  try{ setInterval(_remoteRefresh,3600000); window.addEventListener('online',_remoteRefresh); }catch(_){}
   try{ loadRemoteCms(); setInterval(function(){ try{ loadRemoteCms(); }catch(_){} },3600000); }catch(_){}   // ★CMの設定（2026-11-21）
   statsInit(); // 視聴計測（未設定なら何もしない）
   addTap(document.getElementById('ps-btn'),function(){ if(droidApplyColor(_bgNow.bg, true)) return; powerOn(); });   // ★Android 1.0.1：アプリの色と設定の色がずれていたら、そろえてから流す（lab 4.73）
@@ -10300,6 +10363,7 @@ function init(){
     var phoneLike=false;
     try{ phoneLike=IS_TVAPP||(navigator.maxTouchPoints||0)>0||/iP(hone|ad|od)|Android/.test(navigator.userAgent); }catch(_){}
     if(!phoneLike) return;
+    if(!_bgAt) _bgAt=Date.now();   // ★lab 4.93：裏に回った時刻（戻った時に、長く離れていたら放送の時計に合わせ直す。W4-05）
     try{ if(OWN.v&&!OWN.v.paused) OWN.v.pause(); }catch(_){}
     if(!(ytPlayer && ytReady)) return;
     try{ var st=ytPlayer.getPlayerState(); if(st===1||st===3) ytPlayer.pauseVideo(); }catch(_){}
@@ -10311,11 +10375,22 @@ function init(){
   //   しかも設定を開いたまま＝こちらで止めている間も「止まっている」と見て読み直していた。
   //   ・止めている間（設定・使い方）は何もしない。閉じた時に holdRelease がここを呼ぶ
   //   ・続けて呼ばれたら、前の回の予約を取り消して1回分にまとめる
-  var _rsT=[];
+  var _rsT=[], _bgAt=0;
   function resumeIfWanted(){
     _rsT.forEach(clearTimeout); _rsT=[];   // ★先に取り消す（止め中に前の予約が残ると、設定の裏で読み直していた）
     try{ if(playHeld()||pageHidden()) return; }catch(_){}
     if(!(ytPlayer && ytReady && !isOff && userWantsPlay)) return;
+    // ★lab 4.93：裏に長く（60秒より）いてから戻ると、止めた位置の続きを流し、放送の時計とずれたままだった
+    //   （夜に止めたテレビが朝に戻ると前夜の番組の続き。点検 W4-05）。放送の流れの番組（番組表から選んだ番組・CMでない）は、
+    //   時計と30秒以上ずれていたら、いま放送中の番組に合わせ直す。ちょっと切り替えただけの時は今までどおり続きから
+    var away=_bgAt?Date.now()-_bgAt:0; _bgAt=0;
+    if(away>60000&&!isManual&&!CUR_CM){
+      var pos=null; try{ pos=nowPos(); }catch(_){}
+      if(pos){
+        var drift=Infinity; try{ if(vC===pos.c&&vP===pos.p) drift=Math.abs((ytPlayer.getCurrentTime()||0)-esOf(pos.c,pos.p)); }catch(_){}
+        if(drift>30){ playSchedule(pos.c,pos.p); return; }
+      }
+    }
     try{ if(ytPlayer.getPlayerState()!==1) ytPlayer.playVideo(); }catch(_){}
     // iOSは一度で再生されないことがあるため少し遅延して再試行
     _rsT[0]=setTimeout(function(){
@@ -10350,6 +10425,7 @@ function init(){
 
   // 再読み込み時にYT APIが既にロード済みの場合の対応
   setTimeout(initYTPlayer, 100);
+  setTimeout(_ytApiWatch, 5000);   // ★lab 4.93：YouTube の部品が読めなかった時に読み直す（W4-02）
 
   // スポンサーページから戻って再読込された場合: 電源画面をスキップして放送再開
   // （bfキャッシュが効けばpageshowで復元、効かない場合のフォールバック）
