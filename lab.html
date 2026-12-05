@@ -2730,7 +2730,7 @@ var BG_KEY='shisochan_bg';
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 4.93-lab（動画の部品が読めなかった時に立ち直るように）</div>
+    <div class="ps-version">version 4.94-lab（過ぎた日の催しを出さない）</div>
     <div class="ps-test-badge">試験放送中</div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -5452,7 +5452,14 @@ var JMA_WARN=[], _jmaSig='';       // 発表中の気象警報（宍粟市・優
 // いま表示すべきリスト（優先順位を一元化）
 function newsDisplayList(){
   if(JMA_WARN.length) return JMA_WARN;
-  if(CIVIC_NEWS.length) return CIVIC_NEWS;
+  if(CIVIC_NEWS.length){
+    // ★lab 4.94：開催日（when）が今日より前の催しは出さない（吹き出しの psNextEvent と同じ決まり）。
+    //   0時を過ぎても、次の自動更新までは前の日の催しが回り続けていた（点検 D-05）。
+    //   全部が過ぎていた時だけは、欄が消えて画面が動かないように今までどおり全部を出す
+    var f2=function(n){ return (n<10?'0':'')+n; }, d=new Date(), today=d.getFullYear()+'-'+f2(d.getMonth()+1)+'-'+f2(d.getDate());
+    var live=CIVIC_NEWS.filter(function(n){ return !(n&&n.when&&n.when<today); });
+    return live.length?live:CIVIC_NEWS;
+  }
   return CITY_NEWS||[];
 }
 // 取れたお知らせは端末に控える。次に開いた時に回線が不調でも、サンプルではなく
