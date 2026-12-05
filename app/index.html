@@ -120,17 +120,26 @@ h1{font-size:27px;font-weight:900;line-height:1.4;margin-bottom:10px;}
   // 公開の印（Android）と公開予定の日の言葉。読めない時は公開前として扱う
   var stP = fetch('status.json', {cache: 'no-store'}).then(function(r){ return r.json(); }).catch(function(){ return {}; });
 
-  // iPhone：Apple の公開の検索（3秒で打ち切り）。見つかればそのページの住所
-  var iosP = new Promise(function(res){
-    var done = false, t = setTimeout(function(){ if (!done){ done = true; res(null); } }, 3000);
-    fetch('https://itunes.apple.com/lookup?bundleId=net.shisochan.app&country=jp', {cache: 'no-store'})
-      .then(function(r){ return r.json(); })
-      .then(function(j){ var u = j && j.resultCount > 0 && j.results[0].trackViewUrl; if (!done){ done = true; clearTimeout(t); res(u || null); } })
-      .catch(function(){ if (!done){ done = true; clearTimeout(t); res(null); } });
-  });
+  // iPhone：Apple の公開の検索。見つかればそのページの住所
+  var iosLookup = fetch('https://itunes.apple.com/lookup?bundleId=net.shisochan.app&country=jp', {cache: 'no-store'})
+    .then(function(r){ return r.json(); })
+    .then(function(j){ return (j && j.resultCount > 0 && j.results[0].trackViewUrl) || null; })
+    .catch(function(){ return null; });
+  // 3秒で待つのをやめて画面を決める。間に合わなかった時は late（あとで返事が来たら下でボタンを生かす）
+  var late = {};
+  var iosP = Promise.race([iosLookup, new Promise(function(res){ setTimeout(function(){ res(late); }, 3000); })]);
 
   Promise.all([stP, iosP]).then(function(v){
     var st = v[0] || {}, iosUrl = v[1];
+    // 通信が遅くて3秒に間に合わなかった：返事が来たらボタンを生かし、案内を公開後に替える（自動では移らない。2026-12-05 点検 P-07）
+    if (iosUrl === late){
+      iosUrl = null;
+      iosLookup.then(function(u){
+        if (!u) return;
+        setBtn($('btnIos'), u, 'App Store で入れる');
+        if (isIos || !isDroid) showLive();
+      });
+    }
     if (st.dateText) $('dateText').textContent = st.dateText;
     var droidLive = st.android === true;
     if (iosUrl) setBtn($('btnIos'), iosUrl, 'App Store で入れる');

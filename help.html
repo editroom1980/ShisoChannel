@@ -432,19 +432,19 @@ hr{margin:18px 0;}
   <h2>見やすさを変える</h2>
   <p>画面の右上にある<b>歯車のボタン</b>を押すと、設定の画面が開きます。</p>
   <ol class="steps">
-    <li><b>背景の色</b><span>18色から選べます。明るい色も暗い色もあります。</span></li>
+    <li><b>背景の色</b><span>12色から選べます。明るい色も<span style="white-space:nowrap">暗い色もあります。</span></span></li>
     <li><b>文字の大きさ</b><span>番組表とお知らせの文字を大きくできます。</span></li>
     <li><b>投稿・お問い合わせ</b><span>動画や写真の投稿、ご意見、修正の依頼</span></li>
   </ol>
 </section>
 
 <!-- ══ 9 ══ -->
-<section>
+<section id="sec-home">
   <h2>ホーム画面に置いて使う</h2>
   <p>ホーム画面に置けば、ふつうのアプリと同じく一押しで開けます。</p>
   <div class="note">
     <b>iPhone・iPad の場合</b><br>
-    ① Safari でこのページを開く<br>
+    ① Safari で放送の画面<span style="white-space:nowrap">（shisochan.net）を開く</span><br>
     ② 画面の下の <b>「≡」</b><span style="white-space:nowrap">（iOS 26 は <b>「…」</b>）を押す</span><br>
     ③ <b>「共有」</b>を押す<br>
     ④ <b>「表示を増やす」</b>を押す<br>
@@ -453,11 +453,15 @@ hr{margin:18px 0;}
   </div>
   <div class="note">
     <b>Android の場合</b><br>
-    ① Chrome でこのページを開く<br>
+    ① Chrome で放送の画面<span style="white-space:nowrap">（shisochan.net）を開く</span><br>
     ② 右上の <b>「︙」</b>（点が3つ）を押す<br>
     ③ <b>「アプリをインストール」</b>か<span style="white-space:nowrap"><b>「ホーム画面に追加」</b>を押す</span>
   </div>
 </section>
+<script>
+/* ダウンロード版（iPhone・Android）の中では、ブラウザでホーム画面に置く手順は要らないので出さない（2026-12-05 点検 P-03） */
+if(/ShisochanApp\/|ShisochanDroid\//.test(navigator.userAgent)) document.getElementById('sec-home').style.display='none';
+</script>
 
 <hr>
 
