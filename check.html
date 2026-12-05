@@ -145,11 +145,15 @@ html.ps-skip #power-screen{visibility:hidden;}   /* ★lab 4.89：印は head �
 .tdot{width:6px;height:6px;background:var(--gold2);border-radius:50%;animation:blink 1.4s infinite;flex-shrink:0;}
 /* バッジを設定ボタン側へ8px寄せる（2026-08-10指示 2px→5px→8px＝歯車との間を6pxに揃える）。
    右側全体の幅はfixHeaderBalanceで固定しているのでバナー位置は動かない */
-.test-badge,.h-right .onair-badge{margin-right:-8px;}
+/* ★lab 4.95 W1-02：2つの札は同じ枠（.badge-slot）に重ねて置き、見えない方も場所は取る。
+   枠の幅はいつも広い方（試験放送中）になり、1月1日に入れ替わっても右の組の幅＝バナーの位置が動かない
+   （直す前は 1920×1080 で17px・667×375 で7.5px 動いた）。寄せの -8px は枠に付ける */
+.h-right .badge-slot{display:grid;align-items:center;justify-items:end;flex-shrink:0;margin-right:-8px;}
+.h-right .badge-slot>.test-badge,.h-right .badge-slot>.onair-badge{grid-area:1/1;margin-right:0;}
 /* 2027年1月1日から「試験放送中」を消して同じ場所に「● ON AIR」を出す（JSがbodyへonair-modeを付与） */
-.h-right .onair-badge{display:none;}
-body.onair-mode .test-badge{display:none;}
-body.onair-mode .h-right .onair-badge{display:flex;}
+.h-right .onair-badge{visibility:hidden;}
+body.onair-mode .test-badge{visibility:hidden;}
+body.onair-mode .h-right .onair-badge{visibility:visible;}
 .ps-test-badge{display:inline-block;border:2px solid var(--gold2);color:var(--gold2);font-size:13px;font-weight:700;letter-spacing:2px;padding:5px 16px;border-radius:6px;margin-top:16px;}
 /* ★ロゴは縦横・機種を問わず20pxで統一（2026-08-10指示）。
    箱の高さを19px（＝ヘッダー1段目の高さ＝試験放送中バッジと同じ）に固定することで、
@@ -2353,6 +2357,16 @@ body{font-family:'Zen Maru Gothic','Zen Kaku Gothic New','Noto Sans JP',sans-ser
 #power-screen .ps-logo-main{font-size:32px;line-height:1.2;}
 #power-screen .ps-version{font-size:11px;letter-spacing:1px;font-weight:600;margin-top:-8px;}
 #power-screen .ps-test-badge{font-size:15px;font-weight:700;border:2px solid var(--gold2);border-radius:99px;padding:2px 20px;letter-spacing:.12em;margin-top:0;}
+/* ★lab 4.95 W1-01：2027年1月1日から、放送開始の画面の札も「ON AIR」に替える（上の段と同じ onair-mode で切り替える）。
+   形は試験放送中と同じ丸い札、色は上の段の ON AIR と同じ赤の枠と白い字。点滅は付けない。
+   2つは同じ枠に重ね、見えない方も場所を取る＝枠の大きさはいつも試験放送中の札と同じで、列の高さ・倍率・ボタンの位置が動かない。
+   ON AIR は英字の行が和字より約1px 高いので、字の行の高さを0にして札の高さを枠（試験放送中の高さ）に伸ばし、字は真ん中に置く */
+#power-screen .ps-badge-slot{display:grid;justify-items:center;}
+#power-screen .ps-badge-slot>.ps-test-badge{grid-area:1/1;}
+#power-screen .ps-onair{visibility:hidden;border-color:var(--red);color:#fff;align-self:stretch;display:flex;align-items:center;justify-content:center;line-height:0;}
+body.onair-mode #power-screen .ps-test-badge:not(.ps-onair){visibility:hidden;}
+body.onair-mode #power-screen .ps-onair{visibility:visible;}
+#power-screen .ps-onair>span{position:relative;top:-.05em;}   /* 英字は下に伸びる部分が無く、試験放送中より約0.7px（倍率1）下に見えた（撮影の画素で測った）。その分だけ上げてそろえる */
 #power-screen .ps-date-str{font-size:21px;font-weight:500;color:rgba(255,255,255,.9);letter-spacing:0;margin:6px 0 0;line-height:1.2;}
 /* 時計：Zen Maru Gothic は数字ごとに幅が違い、幅をそろえる機能（tnum）も無い（書体のファイルで確認：1＝398・8＝509）。
    そのままだと真ん中に置いた時計が毎秒左右に揺れるので、1字ずつ同じ幅の箱に入れる（箱は updateClock が作る） */
@@ -2397,12 +2411,21 @@ body{font-family:'Zen Maru Gothic','Zen Kaku Gothic New','Noto Sans JP',sans-ser
 .ps-bub b{color:var(--shu);font-size:17px;font-weight:900;margin:0 1px;}
 .ps-bub small{display:block;font-size:11px;font-weight:700;color:var(--aomi);letter-spacing:.08em;margin-bottom:1px;}
 .ps-bub .msg{display:block;white-space:nowrap;font-size:15px;line-height:1.4;}
-.ps-bub.two .msg{white-space:normal;}
+.ps-bub .msg .ln{display:block;}   /* lab 4.95：行は psBubFit が分ける（言葉の切れ目・最後の行を短くしない） */
 .ps-tail{position:absolute;top:calc(100% - 11px);left:50%;width:0;height:0;border-left:9.8px solid transparent;border-right:9.8px solid transparent;border-top:12px solid var(--paper);transform:translateX(-50%);}   /* 上の1pxは吹き出しの中に重ねる（接しただけだと縮小の時に継ぎ目の線が出る）。100%-11＝吹き出しの下の端（下の余白10）の1px上。縮小すると線の太さが整数の画素に丸められるので、下の端からでなく上の端から置く。吹き出しの下の端での幅は18のまま */
 
 /* ── 上の段（ロゴ・試験放送中・歯車）とバナー ── */
 .test-badge{border-width:1px;border-radius:99px;height:19px;padding:0 9px;letter-spacing:.06em;background:transparent;gap:5px;}
 .test-badge .tdot{width:5px;height:5px;}
+/* ★lab 4.95 W1-02：ON AIR の札も試験放送中と同じ丸い札にする（高さ19・枠1・丸い角・字間・点5）。1月1日に入れ替わっても上の段の高さが変わらないように。色は今の赤のまま */
+body .h-right .onair-badge{border-width:1px;border-radius:99px;height:19px;padding:0 9px;letter-spacing:.06em;gap:5px;white-space:nowrap;flex-shrink:0;}
+body .h-right .onair-badge .bdot{width:5px;height:5px;flex-shrink:0;}
+/* ★lab 4.95 M-02：横向きで、最低幅を外しても1段に入らない画面（568×320 など）だけ札を詰める（fixHeaderBalance が hdr-tight を付ける）。
+   バナーとロゴの大きさは変えない。左右の余白は縦向きと同じ6・札の横の余白9→6・字間0・字9→8px・点と字の間5→3・札と歯車の間6→4 */
+body.ori-l.hdr-tight .header{padding-left:max(6px, env(safe-area-inset-left));padding-right:max(6px, env(safe-area-inset-right));}
+body.ori-l.hdr-tight .h-right{gap:12px;}
+body.ori-l.hdr-tight .h-right .test-badge,body.ori-l.hdr-tight .h-right .onair-badge{padding:0 6px;letter-spacing:0;font-size:8px;gap:3px;}
+body.ori-l.hdr-tight2 .h-right .badge-slot{display:none;}   /* 詰めても入らない画面（480×270 など）は札だけ隠し、下の枠に重ねない */
 .h-gear svg{width:22px;height:22px;}
 .h-banner .sponsor-img{border-radius:var(--rw);}
 
@@ -2582,6 +2605,8 @@ body.ori-l.text-2 .news-ttl{font-size:15px;}
 html.tvpc .h-gear{margin-right:-8px;}   /* 歯車の絵の右の端＝番組表の窓の右の端（1280×720 で 8px 内側だった） */
 html.tvpc .test-badge{font-size:1.25vw;border-width:2px;border-radius:99px;padding:0 1.25vw;gap:.625vw;}
 html.tvpc .test-badge .tdot{width:.625vw;height:.625vw;}
+html.tvpc .h-right .onair-badge{font-size:1.25vw;border-width:2px;border-radius:99px;padding:0 1.25vw;gap:.625vw;}   /* lab 4.95 W1-02：テレビも試験放送中と同じ形 */
+html.tvpc .h-right .onair-badge .bdot{width:.625vw;height:.625vw;}
 html.tvpc .viewing-bar{gap:12px;padding:0 16px;}
 html.tvpc .live-tap{height:26px;padding:0 12px;gap:6px;}
 html.tvpc .live-tap .ldot{width:8px;height:8px;}
@@ -2730,8 +2755,8 @@ var BG_KEY='shisochan_bg';
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 4.94-lab（過ぎた日の催しを出さない）</div>
-    <div class="ps-test-badge">試験放送中</div>
+    <div class="ps-version">version 4.95-lab（吹き出し・ON AIRの札）</div>
+    <div class="ps-badge-slot"><div class="ps-test-badge">試験放送中</div><div class="ps-test-badge ps-onair"><span>ON AIR</span></div></div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
     <button class="ps-btn" id="ps-btn"><span class="ps-go-c" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(1.15 0)"><path d="M6.6 4.4 L19.4 12 L6.6 19.6 Z" fill="currentColor" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/></g></svg></span><span class="ps-go-l">放送開始</span></button>
@@ -2761,10 +2786,12 @@ var BG_KEY='shisochan_bg';
         <div class="h-time" id="h-time">00:00:00</div>
       </div>
       <!-- 2026年内はこちら（金色の●が点滅）／2027年1月1日から下のON AIRへ自動で入れ替わる -->
+      <div class="badge-slot">
       <span class="test-badge" id="test-badge"><i class="tdot"></i>試験放送中</span>
       <div class="onair-badge" id="onair-badge">
         <div class="bdot" id="bdot"></div>
         <span>ON AIR</span>
+      </div>
       </div>
       <!-- ★アイコンの案（2026-09-01・一時的に並べて実機で見比べるため）。
            テレビ用アプリだけに出す。決まったら1つだけ残す。
@@ -3781,7 +3808,10 @@ function psFit(){
 //   ・3人は左から岡本・加藤・菊地。足の下端をそろえ、顎の高さが合うよう菊地は元の絵の1.053倍（帽子の分だけ少し背が高い）
 var PS_REF=641, PS_GAP=0.04, PS_V_TATE=150, PS_BOX=151, PS_KMIN=0.7, PS_KMAX=2.4;
 // ★吹き出し（lab 4.74）の場所：一番高い形（日付の行＋1行＝52）＋しっぽ10＋間隔14−重ね10＝66。新番組の箱と同じく、出ない日も取っておく＝3人の大きさは変わらない
-var PS_TALK=66, PS_HEADR=[0.521,0.466,0.485];   // 3人の頭の真ん中（土台の絵の幅に対する位置。岡本・加藤・菊地。絵の画素で測った値）
+// ★lab 4.95：催しの名前を切らずに2〜3行で出す。取っておく場所は今までどおり1行の形（66）で、
+//   2行以上になる日だけ、その日の吹き出しの実の高さ＋4で取る（psLayout の talkH）。
+//   いつも2行の形（87）で取ると、吹き出しの無い日・1行の日も3人が小さくなり、360×640 で吹き出しが出なくなった（4.94 と比べて測った）
+var PS_TALK=66,PS_HEADR=[0.521,0.466,0.485];   // 3人の頭の真ん中（土台の絵の幅に対する位置。岡本・加藤・菊地。絵の画素で測った値）
 function psLayout(){
   var ps=document.getElementById('power-screen'), main=document.getElementById('ps-main'), side=document.getElementById('ps-side');
   var nw=document.getElementById('ps-new'), ch=document.getElementById('ps-chara'), tk=document.getElementById('ps-talk');
@@ -3802,7 +3832,8 @@ function psLayout(){
   var reserve=true;   // 新番組の箱の場所を取っておくか
   var talkRes=true;   // 吹き出しの場所を取っておくか（lab 4.74）
   // 箱の場所はいつも一番高い形（3本＋「ほか◯本」＝151）で取っておく＝本数が変わっても3人の大きさと位置は変わらない
-  var boxPart=function(){ return reserve?PS_BOX+14+(talkRes?PS_TALK:0):0; };   // ★吹き出しの場所も一緒に（lab 4.74）
+  var talkH=PS_TALK; try{ var _bl=+(document.getElementById('ps-bub').getAttribute('data-lines')||1); if(hasTalk&&_bl>=2) talkH=Math.max(PS_TALK, tk.offsetHeight+4); }catch(_){}   // 1行の日は 66 のまま（実の高さ 62.93 は整数で63＋4＝67 になり、4.94 より1px 大きく取って 360×640 で吹き出しが消えた）   // ★lab 4.95：2行以上の日は実の高さ（この時点の zoom は1）
+  var boxPart=function(){ return reserve?PS_BOX+14+(talkRes?talkH:0):0; };   // ★吹き出しの場所も一緒に（lab 4.74）
   var V, k, G;
   function calc(){
     if(land){
@@ -3996,19 +4027,74 @@ function psBubbleRender(){
   var n=0; for(var i=0;i<CYCLE.length;i++){ var c=CYCLE[i]; if(c&&c.title&&isNewProg(c.ytId)) n++; }
   var h='';
   if(n>0) h='新番組が<b>'+n+'</b>本あるよ！';
-  else { var ev=psNextEvent(); if(ev) h='<small>'+escHtml(ev.head)+'</small><span class="msg"><span class="evn">「'+escHtml(ev.name)+'」</span><span class="ln2">があるよ！</span></span>'; }
+  else { var ev=psNextEvent(); if(ev) h='<small>'+escHtml(ev.head)+'</small><span class="msg" data-say="'+escHtml(psEvSay(ev.name))+'">'+escHtml(psEvSay(ev.name))+'</span>'; }
   if(b.innerHTML!==h){ b.innerHTML=h; b.className='ps-bub'+(h&&n===0?' ev':''); try{ psFit(); }catch(_){} psBubFit(); }
 }
-// 催しの吹き出し：まず1行（15→12.5px まで小さくしてよい）。入らない日だけ「名前／があるよ！」の2行。名前がそれでも長ければ末尾を「…」
+// ★lab 4.95：催しの吹き出しは「〇〇があるよ！」の形。題の中身で自然な言い方に替える（2026-12-05 依頼者
+//   「〇〇があるよ！という形にして、内容によっては違和感がある場合は別の言い方に変えろ」）。
+//   募集→「〇〇を募集しているよ！」・休館/中止など→「〇〇だよ！」・開催/実施→外して「があるよ！」・「X Yで」→「XがYであるよ！」・
+//   「〜が〇〇に」→「来るよ！」。頭の（完売御礼）【波賀】・末尾の開催日は外し、末尾の「〇月〇日から/まで」は括弧で後ろに回す
+//   （9月からの48種類の題に当てて、変な文にならないことを確かめた）
+function psEvSay(t){
+  t=String(t||'').replace(/[\s　]+/g,' ').trim();
+  t=t.replace(/^(?:[（(【\[][^）)】\]]{1,8}[）)】\]]\s*)+/,'');                 // 頭の（完売御礼）【波賀】などは外す
+  t=t.replace(/\s*\d{1,2}月\d{1,2}日(?:[（(].[）)])?\s*(?:開催)?$/,'');           // 末尾の開催日（日付は上の行に出ている）
+  t=t.replace(/[！!。．\s]+$/,'');
+  var nt='', m=t.match(/\s+(\d{1,2}月\d{1,2}日(?:[（(].[）)])?(?:から|まで)\S*)$/);   // 末尾の「10月19日から」などは括弧に入れて後ろへ
+  if(m&&m.index>0){ nt='（'+m[1]+'）'; t=t.slice(0,m.index).replace(/[\s、,]+$/,''); }
+  var i=t.indexOf('募集');
+  if(i>=0){                                                                     // 募集 → 「〇〇を募集しているよ！」（締切などは後ろに括弧で）
+    var bf=t.slice(0,i).replace(/[\sを]+$/,''), af=t.slice(i+2).replace(/^中/,'').trim();
+    bf=bf.replace(/\s+(\S*(?:者|生|員))$/,'の$1').replace(/」(\S*(?:者|生|員))$/,'」の$1');
+    return (bf?bf+'を':'')+'募集しているよ！'+(af?'（'+af+'）':nt);
+  }
+  if(/(?:休館|休業|休室|休園|休止|中止|延期|閉館|休み)(?:のお知らせ|について)?$/.test(t)) return t.replace(/(?:のお知らせ|について)$/,'')+'だよ！'+nt;
+  if((m=t.match(/^(.+?)\s*を?(?:開催|実施)(?:します|中|決定)?$/))) return m[1]+'があるよ！'+nt;
+  if((m=t.match(/^(.+)\s(\S{1,8})で$/))) return m[1]+'が'+m[2]+'であるよ！'+nt;
+  if(/が\S+[にへ]$/.test(t)) return t+'来るよ！'+nt;
+  return t+'があるよ！'+nt;
+}
+// ★lab 4.95：催しの吹き出しは途中で切らない（2026-12-05 依頼者「途中で切れないように吹き出しの大きさを合わせろ」）。
+//   前は入らない名前の末尾を「…」で切っていた。今は 1行（14pxまで）→ 2行（15→13px）→ 3行（15→13px）の順に、入る形を選ぶ。
+//   行の分け目は、行の長さが近くなる所で、言葉の切れ目（空白・」）・助詞の後）を優先し、最後の行を3字以下にしない（絶対ルール10）。
+//   字の幅は canvas で測る＝放送開始の画面の倍率（zoom）に左右されない。箱の幅は .ps-talk の354から左右の余白16×2を引いた322
+var PS_BUB_MAX=322;
+function psBubLines(txt, px, fam, n){
+  var cv=psBubLines.c||(psBubLines.c=document.createElement('canvas').getContext('2d'));
+  cv.font='700 '+px+'px '+fam;
+  var ch=Array.from(txt), N=ch.length, pre=[0];
+  for(var i=1;i<=N;i++) pre.push(cv.measureText(ch.slice(0,i).join('')).width);
+  var W=function(a,b){ return cv.measureText(ch.slice(a,b).join('').trim()).width; };
+  if(n===1) return pre[N]<=PS_BUB_MAX?[txt]:null;
+  // 分けてよい所：前後が英数字どうしでない・行頭に句読点や閉じ括弧が来ない・行末に開き括弧が残らない。言葉の切れ目なら罰を軽く
+  var ok=function(j){ var p=ch[j-1], q=ch[j];
+    if(/[A-Za-z0-9]/.test(p)&&/[A-Za-z0-9]/.test(q)) return -1;
+    if(/[、。！？!?）)」』ー～〜・ぁぃぅぇぉっゃゅょ]/.test(q)) return -1;
+    if(/[「『（(]/.test(p)) return -1;
+    if(/[ァ-ヺー]/.test(p)&&/[ァ-ヺー]/.test(q)) return 200;   // カタカナの語の途中（タカラジ／ェンヌ）は、ほかに分けられる所が無い時だけ
+    return (/[\s」』）)、]/.test(p)||/[「『（(\s]/.test(q)||/[のがをにでとへはも]/.test(p))?0:30; };
+  var best=null, bs=1e9, MINC=4;
+  if(n===2){
+    for(var j=MINC;j<=N-MINC;j++){ var o=ok(j); if(o<0) continue; var a=W(0,j), b=W(j,N); if(a>PS_BUB_MAX||b>PS_BUB_MAX) continue;
+      var sc=Math.abs(a-b)+o; if(sc<bs){ bs=sc; best=[j]; } }
+  }else{
+    for(var j1=MINC;j1<=N-2*MINC;j1++){ var o1=ok(j1); if(o1<0) continue; var a1=W(0,j1); if(a1>PS_BUB_MAX) continue;
+      for(var j2=j1+MINC;j2<=N-MINC;j2++){ var o2=ok(j2); if(o2<0) continue; var a2=W(j1,j2), a3=W(j2,N); if(a2>PS_BUB_MAX||a3>PS_BUB_MAX) continue;
+        var sc=Math.max(a1,a2,a3)-Math.min(a1,a2,a3)+o1+o2; if(sc<bs){ bs=sc; best=[j1,j2]; } } }
+  }
+  if(!best) return null;
+  var out=[], st=0; best.concat([N]).forEach(function(e){ out.push(ch.slice(st,e).join('').trim()); st=e; }); return out;
+}
 function psBubFit(){
-  var b=document.getElementById('ps-bub'), tk=document.getElementById('ps-talk'); if(!b||!tk||!b.classList.contains('ev')) return;
-  var m=b.querySelector('.msg'), e=b.querySelector('.evn'); if(!m||!e) return;
-  b.classList.remove('two'); m.style.fontSize=''; e.style.fontSize=''; e.style.cssText='';
-  var max=tk.clientWidth-32; if(max<=0) return;
-  var f=15; m.style.fontSize=f+'px'; while(m.scrollWidth>max&&f>12.5){ f-=0.5; m.style.fontSize=f+'px'; }
-  if(m.scrollWidth>max){ b.classList.add('two'); m.style.fontSize='15px';
-    e.style.display='block'; e.style.whiteSpace='nowrap'; e.style.overflow='hidden'; e.style.textOverflow='ellipsis'; e.style.maxWidth=max+'px';
-    f=15; while(e.scrollWidth>e.clientWidth+0.5&&f>12.5){ f-=0.5; e.style.fontSize=f+'px'; } }
+  var b=document.getElementById('ps-bub'); if(!b||!b.classList.contains('ev')) return;
+  var m=b.querySelector('.msg'); if(!m) return;
+  var txt=m.getAttribute('data-say')||m.textContent, fam=getComputedStyle(m).fontFamily;
+  var tries=[[1,15],[1,14.5],[1,14],[2,15],[2,14.5],[2,14],[2,13.5],[2,13],[3,15],[3,14],[3,13]], got=null, px=13;
+  for(var i=0;i<tries.length&&!got;i++){ got=psBubLines(txt,tries[i][1],fam,tries[i][0]); px=tries[i][1]; }
+  if(!got) got=psBubLines(txt,13,fam,3)||[txt];   // ここまで来ることは無い見込み（48字を超える題）。来ても切らずに出す
+  m.style.fontSize=px+'px';
+  m.innerHTML=got.map(function(l){ return '<span class="ln">'+escHtml(l)+'</span>'; }).join('');
+  b.setAttribute('data-lines',String(got.length));
   try{ psFit(); }catch(_){}
 }
 
@@ -7177,8 +7263,20 @@ function fixHeaderBalance(){
     else if(b.classList.contains('ori-p'))  key='p';
     var f=HDR_FIX[key];
     if(!f) return;
+    if(b.classList.contains('hdr-tight')) b.classList.remove('hdr-tight');
+    if(b.classList.contains('hdr-tight2')) b.classList.remove('hdr-tight2');
     if(lg.style.minWidth!==f.logo+'px')  lg.style.minWidth=f.logo+'px';
     if(rt.style.minWidth!==f.right+'px') rt.style.minWidth=f.right+'px';
+    // ★lab 4.95 M-02：横向きの狭い画面（667×375・568×320 など）は、ロゴ・バナー・右の組の最低幅を足すと1段に入らず、
+    //   札と歯車がロゴの下へ折り返して、上の段の下の枠に11px重なっていた。
+    //   上の段が見えている時に実の並びを測り、右の組がロゴより下に落ちていたら、最低幅を外して中身の幅で並べる。
+    //   それでも落ちる時だけ札を詰める（hdr-tight）。バナーの大きさは変えない。1段に入る画面は今までと1pxも変わらない
+    if(key==='l' && rt.offsetHeight>0){
+      var low=function(){ return rt.getBoundingClientRect().top >= lg.getBoundingClientRect().bottom-1; };
+      if(low()){ lg.style.minWidth=''; rt.style.minWidth='';
+        if(low()){ b.classList.add('hdr-tight');
+          if(low()) b.classList.add('hdr-tight2'); } }   // ★それでも入らない画面（540px より狭い横向き）だけ札を隠す。歯車は残す
+    }
   }catch(_){}
 }
 
