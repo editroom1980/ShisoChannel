@@ -711,7 +711,8 @@ function loadVaultJobs(){
   }).catch(function(){});
 }
 // 送り終わったら、GitHub の変換の自動処理をすぐ動かす（管理アプリの GitHub の鍵に「Actions」の読み書きの許可が要る）。
-// 許可が無い・鍵が無い時は、5分ごとの見回りに任せる（変換は遅れて始まるだけで、失われない）
+// 許可が無い・鍵が無い時は、見回りに任せる（変換は遅れて始まるだけで、失われない）。
+// ★見回りは「5分ごと」の設定だが、実際は GitHub の都合で 5〜25 時間おきにしか動いていない（2026-12-05 点検 D-09 で実測）
 function vaultKick(){
   var t=ghToken(); if(!t) return Promise.resolve('no-key');
   return fetch('https://api.github.com/repos/'+GITHUB.owner+'/'+GITHUB.repo+'/actions/workflows/vault-convert.yml/dispatches',
@@ -744,7 +745,7 @@ function vaultUpload(){
   .then(function(){ return vaultKick(); })
   .then(function(k){
     VUP.busy=false;
-    VUP.msg=k==='ok'?'✔ 送り終わりました。変換を始めました':'✔ 送り終わりました。変換は5分ごとの見回りで始まります（すぐ始める許可がありません）';
+    VUP.msg=k==='ok'?'✔ 送り終わりました。変換を始めました':'✔ 送り終わりました。変換は見回りで始まります。GitHub の都合で、始まるまで最大1日ほどかかることがあります';
     toast('✔ 送り終わりました。変換が終わると一覧に出ます'); renderVault(); loadVaultJobs(); })
   .catch(function(e){
     VUP.busy=false; VUP.msg='✖ 送れませんでした：'+e.message; renderVault();
