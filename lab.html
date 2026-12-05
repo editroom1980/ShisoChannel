@@ -2755,7 +2755,7 @@ var BG_KEY='shisochan_bg';
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 4.95-lab（吹き出し・ON AIRの札）</div>
+    <div class="ps-version">version 4.96-lab（期限・計測の便）</div>
     <div class="ps-badge-slot"><div class="ps-test-badge">試験放送中</div><div class="ps-test-badge ps-onair"><span>ON AIR</span></div></div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -7522,7 +7522,7 @@ var CYCLE=[];
   try{
     var c=JSON.parse(localStorage.getItem('shisochan_schedule_cache_v2')||'null');
     if(c&&c.data&&validSchedule(c.data)===''){
-      CYCLE=_normCycle(c.data.cycle);
+      CYCLE=_normCycle(_liveCycle(c.data.cycle));
       if(c.data.airStart!=null)S=c.data.airStart;
       if(c.data.airEnd!=null)E=c.data.airEnd;
     }
@@ -7534,6 +7534,12 @@ var CYCLE=[];
 // 番組の見分け用の名前。YouTube の無い番組は「own~動画保管庫の名前」（統計・「新」の印・テロップの見分けに使う）
 function progKey(p){ return (p&&p.ytId)?p.ytId:((p&&_ownVidOk(p.vid))?'own~'+p.vid:''); }
 function _normCycle(cycle){ for(var i=0;i<cycle.length;i++){ var p=cycle[i]; if(p&&!p.ytId) p.ytId=progKey(p); } return cycle; }
+// ★番組の期限（点検 K-05・lab 4.96）：管理アプリの「期限（空欄＝なし）」を過ぎた番組を放送しない。
+//   期限の日までは流す（期限 12-10 なら 12-10 の24時まで）。日付は端末の日付（計測の _stDay と同じ）。
+//   全部が期限切れの日は、放送を止めないため一覧のまま流す（管理アプリ kanri.html の alen と同じ決まり）
+function _expDay(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function _isExpired(p,ds){ return !!(p&&typeof p.expiresAt==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(p.expiresAt)&&ds>p.expiresAt); }
+function _liveCycle(cycle,ds){ ds=ds||_expDay(); var out=[]; for(var i=0;i<cycle.length;i++){ if(!_isExpired(cycle[i],ds)) out.push(cycle[i]); } return out.length?out:cycle.slice(); }
 function plen(p){ return (typeof p.sec==='number'&&p.sec>0)?p.sec:p.dur*60; }
 var CO=[],TOT=0;
 function _buildOffsets(){ CO=[];TOT=0;for(var i=0;i<CYCLE.length;i++){CO.push(TOT);TOT+=plen(CYCLE[i]);} }
@@ -7586,7 +7592,7 @@ function applySchedule(d){
   // ★CMのあとに流す番組は番号で持っているので、番組表が差し替わったら名札（ytId）で引き直す（2026-11-27 lab 4.69）。
   //   並びが変わると選んでいない番組が流れた。見つからなければ -1＝CMのあとは放送へ戻る（onEnded）
   var _cmNextId=null; try{ if(CM_NEXT&&CYCLE[CM_NEXT.p]) _cmNextId=CYCLE[CM_NEXT.p].ytId; }catch(_){}
-  CYCLE=_normCycle(d.cycle);
+  CYCLE=_normCycle(_liveCycle(d.cycle));
   if(_cmNextId){ var _ni=-1; for(var _i=0;_i<CYCLE.length;_i++){ if(CYCLE[_i].ytId===_cmNextId){ _ni=_i; break; } } CM_NEXT.p=_ni; }
   try{ _ownMap(CYCLE); }catch(_){}   // ★自前の動画の対応表（ytId→vid）を作る（2026-10-02）
   if(d.airStart!=null)S=d.airStart;
@@ -7630,7 +7636,7 @@ function showLoadErr(state){
 }
 // 番組表の内容シグネチャ（同一データの無駄な再適用＝再生の巻き戻しを防ぐための比較用）
 function schedSig(d){
-  var s=d.airStart+'|'+d.airEnd+'|';
+  var s=d.airStart+'|'+d.airEnd+'|'+_liveCycle(d.cycle).length+'/'+d.cycle.length+'|';   // ★lab 4.96 期限で外れる数も印に入れる（K-05）
   for(var i=0;i<d.cycle.length;i++){var p=d.cycle[i];s+=progKey(p)+':'+p.dur+':'+(p.sec||'')+':'+p.title+':'+p.cat+':'+(p.telop||'')+':'+(p.vid||'')+';';}
   return s;
 }
@@ -7693,7 +7699,10 @@ function loadRemoteSchedule(){
     });
   }
   // ★lab 4.93：開いた後も取り直せるようにする（1時間ごと・通信が戻った時。_remoteRefresh が呼ぶ。点検 W3-02）
-  window._schedRefetch=function(){ if(busy) return; clearTimeout(retryT); attempt=0; tryFetch(); };
+  window._schedRefetch=function(){
+    // ★lab 4.96 日付が変わって期限で外れる番組が出たら、取りに行く前に控えで当て直す（通信が無い時も外れるように。K-05）
+    try{ var c2=JSON.parse(localStorage.getItem(KEY)||'null'); if(c2&&c2.data&&validSchedule(c2.data)===''&&appliedSig&&schedSig(c2.data)!==appliedSig&&schedSig(c2.data).split('|').slice(3).join('|')===appliedSig.split('|').slice(3).join('|')){ applySchedule(c2.data); appliedSig=schedSig(c2.data); } }catch(_){}
+    if(busy) return; clearTimeout(retryT); attempt=0; tryFetch(); };
   tryFetch();
 }
 
@@ -7770,7 +7779,7 @@ function _stExclSwitch(){
     if(on)localStorage.setItem(_stExclKEY,'1');
     else localStorage.removeItem(_stExclKEY);
   }catch(_){}
-  if(on){try{localStorage.removeItem(_stQKEY);}catch(_){}} // 未送信の溜まり分も捨てる
+  if(on){try{localStorage.removeItem(_stQKEY);localStorage.removeItem(_stOutKEY);localStorage.removeItem(_stCmKEY);}catch(_){}} // 未送信の溜まり分も捨てる（lab 4.96：送信の便・CMの溜めも）
   _stMarkExcluded(on);
   var msg=on?'この端末の視聴計測を止めました。\nレポートの数字には入りません。'
             :'この端末の視聴計測を再開しました。';
@@ -7881,9 +7890,15 @@ function statsRegStep(kind,key){
 // Firestoreのフィールドパス用（数字始まり・記号・日本語もバッククォートで安全に）
 function _stFP(seg){return '`'+String(seg).replace(/\\/g,'\\\\').replace(/`/g,'\\`')+'`';}
 // commit リクエストJSONを組み立て（テスト可能な純関数）
-function statsBuildCommit(q,day,devId,pingNeeded){
+// ★rid（受領書の名前）を渡すと、同じ commit の最後に「この受領書がまだ無い時だけ作る」を足す（点検 W3-04・lab 4.96）。
+//   commit は全部成功か全部失敗なので、同じ便を2回送っても2回目は丸ごと弾かれ、数は1回分のまま。
+//   ★その日の端末数（点検 K-03・lab 4.96）：端末がその日初めて送る便（pingNeeded）で、stats_daily/{今日}.devs に +1。
+//   管理アプリの「昨日」「指定日」のアクティブ端末は、これを読む（stats_devices の lastSeen は最後の日しか持たず、過去の日が少なく出ていた）。
+//   どちらも Firestore の規則の改訂（stats_receipts・devs）を公開してから本番へ移すこと（先に出すと計測が全部 403 になる）
+function _stIso30(){ return new Date(Date.now()+30*864e5).toISOString(); }
+function statsBuildCommit(q,day,devId,pingNeeded,rid,today){
   var docBase='projects/'+FIREBASE.projectId+'/databases/(default)/documents/';
-  var writes=[];var k;
+  var writes=[];var k;today=today||day;
   // stats_daily/{day}: 全カウンタをincrementで
   var tf=[];
   for(k in q.v)tf.push({fieldPath:'programs.'+_stFP(k)+'.v',increment:{integerValue:String(q.v[k])}});
@@ -7892,9 +7907,14 @@ function statsBuildCommit(q,day,devId,pingNeeded){
   for(k in q.imp)tf.push({fieldPath:'banners.'+_stFP(k)+'.imp',increment:{integerValue:String(q.imp[k])}});
   for(k in q.clk)tf.push({fieldPath:'banners.'+_stFP(k)+'.clk',increment:{integerValue:String(q.clk[k])}});
   for(k in q.reg)tf.push({fieldPath:'reg.'+_stFP(k),increment:{integerValue:String(q.reg[k])}});
+  if(pingNeeded&&rid&&today===day) tf.push({fieldPath:'devs',increment:{integerValue:'1'}});
   if(tf.length){
     writes.push({update:{name:docBase+'stats_daily/'+day,fields:{d:{stringValue:day}}},
                  updateMask:{fieldPaths:['d']},updateTransforms:tf});
+  }
+  if(pingNeeded&&rid&&today!==day){   // 記録した日と今日が違う便（日をまたいだ）：端末数は今日の分に入れる
+    writes.push({update:{name:docBase+'stats_daily/'+today,fields:{d:{stringValue:today}}},
+                 updateMask:{fieldPaths:['d']},updateTransforms:[{fieldPath:'devs',increment:{integerValue:'1'}}]});
   }
   // stats_programs/{ytId}: 累計views/seconds + title
   var ids={};for(k in q.v)ids[k]=1;for(k in q.s)ids[k]=1;
@@ -7914,7 +7934,63 @@ function statsBuildCommit(q,day,devId,pingNeeded){
                  updateMask:{fieldPaths:['lastSeen']},
                  updateTransforms:[{fieldPath:'daysSeen',increment:{integerValue:'1'}}]});
   }
+  if(writes.length&&rid){
+    writes.push({update:{name:docBase+'stats_receipts/'+rid,fields:{exp:{timestampValue:_stIso30()}}},
+                 updateMask:{fieldPaths:['exp']},currentDocument:{exists:false}});
+  }
   return writes.length?{writes:writes}:null;
+}
+// ══ 送信の便（点検 W3-04・lab 4.96）══
+//   溜めた計測を「便」に固めて端末に保存し、届いたと分かるまで消さない。便ごとに受領書の名前（端末番号_連番）を付ける。
+//   ・今までは sendBeacon が true を返しただけで溜めを消していた（届いた印ではない）。画面を離れる時の keepalive の fetch は
+//     返事を読めず溜めが残り、次に同じ分を送って二重に数えうる。送っている間に溜まった分も、成功時に一緒に消していた
+//   ・新しい形：画面を離れる時は便を送るが消さない。次の通常の送信で同じ便を送り、届いていれば 409（受領書がもうある）で消える
+//   ・返事：200＝届いた／409＝もう届いていた → 消す。403・400 → 受領書を読んで、あれば消す・無ければ失敗の回数を足して残す。
+//     通信の失敗・5xx・429 → 残す。14日を過ぎた便は捨てる（規則と合わず届かない便が溜まり続けないように。捨てた数は別に数える）
+var _stOutKEY='shisochan_stats_out_v1', _stSeqKEY='shisochan_stats_seq_v1', _stDropKEY='shisochan_stats_dropped_v1';
+function _stOut(){ var a=null; try{ a=JSON.parse(localStorage.getItem(_stOutKEY)||'null'); }catch(_){} return Array.isArray(a)?a.filter(function(b){ return b&&typeof b.id==='string'&&typeof b.body==='string'; }):[]; }
+function _stOutSave(a){ try{ if(a.length) localStorage.setItem(_stOutKEY,JSON.stringify(a)); else localStorage.removeItem(_stOutKEY); }catch(_){} }
+function _stOutDel(id){ _stOutSave(_stOut().filter(function(b){ return b.id!==id; })); }
+function _stNextRid(dev){ var n=0; try{ n=parseInt(localStorage.getItem(_stSeqKEY)||'0',10)||0; }catch(_){} n=(n>=999999999)?1:n+1; try{ localStorage.setItem(_stSeqKEY,String(n)); }catch(_){} return dev+'_'+n; }
+function _stOutPush(rid,body){ var a=_stOut(); a.push({id:rid,body:JSON.stringify(body),t:Date.now(),n:0}); _stOutSave(a); }
+function _stCommitUrl(){ return 'https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(FIREBASE.projectId)+'/databases/(default)/documents:commit?key='+encodeURIComponent(FIREBASE.apiKey); }
+var _stSending=false;
+function _stSend(useBeacon){
+  if(_stCheck||!_stCanRecord()) return;   // 確認モードは送らない（preflight C24）
+  var now=Date.now(), all=_stOut(), keep=all.filter(function(b){ return now-(+b.t||0)<14*864e5; });
+  if(keep.length<all.length){ try{ localStorage.setItem(_stDropKEY,String((parseInt(localStorage.getItem(_stDropKEY)||'0',10)||0)+all.length-keep.length)); }catch(_){} _stOutSave(keep); }
+  if(!keep.length) return;
+  var url=_stCommitUrl();
+  if(useBeacon){
+    // 画面を離れる時：返事は読めないので、送るだけで消さない（次の通常の送信で確かめて消す）
+    keep.forEach(function(b){
+      var ok=false;
+      if(navigator.sendBeacon&&b.body.length<60000){ try{ ok=navigator.sendBeacon(url,new Blob([b.body],{type:'application/json'})); }catch(_){ ok=false; } }
+      if(!ok){ try{ fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:b.body,keepalive:true}).catch(function(){}); }catch(_){} }
+    });
+    return;
+  }
+  if(_stSending) return; _stSending=true;
+  var list=keep.map(function(b){ return b.id; }), i=0;
+  function next(){
+    if(i>=list.length){ _stSending=false; return; }
+    var id=list[i++], b=null; _stOut().forEach(function(x){ if(x.id===id) b=x; }); if(!b){ next(); return; }
+    fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:b.body})
+    .then(function(r){
+      if(r.ok||r.status===409){ _stOutDel(id); next(); return; }
+      if(r.status===403||r.status===400){
+        var ru='https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(FIREBASE.projectId)+'/databases/(default)/documents/stats_receipts/'+encodeURIComponent(id)+'?key='+encodeURIComponent(FIREBASE.apiKey);
+        return fetch(ru,{cache:'no-store'}).then(function(g){
+          if(g.ok) _stOutDel(id);   // 受領書がある＝前に届いていた
+          else{ var a=_stOut(); a.forEach(function(x){ if(x.id===id) x.n=(+x.n||0)+1; }); _stOutSave(a); }
+          next();
+        });
+      }
+      _stSending=false;   // 5xx・429：今回はここまで（次の機会に送り直す）
+    })
+    .catch(function(){ _stSending=false; });   // 通信の失敗：残して次回
+  }
+  next();
 }
 // ★CMの流れた回数（2026-11-21）。番組の計測とは別の控え・別の便で送る。
 //   stats_daily/{日}.cms.{CMの名前} に足す。Firestore の規則に cms が足されるまでは弾かれるが、
@@ -7937,12 +8013,11 @@ function statsCmFlush(useBeacon){
     if(tf.length) writes.push({update:{name:docBase+'stats_daily/'+day,fields:{d:{stringValue:day}}},updateMask:{fieldPaths:['d']},updateTransforms:tf});
   });
   if(!writes.length){ try{ localStorage.removeItem(_stCmKEY); }catch(_){} return; }
-  var url='https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(FIREBASE.projectId)+'/databases/(default)/documents:commit?key='+encodeURIComponent(FIREBASE.apiKey);
-  function done(){ try{ var now=_stCmQ(); days.forEach(function(day){ var a=q[day]||{}, b=now[day]||{}; for(var k in a){ b[k]=(b[k]||0)-a[k]; if(!(b[k]>0)) delete b[k]; } if(Object.keys(b).length) now[day]=b; else delete now[day]; }); localStorage.setItem(_stCmKEY,JSON.stringify(now)); }catch(_){} }
-  _stCmFlushing=true;
-  fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({writes:writes}),keepalive:!!useBeacon})
-  .then(function(r){ _stCmFlushing=false; if(r.ok) done(); })
-  .catch(function(){ _stCmFlushing=false; });
+  // ★lab 4.96（点検 W3-04）：CM の回数も便に固めて受領書を付ける（番組の計測とは別の便のまま）。送るのは _stSend
+  var rid=_stNextRid(_stDevId());
+  writes.push({update:{name:docBase+'stats_receipts/'+rid,fields:{exp:{timestampValue:_stIso30()}}},updateMask:{fieldPaths:['exp']},currentDocument:{exists:false}});
+  _stOutPush(rid,{writes:writes});
+  try{ localStorage.removeItem(_stCmKEY); }catch(_){}
 }
 function statsFlush(useBeacon){
   try{ statsCmFlush(useBeacon); }catch(_){}
@@ -7957,26 +8032,19 @@ function statsFlush(useBeacon){
     var dev=_stDevId();
     var ping=false;
     try{ping=(localStorage.getItem(_stPingKEY)!==today);}catch(_){ping=true;}
-    var body=statsBuildCommit(q,day,dev,ping);
-    if(!body)return;
+    var body=statsBuildCommit(q,day,dev,ping,null,today);
+    if(_stCheck&&!body) return;   // 確認モードで見せる物が無い時も送らない
     if(_stCheck){ _stCheckShow(q,day,ping,body); return; }   // 確認用：送らずに見せるだけ
-    var url='https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(FIREBASE.projectId)+'/databases/(default)/documents:commit?key='+encodeURIComponent(FIREBASE.apiKey);
-    var json=JSON.stringify(body);
-    var sent=false;
-    // ★sendBeaconは64KBを超えると黙って捨てられる。大きい時はfetchへ回す（2026-08-15調査）
-    if(useBeacon&&navigator.sendBeacon&&json.length<60000){
-      try{sent=navigator.sendBeacon(url,new Blob([json],{type:'application/json'}));}catch(_){sent=false;}
-      if(sent){ _stQSave({day:today,v:{},s:{},hours:{},imp:{},clk:{},titles:{},reg:{}}); try{localStorage.setItem(_stPingKEY,today);}catch(_){}}
-      return;
+    if(body){
+      // ★lab 4.96（点検 W3-04）：溜めを便に固めて保存してから溜めを空にする（送っている間に溜まった分を消さない）。
+      //   ★sendBeacon の 64KB の上限は _stSend が見る（大きい便は keepalive の fetch へ回す。2026-08-15調査）
+      var rid=_stNextRid(dev);
+      _stOutPush(rid,statsBuildCommit(q,day,dev,ping,rid,today));
+      _stQSave({day:today,v:{},s:{},hours:{},imp:{},clk:{},titles:{},reg:{}});
+      if(ping){ try{localStorage.setItem(_stPingKEY,today);}catch(_){} }
     }
-    _stFlushing=true;
-    fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:json,keepalive:!!useBeacon})
-    .then(function(r){
-      _stFlushing=false;
-      if(r.ok){ _stQSave({day:today,v:{},s:{},hours:{},imp:{},clk:{},titles:{},reg:{}}); try{localStorage.setItem(_stPingKEY,today);}catch(_){}}
-    })
-    .catch(function(){_stFlushing=false;}); // 失敗時はキュー保持→次回再送
-  }catch(_){_stFlushing=false;}
+    _stSend(useBeacon);
+  }catch(_){}
 }
 // ★iPhoneには「ホーム画面に追加された」を知る仕組みが無い。
 //   appinstalled / beforeinstallprompt / getInstalledRelatedApps は3つとも
