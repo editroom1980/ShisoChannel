@@ -2730,7 +2730,7 @@ var BG_KEY='shisochan_bg';
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 4.91-lab（バナーの入れ替えを待つ間も押した先を見えている方に）</div>
+    <div class="ps-version">version 4.92-lab（警報の読み先を直した）</div>
     <div class="ps-test-badge">試験放送中</div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -5480,29 +5480,43 @@ function loadCivicNews(){
   }).catch(function(){ /* 取得失敗時は現状維持（控えがあればそれが出ている） */ });
 }
 // 気象庁の警報（兵庫県280000のJSONから宍粟市2822700を抽出。CORS開放済み＝直接取得可・実測確認）
-// コード表: 02暴風雪/03大雨/04洪水/05暴風/06大雪/07波浪/08高潮、32-38は特別警報。10-29は注意報＝対象外
+// ★lab 4.92：読み先を data/r8/ に替えた。前の data/warning/ は 2026-05-26 で更新が止まり、
+//   警報が出ても画面に出なかった。新しい形は「現象ごとの報」の配列で、各報の
+//   warning.class20Items から宍粟市を探す（2026-12-05 に実物で確認）。
+// コード表（気象庁の警報ページの番号表から。2026-12-05 取得）:
+//   警報 02暴風雪/03大雨/05暴風/06大雪/07波浪/08高潮/09土砂災害（04洪水は前の体系）
+//   危険警報 43大雨/48高潮/49土砂災害、特別警報 32暴風雪/33大雨/35暴風/36大雪/37波浪/38高潮/39土砂災害
+//   10-29は注意報＝対象外。気象庁の表示は大雨・土砂災害・高潮の頭に「レベル３〜５」が付くが、
+//   横向きのスマホは題の欄が約125pxで名前が切れるため、前と同じくレベルを付けない名前で出す
 var JMA_NAMES={'02':'暴風雪警報','03':'大雨警報','04':'洪水警報','05':'暴風警報','06':'大雪警報','07':'波浪警報','08':'高潮警報',
-  '32':'暴風雪特別警報','33':'大雨特別警報','35':'暴風特別警報','36':'大雪特別警報','37':'波浪特別警報','38':'高潮特別警報'};
+  '09':'土砂災害警報','43':'大雨危険警報','48':'高潮危険警報','49':'土砂災害危険警報',
+  '32':'暴風雪特別警報','33':'大雨特別警報','35':'暴風特別警報','36':'大雪特別警報','37':'波浪特別警報','38':'高潮特別警報',
+  '39':'土砂災害特別警報'};
 var JMA_ADVISORY={'10':1,'12':1,'13':1,'14':1,'15':1,'16':1,'17':1,'18':1,'19':1,'20':1,'21':1,'22':1,'23':1,'24':1,'25':1,'26':1,'29':1};
 function loadJmaWarn(){
-  fetch('https://www.jma.go.jp/bosai/warning/data/warning/280000.json',{cache:'no-store'})
+  fetch('https://www.jma.go.jp/bosai/warning/data/r8/280000.json',{cache:'no-store'})
   .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
   .then(function(j){
-    var names=[], dtxt='';
-    try{ var d=new Date(j.reportDatetime);
-      dtxt=(d.getMonth()+1)+'月'+d.getDate()+'日 '+d.getHours()+':'+('0'+d.getMinutes()).slice(-2)+' 発表'; }catch(_){}
-    (j.areaTypes||[]).forEach(function(at){ (at.areas||[]).forEach(function(a){
-      if(a.code!=='2822700') return;   // 宍粟市
-      (a.warnings||[]).forEach(function(w){
-        if(!w || !w.code) return;                 // 「発表警報・注意報はなし」はcode無し
-        if(JMA_ADVISORY[w.code]) return;          // 注意報は対象外（承認済み範囲=警報のみ）
-        if(w.status==='解除') return;
-        var nm=JMA_NAMES[w.code]||'気象警報';      // 未知コードでも警報側は取りこぼさない
-        if(names.indexOf(nm)<0) names.push(nm);
+    if(!Array.isArray(j)) throw new Error('JMA: 形が違う');   // 形が変わった時は現状維持（下の catch へ）
+    var names=[], dts={};
+    j.forEach(function(rep){
+      if(!rep || rep.infoType==='取消') return;   // 取り消された報は読まない
+      var dtxt='';
+      try{ var d=new Date(rep.reportDatetime);
+        if(!isNaN(d.getTime())) dtxt=(d.getMonth()+1)+'月'+d.getDate()+'日 '+d.getHours()+':'+('0'+d.getMinutes()).slice(-2)+' 発表'; }catch(_){}
+      ((rep.warning && rep.warning.class20Items)||[]).forEach(function(a){
+        if(!a || a.areaCode!=='2822700') return;   // 宍粟市
+        (a.kinds||[]).forEach(function(w){
+          if(!w || !w.code) return;                 // 「発表警報・注意報はなし」はcode無し
+          if(JMA_ADVISORY[w.code]) return;          // 注意報は対象外（承認済み範囲=警報のみ）
+          if(w.status==='解除') return;
+          var nm=JMA_NAMES[w.code]||'気象警報';      // 未知コードでも警報側は取りこぼさない
+          if(names.indexOf(nm)<0){ names.push(nm); dts[nm]=dtxt; }
+        });
       });
-    }); });
+    });
     var list=names.map(function(nm){
-      return {tag:'警報', warn:true, title:nm+'　宍粟市に発表中', date:dtxt,
+      return {tag:'警報', warn:true, title:nm+'　宍粟市に発表中', date:dts[nm],
         url:'https://www.jma.go.jp/bosai/warning/#area_type=class20s&area_code=2822700', src:'出典：気象庁'};
     });
     var sig=JSON.stringify(list);
