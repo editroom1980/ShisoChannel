@@ -10,10 +10,17 @@
 #                                     ＝毎月の「宍粟市観光イベント情報」の表（祭り・花火・味覚）
 #   5. 市内の小中学校（edumap）       各校の「主な年間行事」。誰でも見に行ける行事だけ
 #
-# 並び順は「開催日が近い催し」を最優先。次に市のくらし・重要、募集は最大2件まで。
+# 並び順は、市の「重要」を先頭に（最大3件）、次に「開催日が近い催し」、市のくらしは2件分の枠を取っておく。
+# 募集は残りの枠に最大2件まで（2026-12-05 点検 D-06：催しだけで12件が埋まり、重要・くらしが8月16日から一度も出ていなかった）。
+#
+# 書かずに失敗で終わる時（点検 D-07）：集めた件数が0件、または前回6件以上あったのに3件未満に減った時。
+#   空や痩せたお知らせで上書きしない（新しく開いた端末にサンプルが出てしまうため）。終了コード 1。
+# 書いたうえで知らせる時（点検 D-08）：ある出典が3日以上続けて0件（取れない・空）の時。終了コード 2。
+#   出典ごとの件数と「0件が始まった日」は city_news.json の sources に残す（アプリは読まない）。
 import json
 import os
 import re
+import sys
 import unicodedata
 import urllib.request
 from datetime import datetime, timezone, timedelta
@@ -26,6 +33,10 @@ HEADERS = {'User-Agent': 'ShisoChanNET-newsbot/1.0 (+https://shisochan.net)'}
 JST = timezone(timedelta(hours=9))
 MAX_ITEMS = 12
 MAX_BOSHU = 2          # 行政の募集はここまで（多すぎると催しが埋もれる）
+MAX_JUYO = 3           # 市の「重要」は先頭に。ただし催しが全部押し出されないようにここまで
+MAX_KURASHI = 2        # 市のくらしのために取っておく枠（催しが多くても、ここまでは必ず出す）
+ALARM_DAYS = 3         # 出典がこの日数続けて0件なら知らせる
+NO_ALARM = ('学校',)   # 学校の行事は冬などに本当に0件の時期があるので、0件でも知らせない
 
 # 市の新着から拾う区分
 SECTIONS = {'/kurashi/': 'くらし', '/event/': 'イベント',
@@ -237,6 +248,7 @@ def main():
     今 = datetime.now(JST)
     今日 = 今.date()
     集め = {}
+    件数 = {}          # 出典ごとに取れた件数（取れなかったら -1）
 
     題名 = set()
 
@@ -246,7 +258,9 @@ def main():
             取得 = 関数(*引数)
         except Exception as e:
             print('  ! %s は取得できず: %s' % (名, e))
+            件数[名] = -1
             return
+        件数[名] = len(取得)
         for it in 取得:
             # 出典違い・書き方違いの同じ催しは1回だけ（学校ごとに
             # 「宍粟市中学校新人大会」「宍粟市新人大会」と書き方が割れるため揃える）
@@ -267,10 +281,15 @@ def main():
     催し.sort(key=lambda x: x['when'])                       # 開催が近い順
     その他 = [x for x in 集め.values() if not x.get('when')]
     その他.sort(key=lambda x: x['ts'] or '', reverse=True)    # 新しい順
-    くらし = [x for x in その他 if x['tag'] in ('くらし', '重要', 'イベント')]
+    重要 = [x for x in その他 if x['tag'] == '重要'][:MAX_JUYO]
+    くらし = [x for x in その他 if x['tag'] == 'くらし']
+    新着の催し = [x for x in その他 if x['tag'] == 'イベント']   # 日付の無い催しの知らせ。カレンダーの催しと重なりやすいので取り置きには入れない
     募集 = [x for x in その他 if x['tag'] == '募集'][:MAX_BOSHU]
 
-    並び = (催し + くらし + 募集)[:MAX_ITEMS]
+    取り置き = くらし[:MAX_KURASHI]
+    枠 = max(0, MAX_ITEMS - len(重要) - len(取り置き))
+    並び = 重要 + 催し[:枠] + 取り置き
+    並び = (並び + くらし[MAX_KURASHI:] + 新着の催し + 募集)[:MAX_ITEMS]   # 催しが少ない日は、残りの枠を埋める
 
     出 = []
     for it in 並び:
@@ -295,17 +314,50 @@ def main():
             欄['place'] = it['place']
         出.append(欄)
 
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'city_news.json')
+    try:
+        前 = json.load(open(path, encoding='utf-8'))
+    except Exception:
+        前 = {}
+    前の件数 = len(前.get('items') or [])
+    if not 出 or (前の件数 >= 6 and len(出) < 3):
+        print('::error::お知らせが %d 件しか集まらないので、書き換えずに終える（前回 %d 件・出典ごと %s）'
+              % (len(出), 前の件数, json.dumps(件数, ensure_ascii=False)))
+        return 1
+
+    # 出典ごとの件数と、0件が始まった日（前回の控えから引き継ぐ）
+    前の出典 = 前.get('sources') or {}
+    出典 = {}
+    止まり = []
+    for 名, n in 件数.items():
+        欄 = {'n': n}
+        if n <= 0:
+            始め = (前の出典.get(名) or {}).get('zero_since') or 今.isoformat(timespec='seconds')
+            欄['zero_since'] = 始め
+            try:
+                日数 = (今 - datetime.fromisoformat(始め)).total_seconds() / 86400
+            except Exception:
+                日数 = 0
+            if 名 not in NO_ALARM and 日数 >= ALARM_DAYS:
+                止まり.append('%s（%s から%s）' % (名, 始め[:10], '取れない' if n < 0 else '0件'))
+        出典[名] = 欄
+
     data = {
         'updated': 今.isoformat(timespec='seconds'),
         'source': '宍粟市公式サイト／山崎文化会館／しそう森林王国観光協会／市内の小中学校',
         'items': 出,
+        'sources': 出典,
     }
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'city_news.json')
     with open(path, 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
         f.write('\n')
-    print('wrote %d items -> city_news.json （催し%d件）' % (len(出), len(催し)))
+    print('wrote %d items -> city_news.json （重要%d件・催し%d件・くらし%d件）出典ごと %s'
+          % (len(出), len(重要), len(催し), len(くらし), json.dumps(件数, ensure_ascii=False)))
+    if 止まり:
+        print('::error::%d日以上続けて取れていない出典: %s（お知らせは残りの出典で更新済み）' % (ALARM_DAYS, '・'.join(止まり)))
+        return 2
+    return 0
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+# 資料の週1回の更新（.github/workflows/shiso-kb.yml）で、取り込めなかった段を全部拾って知らせる（2026-12-05 点検 D-03）。
+#   前は知らせの段に9つの段の名前を手で並べていたため、あとから足した17の段が失敗しても緑のままだった。
+#   今は、その仕事で動いた段の結果（toJSON(steps)）を全部見て、失敗・取り消しの段を、ワークフローに書いた日本語の名前で出す。
+#   名前の表はワークフローの「- name: … / id: …」から読む＝名前を2か所に書かない。
+# 使い方（ワークフローの中）: env STEPS='${{ toJSON(steps) }}' python3 scripts/kb_failures.py
+#   取り込めなかった段があれば ::error:: を出して終了コード 1。全部取れていれば 0。
+#   python3 scripts/kb_failures.py --self ：自己検査
+import json
+import os
+import re
+import sys
+
+WF = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '.github', 'workflows', 'shiso-kb.yml')
+
+
+def 名前の表(text):
+    表 = {}
+    for m in re.finditer(r'-\s+name:\s*(.+?)\s*\n\s+id:\s*([A-Za-z0-9_-]+)', text):
+        表[m.group(2)] = m.group(1)
+    return 表
+
+
+def 落ちた段(steps, 表):
+    出 = []
+    for sid, r in (steps or {}).items():
+        if (r or {}).get('outcome') in ('failure', 'cancelled'):
+            出.append(表.get(sid, sid))
+    return 出
+
+
+def main():
+    if '--self' in sys.argv:
+        return 自己検査()
+    steps = json.loads(os.environ.get('STEPS') or '{}')
+    表 = 名前の表(open(WF, encoding='utf-8').read())
+    落ち = 落ちた段(steps, 表)
+    if 落ち:
+        print('::error::取り込めなかった資料: %s（ほかの資料は保存済み）' % '・'.join(落ち))
+        return 1
+    print('この仕事の資料は、すべて取り込めました（%d 段）' % len(steps or {}))
+    return 0
+
+
+def 自己検査():
+    wf = ('      - name: 行政案内を集める\n        id: kb\n        continue-on-error: true\n'
+          '      - name: 人口の移り変わりを作る\n        id: jinko\n        continue-on-error: true\n')
+    表 = 名前の表(wf)
+    試し = [
+        ('全部取れた', {'kb': {'outcome': 'success'}, 'jinko': {'outcome': 'success'}}, []),
+        ('前の表に無かった段（人口）の失敗も拾う', {'kb': {'outcome': 'success'}, 'jinko': {'outcome': 'failure'}}, ['人口の移り変わりを作る']),
+        ('時間切れ（取り消し）も拾う', {'kb': {'outcome': 'cancelled'}}, ['行政案内を集める']),
+        ('動かなかった段（skipped）は数えない', {'kb': {'outcome': 'skipped'}}, []),
+    ]
+    落 = 0
+    for 名, steps, 期待 in 試し:
+        got = 落ちた段(steps, 表)
+        ok = got == 期待
+        落 += 0 if ok else 1
+        print(('合格' if ok else '不合格') + '｜' + 名 + ('' if ok else '｜実際: %s' % got))
+    # 本物のワークフローで、続けて失敗しても進む段（continue-on-error）全部に名前が引けるか
+    text = open(WF, encoding='utf-8').read()
+    表 = 名前の表(text)
+    ids = re.findall(r'\n\s+id:\s*([A-Za-z0-9_-]+)\s*\n\s+continue-on-error:\s*true', text)
+    無名 = [i for i in ids if i not in 表]
+    ok = len(ids) >= 26 and not 無名
+    落 += 0 if ok else 1
+    print(('合格' if ok else '不合格') + '｜本物のワークフローの %d 段すべてに日本語の名前が引ける' % len(ids) + ('' if ok else '｜名前なし: %s' % 無名))
+    print('全部合格' if not 落 else '不合格 %d 件' % 落)
+    return 1 if 落 else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

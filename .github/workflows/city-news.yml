@@ -23,8 +23,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: お知らせ・イベントを取得して整形
+        id: fetch
+        continue-on-error: true   # ★失敗でも、書けた分は下で保存する（2026-12-05 点検 D-07・D-08）
         run: python3 scripts/fetch_city_news.py
       - name: 変化があればコミット
+        if: always()
         run: |
           if git diff --quiet city_news.json school_events.json; then
             echo "変化なし"
@@ -33,6 +36,12 @@ jobs:
             git config user.email 'github-actions[bot]@users.noreply.github.com'
             git add city_news.json school_events.json
             git commit -m 'data: お知らせ・イベントを自動更新'
-            git pull --rebase origin main
-            git push
+            for i in 1 2 3; do git pull --rebase origin main && git push && break; sleep 10; done
           fi
+      - name: 取れなかったら知らせる
+        if: steps.fetch.outcome == 'failure'
+        run: |
+          # ★台本が「空なので書かなかった」「3日以上取れていない出典がある」で終わった時は、この実行を失敗にする。
+          #   失敗の知らせ（GitHub のメール）で気づけるように。理由は上の段の ::error:: の行に出ている
+          echo "::error::お知らせの取得に問題があります。上の「お知らせ・イベントを取得して整形」の記録を見てください"
+          exit 1
