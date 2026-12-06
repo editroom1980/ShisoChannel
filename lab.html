@@ -986,6 +986,20 @@ body.iphone-mode #fs-mute{
 }
 .set-close:active{opacity:0.55;}
 .set-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 6px 12px;}
+/* ★lab 5.01 Instagram の窓（2026-12-06 依頼者「その形で作って」）：iPhone は instagram.com へ移るとアプリを開くので、
+   移らずに店の埋め込み（/embed/）をこの窓の中で見せる。見た目は設定の窓と同じ型（上の帯・✕）。動きは付けない（決まり11）
+   中の写真は押せない（押すとアプリが開くため）。下のボタンを押した時だけ今までどおり Instagram へ移る */
+#ig-panel{position:fixed;inset:0;z-index:650;background:var(--forest);display:none;flex-direction:column;
+  padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);
+  padding-left:max(6px, env(safe-area-inset-left));padding-right:max(6px, env(safe-area-inset-right));
+  -webkit-text-size-adjust:100%;text-size-adjust:100%;}
+#ig-panel.open{display:flex;}
+#ig-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 6px 12px;}
+#ig-frame{display:block;width:100%;height:460px;border:0;border-radius:8px;background:#fff;pointer-events:none;}
+#ig-more{display:block;width:100%;margin-top:10px;padding:12px 10px;border:0;border-radius:8px;background:var(--gold2);
+  color:var(--forest);font-size:15px;font-weight:700;letter-spacing:1px;font-family:inherit;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;}
+#ig-more:active{opacity:.8;}
 .set-sec{background:rgba(255,255,255,0.06);border-radius:8px;padding:10px;margin-bottom:8px;}
 /* 見出し（金色の帯） */
 .set-hd{margin-bottom:8px;}
@@ -2521,6 +2535,9 @@ html.ori-p .set-ttl{font-size:16px;font-weight:900;letter-spacing:.3em;}
 html.ori-p .set-close{margin-right:-13px;}
 html.ori-p .set-close svg{width:24px;height:24px;}
 html.ori-p .set-body{padding:0 0 12px;}
+/* ★lab 5.01 Instagram の窓も、縦のスマホは設定の窓と同じ余白（左右12・中の欄の上下）。×の絵の右の端が枠の右の端にそろう */
+html.ori-p #ig-panel{padding-left:max(12px, env(safe-area-inset-left));padding-right:max(12px, env(safe-area-inset-right));}
+html.ori-p #ig-body{padding:0 0 12px;}
 .set-sec{background:var(--paper);color:var(--ink);border-radius:12px;}
 html.ori-p .set-sec{padding:8px 12px 10px;margin-bottom:6px;}
 html.ori-p .set-sec:first-child{padding-top:4px;padding-bottom:4px;}
@@ -2755,7 +2772,7 @@ var BG_KEY='shisochan_bg';
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 5.00-lab（Instagramの開き方を直す）</div>
+    <div class="ps-version">version 5.01-lab（Instagramを画面の中で見る）</div>
     <div class="ps-badge-slot"><div class="ps-test-badge">試験放送中</div><div class="ps-test-badge ps-onair"><span>ON AIR</span></div></div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -3144,6 +3161,15 @@ var BG_KEY='shisochan_bg';
   </div>
 </div>
 
+<div id="ig-panel" role="dialog" aria-label="Instagram">
+  <div class="set-head">
+    <div class="set-ttl">Instagram</div>
+    <button class="set-close" id="ig-close" onclick="closeIgPanel()" aria-label="閉じる">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+    </button>
+  </div>
+  <div id="ig-body"><button id="ig-more" onclick="igMore()">Instagramで続きを見る</button></div>
+</div>
 <div id="site-viewer">
   
 </div>
@@ -4992,6 +5018,7 @@ function regFabSync(){
     //   効かないので、小さい窓のパソコンに出ていた（2026-08-14指示で廃止）
     try{ if(isSilk || isTvPcMode() || regIsPc()) show=false; }catch(_){}
     try{ if(document.getElementById('reg').classList.contains('on')) show=false; }catch(_){}
+    try{ if(igPanelOpen()) show=false; }catch(_){}   // ★lab 5.01 Instagram の窓の上に出さない
     var st=document.getElementById('reg-strip');
     if(st && st.classList.contains('on')){
       show=false;
@@ -7170,6 +7197,7 @@ function playHeld(){
   if(!_holdPlay) return false;
   if(_holdTour||_holdWin) return true;
   try{ var sp=document.getElementById('settings-panel'); if(sp&&sp.classList.contains('open')) return true; }catch(_){}
+  if(igPanelOpen()) return true;   // ★lab 5.01 Instagram の窓
   return false;
 }
 function holdStart(force){
@@ -7462,21 +7490,76 @@ function openSponsorLink(){
     //   窓(iframe)で開くと、サイトごとに表示も操作も変わってしまう。
     //   ここを通さずそのまま進める＝バナーの行き先も他と同じ操作になる
     if(isTvPcMode() && !IS_TVAPP && canEmbed(s.url) && openSiteViewer(s.url)) return;
-    // テレビ用アプリ：戻った時（ページ読み直し後）にバナーへ焦点を戻すための覚え書き
-    if(IS_TVAPP){ try{ sessionStorage.setItem('_tvRet', (_tvCur&&_tvCur.id)||''); }catch(_){} }
-    if(appOpenOutside(s.url)) return;   // ダウンロード版はアプリの中の窓で開く
-    setResumeFlag();
-    // ★lab 5.00（2026-12-06 依頼者「ドライブインオアシスだけ外部アプリに飛ぶ。このアプリ内で開けるなら開けるようにしろ」）：
-    //   iPhone はアプリが入っていると instagram.com をアプリに渡す（ユニバーサルリンク）。
-    //   Instagram 自身の決まり（https://www.instagram.com/.well-known/apple-app-site-association）は
-    //   住所の終わりが「#weblink」の物をアプリに渡さない（"exclude uri's with weblink fragment"）。だから #weblink を付ける。
-    //   4.99 の中継ぎ（go.html から自動で移る）は iPhone がアプリに渡し、Safari が緑の中継ぎに残った＝戻ると緑一色（実機）。
-    //   ここから直接移るので、仮にアプリに渡されても Safari はこの画面に残る（4.98 と同じに戻れる）
-    location.href=_igWeb(s.url);
+    // ★lab 5.01：Instagram は移らずに、画面の中の窓で店の埋め込みを見せる（テレビ用アプリは今までどおり）
+    if(!IS_TVAPP && _isIg(s.url) && openIgPanel(s)) return;
+    _sponsorGo(s);
   }
 }
-// #weblink を付けるのは依頼のあった Instagram だけ（ほかの行き先は今までどおり）。住所にもう # がある時は触らない
-function _igWeb(url){ try{ var u=new URL(url); if(u.protocol==='https:'&&/(^|\.)instagram\.com$/i.test(u.hostname)&&!u.hash){ u.hash='weblink'; return u.href; } }catch(_){} return url; }
+// バナーの行き先へ移る（今までの openSponsorLink の後半そのまま。Instagram の窓の「Instagramで続きを見る」からも使う）
+function _sponsorGo(s){
+  // テレビ用アプリ：戻った時（ページ読み直し後）にバナーへ焦点を戻すための覚え書き
+  if(IS_TVAPP){ try{ sessionStorage.setItem('_tvRet', (_tvCur&&_tvCur.id)||''); }catch(_){} }
+  if(appOpenOutside(s.url)) return;   // ダウンロード版はアプリの中の窓で開く
+  setResumeFlag();
+  // ★4.99（同じ所の中継ぎから自動で移る）も 5.00（住所の終わりに #weblink）も、iPhone の実機で Instagram のアプリが開いた（2026-12-06）。
+  //   Web のページからはアプリへ渡るのを止められない＝ここは元の住所のまま移る
+  location.href=s.url;
+}
+// ══ Instagram の窓（lab 5.01）══
+function _isIg(url){ try{ var u=new URL(url); return u.protocol==='https:'&&/(^|\.)instagram\.com$/i.test(u.hostname); }catch(_){ return false; } }
+function igPanelOpen(){ try{ var p=document.getElementById('ig-panel'); return !!(p&&p.classList.contains('open')); }catch(_){ return false; } }
+var _igSp=null, _igPushed=false, _igGo=null, _igF=null;   // _igF＝窓の中の枠（実行時に作る。名前で探さずここで持つ）
+function openIgPanel(s){
+  var p=document.getElementById('ig-panel'), b=document.getElementById('ig-body');
+  if(!p||!b) return false;
+  var path=''; try{ path=new URL(s.url).pathname.replace(/\/+$/,''); }catch(_){ return false; }
+  if(!path) return false;   // 店の名前の無い住所（instagram.com だけ）は埋め込めない＝今までどおり移る
+  // 全画面（本物）の中では窓が見えないので、先に全画面を抜ける
+  try{ if(document.fullscreenElement&&document.exitFullscreen) document.exitFullscreen(); else if(document.webkitFullscreenElement&&document.webkitExitFullscreen) document.webkitExitFullscreen(); }catch(_){}
+  if(_igF){ try{ _igF.remove(); }catch(_){} _igF=null; }
+  var f=document.createElement('iframe'); _igF=f;
+  f.id='ig-frame'; f.title='Instagram'; f.setAttribute('scrolling','no');
+  f.src='https://www.instagram.com'+path+'/embed/';
+  b.insertBefore(f,b.firstChild); b.scrollTop=0;
+  _igSp=s; p.classList.add('open');
+  holdStart(false);   // 流れていたら止める（読み込み中の番組も流れ出さない）
+  try{ regFabSync(); }catch(_){}
+  // 履歴に1段積む＝Safari の「戻る」でも窓が閉じる（ページを離れない）
+  try{ history.pushState({ig:1},''); _igPushed=true; }catch(_){ _igPushed=false; }
+  return true;
+}
+function closeIgPanel(fromPop,leaving){
+  var p=document.getElementById('ig-panel');
+  if(!p||!p.classList.contains('open')) return;
+  p.classList.remove('open');
+  if(_igF){ try{ _igF.remove(); }catch(_){} _igF=null; }   // 枠ごと消す＝読み込みも止まる
+  _igSp=null;
+  try{ regFabSync(); }catch(_){}
+  if(!fromPop&&_igPushed){ _igPushed=false; try{ history.back(); }catch(_){} } else { _igPushed=false; }
+  // Instagram へ移る時（leaving）は流し直さない＝移る直前に番組が一瞬流れて音が出ない。止めの印だけ外す（戻った時は今までどおり続きを流す）
+  if(leaving){ _holdPlay=false; return; }
+  holdRelease();   // 止めたのがこちらなら続きを流す
+}
+// 「Instagramで続きを見る」：窓を閉じてから今までどおり移る（積んだ履歴を戻し終えてから移る＝戻るで放送の画面へ帰れる）
+function igMore(){
+  var s=_igSp; if(!s) return;
+  if(_igPushed){
+    _igGo=s; closeIgPanel(false,true);
+    // 「戻る」の知らせ（popstate）が来なかった時の保険：0.6秒たっても残っていれば、ここで移る
+    setTimeout(function(){ if(_igGo){ var g=_igGo; _igGo=null; _sponsorGo(g); } },600);
+    return;
+  }
+  closeIgPanel(false,true); _sponsorGo(s);
+}
+window.addEventListener('popstate',function(){ var g=_igGo; _igGo=null; closeIgPanel(true); if(g) _sponsorGo(g); });
+document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeIgPanel(); });
+// Instagram の埋め込みは中身の高さを知らせてくる（MEASURE）。それに枠の高さを合わせる（2026-12-06 WebKit で 320幅409・390幅456・430幅482）
+window.addEventListener('message',function(e){
+  if(e.origin!=='https://www.instagram.com') return;
+  var f=_igF; if(!f||e.source!==f.contentWindow) return;
+  var d=e.data; try{ if(typeof d==='string') d=JSON.parse(d); }catch(_){ return; }
+  if(d&&d.type==='MEASURE'&&d.details&&d.details.height>0) f.style.height=Math.ceil(d.details.height)+'px';
+});
 
 // 次／前のスポンサーへ
 function nextSponsor(){ if(_cmBnOn) return; sponsorIndex=(sponsorIndex+1)%SPONSORS.length; updateSponsorDisplay(); resetSponsorTimer(); }
@@ -10231,7 +10314,7 @@ function periodicCheck(){
   // ★番組境界の変化では強制切替しない：今の動画を最後まで再生し、終了時にonEndedがライブへ復帰させる。
   if(wasOff){
     // ★設定・使い方を開いたまま6時になった時は、裏で流さず閉じた時に流す（2026-11-26 lab 4.60 総点検）
-    try{ var _sp=document.getElementById('settings-panel'); if((_sp&&_sp.classList.contains('open'))||tourShown()||_holdWin) _holdPlay=true; }catch(_){}   // ★お知らせの窓を開いたままの時も（lab 4.69）
+    try{ var _sp=document.getElementById('settings-panel'); if((_sp&&_sp.classList.contains('open'))||tourShown()||_holdWin||igPanelOpen()) _holdPlay=true; }catch(_){}   // ★お知らせの窓を開いたままの時も（lab 4.69）
     playSchedule(pos.c,pos.p);
   }
 }
