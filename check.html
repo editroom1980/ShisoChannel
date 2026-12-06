@@ -2755,7 +2755,7 @@ var BG_KEY='shisochan_bg';
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 4.97-lab（戻り・全画面の立て直し）</div>
+    <div class="ps-version">version 4.98-lab（通信が無い時の案内）</div>
     <div class="ps-badge-slot"><div class="ps-test-badge">試験放送中</div><div class="ps-test-badge ps-onair"><span>ON AIR</span></div></div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -9779,6 +9779,12 @@ function clearNewProg(id){
 // ・使えるのは、iPhone/iPad はホーム画面から開いた時だけ（Safariのタブでは仕組みが無い）。テレビには無い
 var NTF={api:'https://vault.shisochan.net', pub:'BOAI4P1dqzSexXhiHgMeuMaWxP2G07Z5BfJTjqvsgJ46RRp2R-hhDxHh3B869VWVvKoPymJadUuxo4lsAzg_P1c', lab:/lab\.html/.test(location.pathname)};
 NTF.sw=NTF.lab?'sw-lab.js':'sw.js'; NTF.scope=NTF.lab?'./lab':'./';
+// ★lab 4.98（2026-12-06 依頼者「labだと画面真っ白で何も表示すらされない」）：通信が無いまま開いた時に案内を出すため、
+//   受け皿（sw-lab.js）を、お知らせを許したかに関係なく開くたびに登録する。受け皿はページを溜め込まない（開けなかった時だけ案内を返す）
+//   ダウンロード版はアプリの中に同じ案内を持っているので登録しない。1度も通信のある状態で開いていない端末では出せない
+if(NTF.lab && !IS_STOREAPP && ('serviceWorker' in navigator)){
+  window.addEventListener('load',function(){ try{ navigator.serviceWorker.register(NTF.sw,{scope:NTF.scope}).catch(function(e){ try{ console.warn('[通信の案内] 受け皿を登録できない '+((e&&e.message)||e)); }catch(_){} }); }catch(_){} });
+}
 // ══ ダウンロード版（iPhone）の中の通知（2026-11-25）══
 // アプリの中（WKWebView）には Web の通知の仕組み（Service Worker・PushManager）が無い。
 // そのため、アプリの通知（Apple の APNs）で受け取る。端末の番号（トークン）は受付係の /push/apns に預ける。
