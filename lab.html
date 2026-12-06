@@ -2755,7 +2755,7 @@ var BG_KEY='shisochan_bg';
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 4.96-lab（期限・計測の便）</div>
+    <div class="ps-version">version 4.97-lab（戻り・全画面の立て直し）</div>
     <div class="ps-badge-slot"><div class="ps-test-badge">試験放送中</div><div class="ps-test-badge ps-onair"><span>ON AIR</span></div></div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -8401,6 +8401,7 @@ function _ownStop(){
 }
 // 自前の番組をやめて、YouTubeの枠に戻す
 function _ownOff(){
+  OWN.reload=false;   // ★lab 4.97：作り直しの印は、自前の動画をやめる時に捨てる（次の別の番組に残さない）
   if(!OWN.active) return;
   OWN.active=false; OWN.st=-1;
   _ownStop(); _ownShow(false);
@@ -8427,8 +8428,10 @@ function _ownReady(auto){
 function _ownLoad(ytId,vid,start,auto,raw){
   var v=_ownEl(); if(!v) return false;
   start=Math.max(0,+start||0);
+  var rl=OWN.reload; OWN.reload=false;   // ★lab 4.97：戻りで器を作り直す印（同じ動画でも近道に入らない）
+  if(rl) _ownLog('作り直し '+vid+' '+start.toFixed(1)+'秒から');
   // 同じ動画を流している最中なら、位置を合わせるだけ（読み直さない）
-  if(OWN.active&&OWN.vid===vid&&(OWN.hls||v.currentSrc)){
+  if(!rl&&OWN.active&&OWN.vid===vid&&(OWN.hls||v.currentSrc)){
     try{ v.currentTime=start; }catch(_){}
     if(auto&&!(playHeld()||bgHeld())) _ownPlay();   // ★止め中・裏では流さない（2026-11-26 lab 4.60 総点検）
     return true;
@@ -8597,6 +8600,8 @@ function _ownWrap(raw){
   f.getVolume=function(){ return OWN.active?OWN.vol:raw.getVolume(); };
   return f;
 }
+// ★lab 4.97：戻りの立て直しの記録（直近8件）。?owndebug=1 の表示に出す。実機で「なぜ黒いまま固まったか」を数字で見るため（A-6）
+function _ownLog(m){ try{ var d=new Date(); (OWN.log=OWN.log||[]).push(('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2)+' '+m); if(OWN.log.length>8) OWN.log.shift(); }catch(_){} }
 // 試験用の表示（?owndebug=1 の時だけ）。いまの方式・位置・予定の位置を左下に出す
 function _ownDebugBox(){
   if(_ownDebugBox.on) return; _ownDebugBox.on=true;
@@ -8610,7 +8615,9 @@ function _ownDebugBox(){
     try{ var pos=nowPos(); if(pos&&!isManual) exp=esOf(pos.c,pos.p); }catch(_){}
     var fl=[]; for(var k in OWN.failed) fl.push(k);
     b.textContent='方式:'+(OWN.active?(OWN.hls?'hls.js':'本体'):'YouTube')+' 動画:'+(OWN.active?OWN.vid:'-')+' 状態:'+st
-      +'\n位置:'+(v&&OWN.active?v.currentTime.toFixed(1):'-')+' 予定:'+exp+(fl.length?' 失敗:'+fl.join(','):'');
+      +'\n位置:'+(v&&OWN.active?v.currentTime.toFixed(1):'-')+' 予定:'+exp+(fl.length?' 失敗:'+fl.join(','):'')
+      +(v?'\n器 rs:'+v.readyState+' ns:'+v.networkState+' 止:'+v.paused+' 誤:'+(v.error?v.error.code:'-')+' 消音:'+v.muted:'')   // ★lab 4.97 器の読み込みの段階・止まっているか・エラー
+      +((OWN.log&&OWN.log.length)?'\n'+OWN.log.join('\n'):'');
   },1000);
 }
 var ytInitialized=false;
@@ -8689,19 +8696,19 @@ document.addEventListener('visibilitychange',function(){
   setTimeout(function(){ try{ if(_droidRealFs()&&isExpanded&&!_droidFsEl()) closeExpand(); }catch(_){} },300);
 });
 // PC全画面：ESCキーや外部操作で全画面解除された時の処理
+// ★lab 4.97：本物の全画面でない時（疑似全画面・全画面を断られた時）も Esc キーで閉じる
+document.addEventListener('keydown',function(e){ if((e.key==='Escape'||e.key==='Esc')&&isExpanded&&!(document.fullscreenElement||document.webkitFullscreenElement)){ try{ closeExpand(); }catch(_){} } });
 ['fullscreenchange','webkitfullscreenchange'].forEach(function(ev){
   document.addEventListener(ev,function(){
     var isFull=!!(document.fullscreenElement||document.webkitFullscreenElement);
     // ★段4：Android の本物の全画面を端末の操作（上からのドラッグ・戻る）で抜けたら、拡大も閉じて通常の画面に戻す
     if(!isFull&&isExpanded&&_droidRealFs()){ try{ closeExpand(); }catch(_){} return; }
     if(!isFull&&isExpanded){
-      // 全画面が解除された（ESCなど）
-      isExpanded=false;
-      clearFsUiTimer();
-      var btn=document.getElementById('expand-close-btn');
-      if(btn){btn.style.opacity='0';btn.style.pointerEvents='none';}
-      try{ hideFsUi(); }catch(_){}   // ★lab 4.93：全画面の操作バーも隠す（Esc で抜けると通常の画面に残っていた。点検 W4-07）
+      // 全画面が解除された（ESCなど）。★lab 4.97：正規の閉じる処理を通す（操作バーを隠す・再生を保つ・映像の位置と右上のバナーを戻す）
+      try{ closeExpand(); }catch(_){}
+      try{ hideFsUi(); }catch(_){}   // ★lab 4.93：全画面の操作バーも隠す（点検 W4-07）
     }
+    try{ fitPlayer(); }catch(_){}   // ★lab 4.97：入った時・抜けた時に、映像とバナーの位置を測り直す（パソコンの全画面はバナーを右上に）
   });
 });
 
@@ -8719,9 +8726,12 @@ var isExpanded=false,fsUiTimer=null;
 // 副次効果: YouTubeのUIも1920枠基準で描かれ縮小表示になり目立たない。将来4K素材なら3840×2160に。
 var _fitW0=1920,_fitH0=1080;
 // ★段4（lab 4.76）：全画面のバナーを右上に小さく出すか。横向きのスマホ（body.ori-l）かテレビ（html.tvapp）の時（lab 4.77〜 YouTube の番組も。YouTube は映像を下げた帯の中）
+// ★lab 4.97（依頼者「スポンサーの表示が中央のままで、アプリのように右上に表示されてない」）：パソコンの本物の全画面も右上に小さく出す
+function _pcRealFs(){ try{ if(('ontouchstart' in window)||navigator.maxTouchPoints>0) return false; var fe=document.fullscreenElement||document.webkitFullscreenElement; return !!fe&&fe.id==='player-wrap'; }catch(_){ return false; } }
 function _fsMiniOn(){
   try{
-    if(document.documentElement.classList.contains('tvapp')) return true;   // ★lab 4.77：YouTube の番組も（帯を作って重ねずに出す）
+    if(document.documentElement.classList.contains('tvapp')) return true;
+    if(_pcRealFs()) return true;   // ★lab 4.77：YouTube の番組も（帯を作って重ねずに出す）
     return document.body.classList.contains('ori-l') && isLandscapeNow();
   }catch(_){ return false; }
 }
@@ -8809,7 +8819,7 @@ function _fitPlayerYT(){
   var _over=_mini && OWN.active;
   var _bw=0, _bh=0;
   // ★lab 4.77：大きさは 1.1倍（依頼者「大きさは1.1倍にしろ」）＝スマホ 381×0.55×1.1＝230.5・テレビ 33vw×0.55×1.1
-  if(_mini){ _bw=(document.documentElement.classList.contains('tvapp') ? cw*0.33 : 381)*0.55*1.1; _bh=_bw*193.2/2277; }   // 高さは .sponsor-img の縦横比（2277:193.2）
+  if(_mini){ _bw=((document.documentElement.classList.contains('tvapp')||_pcRealFs()) ? cw*0.33 : 381)*0.55*1.1; _bh=_bw*193.2/2277; }   // 高さは .sponsor-img の縦横比（2277:193.2）
   pw.classList.toggle('fs-mini', _mini);   // 印は帯を測る前に付け外しする（自前→YouTube に変わった時、小さいバナーの大きさで帯を測らない）
   // YouTube の番組の帯：上10＋バナー＋下の金の線（--fsl）＋札の線より下の部分（字の大きさ×0.91＋下の縁0.5。字は幅 230.5 で 6.5 の割合＝CSS の .fs-tag と同じ式）＋下10
   if(_mini && !_over) topBand=10 + _bh + _fsl + _bw*6.5/230.505*0.91 + 0.5 + 10;
@@ -8871,7 +8881,10 @@ function openExpand(){
     var req=wrap.requestFullscreen||wrap.webkitRequestFullscreen||wrap.mozRequestFullScreen;
     if(req){
       isExpanded=true;
-      req.call(wrap);
+      // ★lab 4.97（実機・パソコン）：全画面を断られると（ブラウザの設定・押してからの時間切れ等）、ページは全画面のつもりのまま
+      //   全画面用の操作バーを出し続け、Esc も効かなかった（このアプリのブラウザで full:false・isExpanded:true を測った）。断られたら取り消す
+      var _fr=null; try{ _fr=req.call(wrap); }catch(_){ _fr=null; }
+      if(_fr&&_fr.catch) _fr.catch(function(){ if(isExpanded&&!(document.fullscreenElement||document.webkitFullscreenElement)){ isExpanded=false; clearFsUiTimer(); try{ hideFsUi(); }catch(_){} var _b=document.getElementById('expand-close-btn'); if(_b){_b.style.opacity='0';_b.style.pointerEvents='none';} } });
       // 全画面になったらUIを表示
       showFsUi();
       // PC全画面: mousemoveはdocumentレベルで一元管理するためここでは登録しない
@@ -9211,6 +9224,7 @@ function closeExpand(){
     // fs-ctrl-barを非表示
     var fsBar=document.getElementById('fs-ctrl-bar');
     if(fsBar)fsBar.style.display='none';
+    try{ fitPlayer(); }catch(_){}   // ★lab 4.97：右上の小さいバナーと映像の位置を普段の画面に戻す
     // mousemoveリスナー削除
     if(wrap._mmHandler){wrap.removeEventListener('mousemove',wrap._mmHandler);wrap._mmHandler=null;}
     // PC：解除後に再生を維持
@@ -9607,14 +9621,15 @@ document.addEventListener('visibilitychange',function(){ if(!document.hidden&&Da
 // 復旧用: 再生が始まらず固まった場合（特にPCのbfキャッシュ復元時の黒画面）に
 // 現在の番組を正しい位置で再ロードする
 function forceResync(){
-  if(isOff || !userWantsPlay) return;
+  var rT=OWN.resumeT; OWN.resumeT=null;   // ★lab 4.97：戻りで器が位置を失った時の、離れた時の位置
+  if(isOff || !userWantsPlay){ OWN.reload=false; return; }
   // ★CMの途中＝CMを続きから流し直す（2026-11-26：飛ばさない。以前は次の番組へ進めていた）
   // ★位置は CM 自身の位置だけを使う。自前の動画が止まっている時は裏の YouTube（前の番組）の秒を拾い、CM の長さを超えて飛ばされていた（2026-11-26 lab 4.60 総点検）
-  if(CUR_CM){ var cmT=0; try{ cmT=OWN.active?(OWN.v.currentTime||0):((OWN.waitNet&&OWN.waitNet.t)||0); }catch(_){} loadVideo('cm~'+CUR_CM.vid, Math.floor(cmT), 'CMを読み込んでいます...'); try{ cmCountStart(); }catch(_){} return; }
+  if(CUR_CM){ var cmT=0; try{ cmT=(rT!=null)?rT:(OWN.active?(OWN.v.currentTime||0):((OWN.waitNet&&OWN.waitNet.t)||0)); }catch(_){} loadVideo('cm~'+CUR_CM.vid, Math.floor(cmT), 'CMを読み込んでいます...'); try{ cmCountStart(); }catch(_){} return; }
   if(isManual){
     if(typeof vCurrentId!=='undefined' && vCurrentId){
       // ★lab 4.93：読み込んだ時の位置（0など）でなく、今の位置から読み直す（戻りで頭に巻き戻っていた。W4-05）
-      var cur=0; try{ cur=ytPlayer.getCurrentTime()||0; }catch(_){}
+      var cur=0; try{ cur=(rT!=null)?rT:(ytPlayer.getCurrentTime()||0); }catch(_){}
       loadVideo(vCurrentId, cur>0?Math.floor(cur):((typeof vCurrentSec!=='undefined'?vCurrentSec:0)||0), '読み込み中...');
     }
   }else{
@@ -10537,6 +10552,7 @@ function init(){
     try{ phoneLike=IS_TVAPP||(navigator.maxTouchPoints||0)>0||/iP(hone|ad|od)|Android/.test(navigator.userAgent); }catch(_){}
     if(!phoneLike) return;
     if(!_bgAt) _bgAt=Date.now();   // ★lab 4.93：裏に回った時刻（戻った時に、長く離れていたら放送の時計に合わせ直す。W4-05）
+    try{ if(OWN.active&&OWN.v){ var _lt=OWN.v.currentTime||0; if(_lt>0.5||!OWN.leaveT){ OWN.leaveT=_lt; _ownLog('裏へ 位置'+_lt.toFixed(1)); } } }catch(_){}   // ★lab 4.97：離れた時の位置（戻った時に器が位置を失っていないかを見る・A-6）
     try{ if(OWN.v&&!OWN.v.paused) OWN.v.pause(); }catch(_){}
     if(!(ytPlayer && ytReady)) return;
     try{ var st=ytPlayer.getPlayerState(); if(st===1||st===3) ytPlayer.pauseVideo(); }catch(_){}
@@ -10548,11 +10564,22 @@ function init(){
   //   しかも設定を開いたまま＝こちらで止めている間も「止まっている」と見て読み直していた。
   //   ・止めている間（設定・使い方）は何もしない。閉じた時に holdRelease がここを呼ぶ
   //   ・続けて呼ばれたら、前の回の予約を取り消して1回分にまとめる
-  var _rsT=[], _bgAt=0;
+  var _rsT=[], _bgAt=0, _bfBack=false;   // _bfBack＝ページが保存（bfキャッシュ）から戻された（lab 4.97）
   function resumeIfWanted(){
     _rsT.forEach(clearTimeout); _rsT=[];   // ★先に取り消す（止め中に前の予約が残ると、設定の裏で読み直していた）
     try{ if(playHeld()||pageHidden()) return; }catch(_){}
     if(!(ytPlayer && ytReady && !isOff && userWantsPlay)) return;
+    // ★lab 4.97（実機 A-6・2026-12-06）：スポンサーのバナーの先から戻ると、真っ暗なまま再生ボタンも効かなかった（iPhone）。
+    //   ページが保存（bfキャッシュ）から戻されると、WebKit は自前の動画の器を読み直し、位置を失う（WKWebView で 683秒→0秒を測った）。
+    //   その器へ「流せ」と言うだけでは立ち直らない時がある（同じ動画は作り直さない近道に入る）。保存から戻った時と、
+    //   位置を5秒より多く失っていた時は、同じ動画でも器を作り直して、放送の位置（番組表から選んだ番組は離れた位置）から流す
+    if(OWN.active&&OWN.v){
+      var lt=OWN.leaveT||0, ct=0; try{ ct=OWN.v.currentTime||0; }catch(_){}
+      var bf=_bfBack; _bfBack=false;   // 覚えた位置（leaveT）は作り直した時だけ消す。先に別の合図（focus）で来た時に消すと、続く「保存から戻った」の作り直しが0秒からになった
+      if(bf&&!(lt-ct>5)&&Date.now()-(OWN.rebuiltAt||0)<3000) bf=false;   // ★表に戻った合図で作り直した直後の「保存から戻った」合図では、2回目を作らない
+      if(bf||lt-ct>5){ _bgAt=0; OWN.rebuiltAt=Date.now(); OWN.leaveT=0; OWN.reload=true; OWN.resumeT=lt; _ownLog('戻り：器を作り直す 保存='+bf+' 離れた位置'+lt.toFixed(1)+' 今'+ct.toFixed(1)); forceResync(); return; }
+    }
+    _bfBack=false;
     // ★lab 4.93：裏に長く（60秒より）いてから戻ると、止めた位置の続きを流し、放送の時計とずれたままだった
     //   （夜に止めたテレビが朝に戻ると前夜の番組の続き。点検 W4-05）。放送の流れの番組（番組表から選んだ番組・CMでない）は、
     //   時計と30秒以上ずれていたら、いま放送中の番組に合わせ直す。ちょっと切り替えただけの時は今までどおり続きから
@@ -10588,7 +10615,11 @@ function init(){
     if(!document.hidden) resumeIfWanted(); else pauseInBackground();
   });
   window.addEventListener('pagehide',function(){ _visProof=false; pauseInBackground(); });
-  window.addEventListener('pageshow',function(e){ try{ appThemeNative(_bgNow.bg); }catch(_){} resumeIfWanted(); });   // ★ヘルプ・規約（帯は緑）から戻った時に帯の色を戻す（2026-11-26 lab 4.60 総点検）
+  window.addEventListener('pageshow',function(e){ try{ appThemeNative(_bgNow.bg); }catch(_){} if(e&&e.persisted){ _bfBack=true; _ownLog('保存から戻った'); }
+    // ★lab 4.97（実機 C-1・C-2）：設定を開いたまま規約・使い方へ移り、「もどる」で戻ると、設定が開いたまま＝放送が止まったままだった。
+    //   設定から移った印があれば、設定を閉じる（閉じると止めが外れ、続きを流す）
+    try{ if(sessionStorage.getItem('shiso_fromSet')==='1'){ sessionStorage.removeItem('shiso_fromSet'); var _sp=document.getElementById('settings-panel'); if(_sp&&_sp.classList.contains('open')){ _ownLog('設定から戻った：設定を閉じる'); closeSettings(); } } }catch(_){}
+    resumeIfWanted(); });   // ★ヘルプ・規約（帯は緑）から戻った時に帯の色を戻す（2026-11-26 lab 4.60 総点検）
   window.addEventListener('focus',function(){ resumeIfWanted(); });
   // Now Playingセッション抑制（Dynamic Islandインジケーター非表示の試み）
   if('mediaSession' in navigator){
@@ -10609,6 +10640,7 @@ function init(){
     try{
       if(sessionStorage.getItem('shiso_resume')==='1') _resume=true;
       sessionStorage.removeItem('shiso_resume');
+      sessionStorage.removeItem('shiso_fromSet');   // ★lab 4.97：読み直しで戻った時は設定は閉じている＝印は要らない
     }catch(_){}
     // ★lab 4.84：ダウンロード版で「すぐに放送を始める」を選んだ人は、放送開始の画面を出さずに始める
     //   （依頼者 2026-12-02。アプリは押す前でも音つきで流せる作り＝iPhone・Android とも Capacitor の設定で確認）
@@ -10755,6 +10787,7 @@ function init(){
       // 印を付けて毎回取りに行かせる（テレビには再読み込みの手段が無いため）
       if(IS_TVAPP && openSiteViewer('terms.html?t='+Date.now())) return;
       setResumeFlag();
+      try{ sessionStorage.setItem('shiso_fromSet','1'); }catch(_){}   // ★lab 4.97：設定から移った印（戻ったら設定を閉じて放送の画面に戻す・C-1）
       location.href='terms.html';
     });
   })();
@@ -10772,6 +10805,7 @@ function init(){
       //   ヘルプが窓の中だけ古いままだった）。毎回取りに行かせる
       if(IS_TVAPP && openSiteViewer('help.html?t='+Date.now())) return;
       setResumeFlag();
+      try{ sessionStorage.setItem('shiso_fromSet','1'); }catch(_){}   // ★lab 4.97：設定から移った印（C-1）
       location.href='help.html';
     });
   })();
