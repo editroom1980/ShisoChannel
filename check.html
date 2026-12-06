@@ -2772,7 +2772,7 @@ var BG_KEY='shisochan_bg';
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 5.02-lab（ダウンロード版のInstagramは元どおり）</div>
+    <div class="ps-version">version 5.03-lab（通信なしの案内を本番へ・戻りの位置）</div>
     <div class="ps-badge-slot"><div class="ps-test-badge">試験放送中</div><div class="ps-test-badge ps-onair"><span>ON AIR</span></div></div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -8529,12 +8529,14 @@ function _ownLoad(ytId,vid,start,auto,raw){
   if(rl) _ownLog('作り直し '+vid+' '+start.toFixed(1)+'秒から');
   // 同じ動画を流している最中なら、位置を合わせるだけ（読み直さない）
   if(!rl&&OWN.active&&OWN.vid===vid&&(OWN.hls||v.currentSrc)){
+    OWN.leaveT=0;   // ★lab 5.03：位置を合わせ直した＝離れた時の位置はもう使わない（resumeIfWanted の説明）
     try{ v.currentTime=start; }catch(_){}
     if(auto&&!(playHeld()||bgHeld())) _ownPlay();   // ★止め中・裏では流さない（2026-11-26 lab 4.60 総点検）
     return true;
   }
   try{ raw.pauseVideo(); }catch(_){}    // 裏のYouTubeは止める（見えない所で流さない＝YouTubeの規約）
   _ownStop();
+  OWN.leaveT=0;   // ★lab 5.03：別の動画（または作り直し）＝離れた時の位置は前の動画の物なので捨てる
   OWN.active=true; OWN.vid=vid; OWN.ytId=ytId; OWN.st=-1; OWN.raw=raw;
   _ownShow(true);
   try{ fitPlayer(); }catch(_){}        // 位置と大きさをYouTubeの枠に合わせる
@@ -8685,7 +8687,7 @@ function _ownWrap(raw){
   f.playVideo=function(){ if(playHeld()||bgHeld()) return; if(OWN.active){ _ownPlay(); return; } if(_ownOnly(OWN.req)) return; return raw.playVideo(); };
   f.pauseVideo=function(){ if(OWN.active){ try{ OWN.v.pause(); }catch(_){} return; } return raw.pauseVideo(); };
   f.stopVideo=function(){ if(OWN.active){ try{ OWN.v.pause(); }catch(_){} return; } return raw.stopVideo(); };
-  f.seekTo=function(s,ah){ if(OWN.active){ try{ OWN.v.currentTime=Math.max(0,+s||0); }catch(_){} return; } if(_ownOnly(OWN.req)) return; return raw.seekTo(s,ah); };
+  f.seekTo=function(s,ah){ if(OWN.active){ OWN.leaveT=0; try{ OWN.v.currentTime=Math.max(0,+s||0); }catch(_){} return; } if(_ownOnly(OWN.req)) return; return raw.seekTo(s,ah); };   // ★lab 5.03：位置を動かしたら離れた時の位置は捨てる
   f.getCurrentTime=function(){ return OWN.active?(OWN.v.currentTime||0):raw.getCurrentTime(); };
   f.getDuration=function(){ if(OWN.active){ var d=OWN.v.duration; return (d&&isFinite(d))?d:0; } return raw.getDuration(); };
   f.getPlayerState=function(){ return OWN.active?OWN.st:raw.getPlayerState(); };
@@ -9879,7 +9881,10 @@ NTF.sw=NTF.lab?'sw-lab.js':'sw.js'; NTF.scope=NTF.lab?'./lab':'./';
 // ★lab 4.98（2026-12-06 依頼者「labだと画面真っ白で何も表示すらされない」）：通信が無いまま開いた時に案内を出すため、
 //   受け皿（sw-lab.js）を、お知らせを許したかに関係なく開くたびに登録する。受け皿はページを溜め込まない（開けなかった時だけ案内を返す）
 //   ダウンロード版はアプリの中に同じ案内を持っているので登録しない。1度も通信のある状態で開いていない端末では出せない
-if(NTF.lab && !IS_STOREAPP && ('serviceWorker' in navigator)){
+// ★lab 5.03（2026-12-07 依頼者「両方やって」＝通信なしの案内を本番にも入れる）：lab だけでなく本番（sw.js）でも開くたびに登録する。
+//   テレビは登録しない：テレビのアプリは放送画面が読めない時に自分で開き直す（onReceivedError）。受け皿が案内を返すとその合図が来なくなる。
+//   テレビには通知も無いので、受け皿の要る物が無い。登録するのは lab と本番の画面（/・/index.html）だけ（check.html などは今までどおり）
+if((NTF.lab || /^\/(index\.html)?$/.test(location.pathname)) && !IS_STOREAPP && !IS_TVAPP && ('serviceWorker' in navigator)){
   window.addEventListener('load',function(){ try{ navigator.serviceWorker.register(NTF.sw,{scope:NTF.scope}).catch(function(e){ try{ console.warn('[通信の案内] 受け皿を登録できない '+((e&&e.message)||e)); }catch(_){} }); }catch(_){} });
 }
 // ══ ダウンロード版（iPhone）の中の通知（2026-11-25）══
@@ -10678,7 +10683,10 @@ function init(){
     //   位置を5秒より多く失っていた時は、同じ動画でも器を作り直して、放送の位置（番組表から選んだ番組は離れた位置）から流す
     if(OWN.active&&OWN.v){
       var lt=OWN.leaveT||0, ct=0; try{ ct=OWN.v.currentTime||0; }catch(_){}
-      var bf=_bfBack; _bfBack=false;   // 覚えた位置（leaveT）は作り直した時だけ消す。先に別の合図（focus）で来た時に消すと、続く「保存から戻った」の作り直しが0秒からになった
+      // ★lab 5.03（2026-12-07 本番前の総点検・依頼者「両方やって」）：覚えた位置が、戻った後も残っていた。戻ってから番組表で別の番組
+      //   （CM）を選び、設定を開いて閉じると、新しい動画を前の番組の離れた位置から作り直していた（検査で「cm_sansho 246.0秒から」を測った）。
+      //   別の動画を読んだ時・位置を合わせ直した時（_ownLoad・seekTo）にも捨てる
+      var bf=_bfBack; _bfBack=false;   // 覚えた位置（leaveT）は、ここでは作り直した時だけ消す（5.03 からは _ownLoad・seekTo でも消す）。先に別の合図（focus）で来た時にここで消すと、続く「保存から戻った」の作り直しが0秒からになった
       if(bf&&!(lt-ct>5)&&Date.now()-(OWN.rebuiltAt||0)<3000) bf=false;   // ★表に戻った合図で作り直した直後の「保存から戻った」合図では、2回目を作らない
       if(bf||lt-ct>5){ _bgAt=0; OWN.rebuiltAt=Date.now(); OWN.leaveT=0; OWN.reload=true; OWN.resumeT=lt; _ownLog('戻り：器を作り直す 保存='+bf+' 離れた位置'+lt.toFixed(1)+' 今'+ct.toFixed(1)); forceResync(); return; }
     }
