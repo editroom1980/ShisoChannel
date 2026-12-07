@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- 検証版（lab の設定からだけ開く）。実機で確かめてから help.html と入れ替える（2026-12-07） -->
 <!-- 画面の絵を指で広げて見られるよう、拡大は止めない（2026-08-10 指示を引き継ぐ） -->
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#1e3a28">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1e3a28">
@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="しそチャンNET">
 <title>詳しい説明とヘルプ | しそチャンNET</title>
-<link rel="stylesheet" href="sub-lab.css?v=5.05">
+<link rel="stylesheet" href="sub-lab.css?v=5.06">
 <script>
 /* ダウンロード版（iPhone）の中で開いた時だけ：このページの地は緑なので、アプリ側の上下の帯も緑にしてもらう（2026-11-26）。本体に戻ると本体が今の色を伝え直す */
 (function(){ function t(){ try{ if(/ShisochanApp\//.test(navigator.userAgent)&&window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.scTheme) webkit.messageHandlers.scTheme.postMessage('#1e3a28'); }catch(_){} }
@@ -20,7 +20,6 @@
 </script>
 </head>
 <body>
-<div class="screen">
 
 <div class="topbar">
   <button class="back-btn" onclick="goBack()">◀ もどる</button>
@@ -191,7 +190,6 @@ if(/ShisochanApp\/|ShisochanDroid\//.test(navigator.userAgent)) document.getElem
 <p class="foot">しそチャンNET<br>お問い合わせは、アプリの設定画面からお願いします。</p>
 </div><!-- /wrap -->
 
-</div><!-- /screen -->
-<script src="sub-lab.js?v=5.05"></script>
+<script src="sub-lab.js?v=5.06"></script>
 </body>
 </html>
