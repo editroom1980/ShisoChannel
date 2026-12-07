@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<!-- 検証版（lab の設定からだけ開く）。実機で確かめてから privacy.html と入れ替える（2026-12-07）。文は privacy.html と同じ -->
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="robots" content="noindex">
+<title>プライバシーポリシー | しそチャンNET</title>
+<link rel="stylesheet" href="sub-lab.css">
+<script>
+/* ダウンロード版（iPhone）の中で開いた時だけ：このページの地は緑なので、アプリ側の上下の帯も緑にしてもらう（2026-11-26）。
+   本体のページで色を変えていても、ここだけ帯が選んだ色のまま残らないように。本体に戻ると本体が今の色を伝え直す */
+(function(){ function t(){ try{ if(/ShisochanApp\//.test(navigator.userAgent)&&window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.scTheme) webkit.messageHandlers.scTheme.postMessage('#1e3a28'); }catch(_){} }
+  t(); window.addEventListener('pageshow',t); })();
+</script>
+</head>
+<body>
+<div class="topbar">
+  <button class="back-btn" onclick="goBack()">◀ もどる</button>
+  <span class="topbar-ttl">プライバシーポリシー</span>
+</div>
+<div class="wrap">
+<div class="head"><h1>プライバシーポリシー</h1>
+<p class="lead">しそチャンNET（アプリとウェブサイト）での、情報の取り扱い<span class="nb">についてです。</span></p>
+<p class="upd">制定：2026年10月27日 ／ 改定：2026年12月5日</p>
+</div>
+
+<div class="cols">
+
+<section class="card">
+<h2>1. 対象</h2>
+<p>このポリシーは、しそチャンNETのウェブサイト（shisochan.net）と、
+Google Play・App Store で配信するアプリに<span class="nb">当てはまります。</span></p>
+</section>
+
+<section class="card">
+<h2>2. 視聴では取得しない情報</h2>
+<div class="box">
+  <p style="margin-bottom:0"><b>番組を見るだけなら、お名前・住所・電話番号・メールアドレス・現在地など、
+  あなたご自身を特定できる情報は<span class="nb">取得していません。</span></b>
+  アプリにログインの<span class="nb">仕組みはありません。</span></p>
+</div>
+</section>
+
+<section class="card">
+<h2>3. 取得する情報</h2>
+<p>より良い番組づくりのため、視聴の状況を数として<span class="nb">記録しています。</span></p>
+<div class="box">
+  <p style="margin-bottom:6px"><b>記録しているもの</b></p>
+  <ul style="margin-bottom:0">
+    <li>どの番組が何回・何秒<span class="nb">見られたか</span></li>
+    <li>バナーが何回表示・<span class="nb">押されたか</span></li>
+    <li>アプリを開いた端末の<span class="nb">数（日ごと）</span></li>
+    <li>時間帯ごとの<span class="nb">視聴の数</span></li>
+    <li>ホーム画面への追加の案内が、どこまで進んだか<span class="nb">（数だけ）</span></li>
+  </ul>
+</div>
+<p>同じ端末を重複して数えないために、
+<b>端末ごとにランダムな符号（数字と文字の並び）を1つ作り、その端末の中に保存しています。</b>
+記録には、この符号と、その端末が最後に使われた日・使われた日数が含まれます。
+この符号から、あなたが誰であるかが分かる<span class="nb">ことはありません。</span></p>
+<p>設定で「新番組のお知らせ」を入れた端末については、
+通知を届けるための宛先（端末の通知の仕組みが発行する、文字の並び）を保存しています。
+この宛先から、お名前や連絡先が分かる<span class="nb">ことはありません。</span></p>
+
+<p>設定の「ご意見・ご感想を送る」「動画・写真を投稿する」「動画の修正を依頼する」は、
+Googleフォームのページを開きます。
+<b>そこに書いていただいた内容</b>（文章、動画・写真のURL、任意のお名前・ご連絡先）は、
+運営者に<span class="nb">届きます。</span></p>
+</section>
+
+<section class="card">
+<h2>4. 使い道</h2>
+<ul class="dots">
+  <li>視聴の記録：番組の傾向を知るための集計<span class="nb">だけに使います</span></li>
+  <li>バナーの数：スポンサーに回数をお知らせする<span class="nb">ための集計だけに使います</span></li>
+  <li>通知の宛先：新番組のお知らせを届けるため<span class="nb">だけに使います</span></li>
+  <li>フォームの内容：お返事と、番組づくり・修正のため<span class="nb">だけに使います</span></li>
+</ul>
+<p>取得した情報を、一人ひとりに合わせた広告に<span class="nb">使ったり、</span>第三者へ販売・提供したりする<span class="nb">ことはありません。</span></p>
+</section>
+
+<section class="card">
+<h2>5. 情報を預けている先</h2>
+<p>次のサービスに、情報の保存や配信を<span class="nb">任せています。</span></p>
+<ul class="dots">
+  <li><b>Google（Firestore）</b>：視聴の<span class="nb">記録の保存</span></li>
+  <li><b>Cloudflare</b>：通知の宛先の保存と、映像の一部の配信。
+  配信のために、Cloudflare社が通信に必要な情報（IPアドレスなど）を取得する<span class="nb">場合があります</span></li>
+  <li><b>GitHub（GitHub Pages）</b>：このページとアプリの画面の配信。
+  配信のために、GitHub社が通信に必要な情報（IPアドレスなど）を取得する<span class="nb">場合があります</span></li>
+  <li><b>YouTube（Google）</b>：映像の再生に使用しているため、YouTube側でも情報が取得される<span class="nb">場合があります</span>。
+  詳しくは<a href="https://policies.google.com/privacy?hl=ja">Googleのプライバシーポリシー</a>を<span class="nb">ご確認ください</span></li>
+</ul>
+<ul class="dots">
+  <li><b>Google（Googleフォーム）</b>：フォームに書いていただいた内容の<span class="nb">受け取り</span></li>
+  <li><b>Apple・Google（通知の配達）</b>：新番組のお知らせを端末へ届けるため、通知の宛先とお知らせの文を、
+  端末の通知の仕組み（Appleの通知サービス、GoogleのFirebase Cloud Messagingなど）に<span class="nb">渡します</span></li>
+  <li><b>Google（Gemini）</b>：テレビ版で声で質問したとき、文字にした質問を、答えを作るために<span class="nb">送ります。</span>
+  運営者は質問の内容を集めていません。Google側での扱いは、上の<span class="nb">Googleのプライバシーポリシーに従います</span></li>
+</ul>
+</section>
+
+<section class="card">
+<h2>6. 消し方・止め方</h2>
+<ul class="dots">
+  <li>アプリの記録を消す（ブラウザの保存データ、またはアプリのデータを消す）と、端末ごとの符号も消えます。以後は別の端末として<span class="nb">数えられます</span></li>
+  <li>新番組のお知らせを止めると、通知の宛先はすぐに<span class="nb">削除されます</span></li>
+</ul>
+</section>
+
+<section class="card">
+<h2>7. お子さまの情報</h2>
+<p>しそチャンNETは、お子さま向けに作ったサービスではありません。
+お子さまがフォームを使う時は、保護者の方と<span class="nb">一緒にお願いします。</span></p>
+</section>
+
+<section class="card">
+<h2>8. このポリシーの変更</h2>
+<p>内容を変える場合は、このページで<span class="nb">お知らせします。</span></p>
+</section>
+
+<section class="card">
+<h2>9. お問い合わせ</h2>
+<p>アプリの設定画面にある<b>「ご意見・ご感想を送る」</b>から<span class="nb">お願いいたします。</span></p>
+</section>
+
+</div><!-- /cols -->
+
+<div class="foot">
+  しそチャンNET ／ 運営：EDIT ROOM（山内 一輝）<br>
+  本サービスは民間による自主運営であり、宍粟市その他の行政機関とは直接の<span class="nb">関係はありません。</span>
+</div>
+
+</div>
+<script src="sub-lab.js"></script>
+</body>
+</html>

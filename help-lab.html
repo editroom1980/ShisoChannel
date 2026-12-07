@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<!-- 検証版（lab の設定からだけ開く）。実機で確かめてから help.html と入れ替える（2026-12-07） -->
+<!-- 画面の絵を指で広げて見られるよう、拡大は止めない（2026-08-10 指示を引き継ぐ） -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1e3a28">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1e3a28">
+<meta name="color-scheme" content="only light">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="しそチャンNET">
+<title>詳しい説明とヘルプ | しそチャンNET</title>
+<link rel="stylesheet" href="sub-lab.css">
+<script>
+/* ダウンロード版（iPhone）の中で開いた時だけ：このページの地は緑なので、アプリ側の上下の帯も緑にしてもらう（2026-11-26）。本体に戻ると本体が今の色を伝え直す */
+(function(){ function t(){ try{ if(/ShisochanApp\//.test(navigator.userAgent)&&window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.scTheme) webkit.messageHandlers.scTheme.postMessage('#1e3a28'); }catch(_){} }
+  t(); window.addEventListener('pageshow',t); })();
+</script>
+</head>
+<body>
+
+<div class="topbar">
+  <button class="back-btn" onclick="goBack()">◀ もどる</button>
+  <span class="topbar-ttl">詳しい説明とヘルプ</span>
+</div>
+
+<div class="wrap">
+<div class="head">
+  <h1><span class="bk">詳しい説明と</span><span class="bk">ヘルプ</span></h1>
+  <p class="lead">画面の見かたと操作、困ったときの直し方をまとめています。</p>
+</div>
+
+<div class="cols">
+
+<section class="card">
+  <h2>しそチャンNETとは</h2>
+  <p>宍粟市のできごとや行事をお届けする、市民のインターネット放送局です。</p>
+  <div class="note">放送は毎日、<b>朝6時から夜12時まで</b>です。テレビと同じように、時間になると番組がひとりでに切り替わります。</div>
+</section>
+
+<section class="card">
+  <h2>放送をはじめる</h2>
+  <p>アプリを開くと、この画面が出ます。まん中の金色のボタンを押すと、いま放送中の番組が始まります。</p>
+  <figure class="s">
+    <img src="help_img/h1207_power.jpg" width="626" height="1428" alt="アプリを開いたときの画面。まん中に金色の放送開始のボタンがあります">
+    <figcaption>アプリを開いたときの画面</figcaption>
+  </figure>
+  <p class="small">ダウンロード版では、設定の「すぐに放送を始める」を入れると、この画面を出さずに番組が始まります。</p>
+</section>
+
+<section class="card">
+  <h2>画面の見かた</h2>
+  <p class="hint">指で広げると大きくできます</p>
+  <figure>
+    <div class="marks">
+      <img src="help_img/h1207_main.jpg" width="786" height="1608" alt="放送中の画面。上から、設定のボタン、スポンサー広告、番組の名前、映像、操作ボタン、番組表、お知らせが並んでいます">
+      <i class="pin" style="left:95.7%;top:-0.87%">1</i>
+      <i class="pin" style="left:94.7%;top:6.7%">2</i>
+      <i class="pin" style="left:0.8%;top:11.38%">3</i>
+      <i class="pin" style="left:7.6%;top:16.4%">4</i>
+      <i class="pin" style="left:0.5%;top:41.73%">5</i>
+      <i class="pin" style="left:24.4%;top:46.3%">6</i>
+      <i class="pin" style="left:49.9%;top:92.5%">7</i>
+    </div>
+  </figure>
+  <ol class="rows">
+    <li><i class="pin">1</i><div class="t"><b>設定</b><span>背景の色や文字の大きさを変えるときに押します。</span></div></li>
+    <li><i class="pin">2</i><div class="t"><b>スポンサー広告</b><span>地元の会社やお店の広告です。押すと各社のページが開きます。</span></div></li>
+    <li><i class="pin">3</i><div class="t"><b>いま流れている番組</b><span>左の「LIVE」を押すと、いま放送中の番組に戻ります。</span></div></li>
+    <li><i class="pin">4</i><div class="t"><b>映像</b><span>番組が映ります。</span></div></li>
+    <li><i class="pin">5</i><div class="t"><b>操作ボタン</b><span>一つずつの使いかたは、次の「ボタンの使いかた」をご覧ください。</span></div></li>
+    <li><i class="pin">6</i><div class="t"><b>番組表</b><span>その日の放送予定です。「放送中」の札が付いた番組が、いま流れています。</span></div></li>
+    <li><i class="pin">7</i><div class="t"><b>お知らせ・イベント</b><span>宍粟市の新しいお知らせや催しです。</span></div></li>
+  </ol>
+</section>
+
+<section class="card">
+  <h2>ボタンの使いかた</h2>
+  <ul class="rows">
+    <li><img class="ico" src="help_img/h1207_btn_play.png" width="96" height="96" alt=""><div class="t"><b>再生・一時停止</b><span>押すたびに、止めると続きから流すが切り替わります。</span></div></li>
+    <li><img class="ico" src="help_img/h1207_btn_back.png" width="96" height="96" alt=""><div class="t"><b>巻き戻し</b><span>ボタンの数字の秒数だけ、前へ戻ります。</span></div></li>
+    <li><img class="ico" src="help_img/h1207_btn_fwd.png" width="96" height="96" alt=""><div class="t"><b>早送り</b><span>ボタンの数字の秒数だけ、先へ進みます。</span></div></li>
+    <li><img class="ico" src="help_img/h1207_btn_mute.png" width="96" height="96" alt=""><div class="t"><b>消音</b><span>押すと音が消え、もう一度押すと元の音に戻ります。</span></div></li>
+    <li><img class="ico" src="help_img/h1207_btn_full.png" width="96" height="96" alt=""><div class="t"><b>全画面</b><span>映像を画面いっぱいに広げます。</span></div></li>
+  </ul>
+  <div class="note">横の細い棒は、番組の進み具合です。<b>指でなぞると</b>、見たい場面へ動かせます。巻き戻しと早送りの秒数は、設定で選べます。</div>
+  <p class="small">パソコンでは、消音のボタンの横に音量のつまみも出ます。</p>
+</section>
+
+<section class="card">
+  <h2>大きな画面で見る</h2>
+  <ol class="rows">
+    <li><i class="num">1</i><div class="t"><b>四すみの印を押す</b><span>操作ボタンの右はしの印です。映像が画面いっぱいに広がります。</span></div></li>
+    <li><i class="num">2</i><div class="t"><b>もとに戻す</b><span>画面を軽く触ると、ボタンが出てきます。右下の印を押してください。</span></div></li>
+  </ol>
+  <p class="small" style="margin-top:9px">スマホを横向きにすると、さらに大きく見られます。パソコンでは、キーボードの Esc でも戻れます。</p>
+</section>
+
+<section class="card">
+  <h2>見たい番組を選ぶ</h2>
+  <ul class="rows">
+    <li><div class="t"><b>番組表の番組名を押す</b><span>その番組が、はじめから始まります。</span></div></li>
+    <li><div class="t"><b>いまの放送に戻る</b><span>番組名の左の「LIVE」を押すと、いま放送中の番組に戻ります。</span></div></li>
+  </ul>
+</section>
+
+<section class="card">
+  <h2>お知らせを読む</h2>
+  <p>宍粟市のホームページなどから、新しいお知らせを自動で取り込んでいます。</p>
+  <ul class="rows">
+    <li><div class="t"><b>押すと詳しく読めます</b><span>元のページが開きます。読み終えたら左上の「戻る」で帰れます。</span></div></li>
+    <li><div class="t"><b>次のお知らせを見る</b><span>指で左右になぞると切り替わります。待っていても、自動で切り替わります。</span></div></li>
+  </ul>
+  <div class="note">大雨や台風などの<b>警報が出たとき</b>は、赤い色でいちばん先にお知らせします。</div>
+</section>
+
+<section class="card">
+  <h2>広告のページを見る</h2>
+  <p>スポンサー広告を押すと、その会社やお店のページが開きます。Instagram のページは、アプリの中の窓で開きます。</p>
+  <p class="small">窓を閉じると、番組の続きが流れます。</p>
+</section>
+
+<section class="card">
+  <h2>設定で変えられること</h2>
+  <p>画面の右上の歯車を押すと、設定の画面が開きます。</p>
+  <figure class="m">
+    <img src="help_img/h1207_settings.jpg" width="786" height="1290" alt="設定の画面。使い方、背景の色、表示と動作の欄が並んでいます">
+    <figcaption>設定の画面（上の部分）</figcaption>
+  </figure>
+  <ul class="rows">
+    <li><div class="t"><b>背景の色</b><span>12色から選べます。明るい色も暗い色もあります。</span></div></li>
+    <li><div class="t"><b>文字の大きさ</b><span>番組表などの文字を、標準・大・特大から選べます。</span></div></li>
+    <li><div class="t"><b>送り・戻しの秒数</b><span>巻き戻しと早送りの秒数を、10秒・15秒・30秒から選べます。</span></div></li>
+    <li><div class="t"><b>お知らせを自動で変えない</b><span>入れると、お知らせは指でなぞった時だけ切り替わります。</span></div></li>
+    <li><div class="t"><b>音量を記憶する</b><span>入れると、次に開いたときも同じ音量で始まります。</span></div></li>
+    <li><div class="t"><b>新番組のお知らせ</b><span>新しい番組が入ると、通知とアイコンの数字でお知らせします。通知が使える端末にだけ出ます。</span></div></li>
+    <li><div class="t"><b>起動の演出・すぐに放送を始める</b><span>ダウンロード版だけにある設定です。開いた時の動きと音、放送開始の画面を出すかを選べます。</span></div></li>
+    <li><div class="t"><b>投稿・お問い合わせ</b><span>動画や写真の投稿、ご意見、動画の修正の依頼は、設定の画面の下の方から送れます。</span></div></li>
+    <li><div class="t"><b>設定をすべて元に戻す</b><span>色や文字の大きさを、最初の状態に戻します。</span></div></li>
+  </ul>
+</section>
+
+<section class="card" id="sec-home">
+  <h2>ホーム画面に置いて使う</h2>
+  <p>ホーム画面に置けば、ふつうのアプリと同じく一押しで開けます。</p>
+  <div class="note">
+    <b>iPhone・iPad の場合</b><br>
+    ① Safari で放送の画面<span style="white-space:nowrap">（shisochan.net）を開く</span><br>
+    ② 画面の下の <b>「≡」</b><span style="white-space:nowrap">（iOS 26 は <b>「…」</b>）を押す</span><br>
+    ③ <b>「共有」</b>を押す<br>
+    ④ <b>「表示を増やす」</b>を押す<br>
+    ⑤ <b>「ホーム画面に追加」</b>を押す<br>
+    ⑥ 右上の <b>「追加」</b> を押す
+  </div>
+  <div class="note">
+    <b>Android の場合</b><br>
+    ① Chrome で放送の画面<span style="white-space:nowrap">（shisochan.net）を開く</span><br>
+    ② 右上の <b>「︙」</b>（点が3つ）を押す<br>
+    ③ <b>「アプリをインストール」</b>か<span style="white-space:nowrap"><b>「ホーム画面に追加」</b>を押す</span>
+  </div>
+</section>
+<script>
+/* ダウンロード版（iPhone・Android）の中では、ブラウザでホーム画面に置く手順は要らないので出さない（2026-12-05 点検 P-03） */
+if(/ShisochanApp\/|ShisochanDroid\//.test(navigator.userAgent)) document.getElementById('sec-home').style.display='none';
+</script>
+
+<section class="card">
+  <h2>つながらないとき</h2>
+  <p>インターネットにつながっていない時に開くと、この画面が出ます。つながると、自動で放送の画面に戻ります。</p>
+  <figure class="m">
+    <img src="help_img/h1207_offline.jpg" width="786" height="1040" alt="インターネットにつながっていません、と書かれた画面。もう一度読み込むのボタンがあります">
+  </figure>
+  <p class="small">すぐに試すときは「もう一度読み込む」を押してください。</p>
+</section>
+
+<section class="card">
+  <h2>困ったときは</h2>
+  <ul class="rows">
+    <li><div class="t"><b>映像が始まらない</b><span>アプリをいったん閉じて、開き直してください。それでも直らないときは、電波の入りやすい場所でお試しください。</span></div></li>
+    <li><div class="t"><b>音が出ない</b><span>本体の音量と消音のスイッチを確かめてください。アプリの消音のボタンも押してみてください。</span></div></li>
+    <li><div class="t"><b>画面がおかしい</b><span>一度、縦→横→縦と回すと直ることがあります。</span></div></li>
+    <li><div class="t"><b>それでも解決しないとき</b><span>設定の「ご意見・ご感想を送る」からお知らせください。</span></div></li>
+  </ul>
+</section>
+
+</div><!-- /cols -->
+
+<p class="foot">しそチャンNET<br>お問い合わせは、アプリの設定画面からお願いします。</p>
+</div><!-- /wrap -->
+
+<script src="sub-lab.js"></script>
+</body>
+</html>
