@@ -144,11 +144,15 @@ html.ps-skip #power-screen{visibility:hidden;}   /* ★lab 4.89：印は head �
 .tdot{width:6px;height:6px;background:var(--gold2);border-radius:50%;animation:blink 1.4s infinite;flex-shrink:0;}
 /* バッジを設定ボタン側へ8px寄せる（2026-08-10指示 2px→5px→8px＝歯車との間を6pxに揃える）。
    右側全体の幅はfixHeaderBalanceで固定しているのでバナー位置は動かない */
-.test-badge,.h-right .onair-badge{margin-right:-8px;}
+/* ★lab 4.95 W1-02：2つの札は同じ枠（.badge-slot）に重ねて置き、見えない方も場所は取る。
+   枠の幅はいつも広い方（試験放送中）になり、1月1日に入れ替わっても右の組の幅＝バナーの位置が動かない
+   （直す前は 1920×1080 で17px・667×375 で7.5px 動いた）。寄せの -8px は枠に付ける */
+.h-right .badge-slot{display:grid;align-items:center;justify-items:end;flex-shrink:0;margin-right:-8px;}
+.h-right .badge-slot>.test-badge,.h-right .badge-slot>.onair-badge{grid-area:1/1;margin-right:0;}
 /* 2027年1月1日から「試験放送中」を消して同じ場所に「● ON AIR」を出す（JSがbodyへonair-modeを付与） */
-.h-right .onair-badge{display:none;}
-body.onair-mode .test-badge{display:none;}
-body.onair-mode .h-right .onair-badge{display:flex;}
+.h-right .onair-badge{visibility:hidden;}
+body.onair-mode .test-badge{visibility:hidden;}
+body.onair-mode .h-right .onair-badge{visibility:visible;}
 .ps-test-badge{display:inline-block;border:2px solid var(--gold2);color:var(--gold2);font-size:13px;font-weight:700;letter-spacing:2px;padding:5px 16px;border-radius:6px;margin-top:16px;}
 /* ★ロゴは縦横・機種を問わず20pxで統一（2026-08-10指示）。
    箱の高さを19px（＝ヘッダー1段目の高さ＝試験放送中バッジと同じ）に固定することで、
@@ -981,6 +985,20 @@ body.iphone-mode #fs-mute{
 }
 .set-close:active{opacity:0.55;}
 .set-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 6px 12px;}
+/* ★lab 5.01 Instagram の窓（2026-12-06 依頼者「その形で作って」）：iPhone は instagram.com へ移るとアプリを開くので、
+   移らずに店の埋め込み（/embed/）をこの窓の中で見せる。見た目は設定の窓と同じ型（上の帯・✕）。動きは付けない（決まり11）
+   中の写真は押せない（押すとアプリが開くため）。下のボタンを押した時だけ今までどおり Instagram へ移る */
+#ig-panel{position:fixed;inset:0;z-index:650;background:var(--forest);display:none;flex-direction:column;
+  padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);
+  padding-left:max(6px, env(safe-area-inset-left));padding-right:max(6px, env(safe-area-inset-right));
+  -webkit-text-size-adjust:100%;text-size-adjust:100%;}
+#ig-panel.open{display:flex;}
+#ig-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 6px 12px;}
+#ig-frame{display:block;width:100%;height:460px;border:0;border-radius:8px;background:#fff;pointer-events:none;}
+#ig-more{display:block;width:100%;margin-top:10px;padding:12px 10px;border:0;border-radius:8px;background:var(--gold2);
+  color:var(--forest);font-size:15px;font-weight:700;letter-spacing:1px;font-family:inherit;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;}
+#ig-more:active{opacity:.8;}
 .set-sec{background:rgba(255,255,255,0.06);border-radius:8px;padding:10px;margin-bottom:8px;}
 /* 見出し（金色の帯） */
 .set-hd{margin-bottom:8px;}
@@ -1255,7 +1273,7 @@ html.tvapp #row-cursor,html.tvapp #row-scroll,html.tvapp #row-aicap{display:flex
 #ai-list li.ai-best{
   background:rgba(200,153,42,0.16);border-left:5px solid var(--ai-gold);
   border-bottom:none;padding:9px 0 9px 14px;
-  font-size:20px;font-weight:700;color:#fff;border-radius:4px;margin:2px 0 4px;
+  font-size:20px;font-weight:700;color:var(--ai-ink);border-radius:4px;margin:2px 0 4px;   /* ★lab 4.93：白い窓の上で白い字だった（窓を白にした 9-01 の残り。点検 W1-03） */
 }
 /* 乗り換えの待ち時間 */
 #ai-list li.ai-wait{
@@ -2352,6 +2370,16 @@ body{font-family:'Zen Maru Gothic','Zen Kaku Gothic New','Noto Sans JP',sans-ser
 #power-screen .ps-logo-main{font-size:32px;line-height:1.2;}
 #power-screen .ps-version{font-size:11px;letter-spacing:1px;font-weight:600;margin-top:-8px;}
 #power-screen .ps-test-badge{font-size:15px;font-weight:700;border:2px solid var(--gold2);border-radius:99px;padding:2px 20px;letter-spacing:.12em;margin-top:0;}
+/* ★lab 4.95 W1-01：2027年1月1日から、放送開始の画面の札も「ON AIR」に替える（上の段と同じ onair-mode で切り替える）。
+   形は試験放送中と同じ丸い札、色は上の段の ON AIR と同じ赤の枠と白い字。点滅は付けない。
+   2つは同じ枠に重ね、見えない方も場所を取る＝枠の大きさはいつも試験放送中の札と同じで、列の高さ・倍率・ボタンの位置が動かない。
+   ON AIR は英字の行が和字より約1px 高いので、字の行の高さを0にして札の高さを枠（試験放送中の高さ）に伸ばし、字は真ん中に置く */
+#power-screen .ps-badge-slot{display:grid;justify-items:center;}
+#power-screen .ps-badge-slot>.ps-test-badge{grid-area:1/1;}
+#power-screen .ps-onair{visibility:hidden;border-color:var(--red);color:#fff;align-self:stretch;display:flex;align-items:center;justify-content:center;line-height:0;}
+body.onair-mode #power-screen .ps-test-badge:not(.ps-onair){visibility:hidden;}
+body.onair-mode #power-screen .ps-onair{visibility:visible;}
+#power-screen .ps-onair>span{position:relative;top:-.05em;}   /* 英字は下に伸びる部分が無く、試験放送中より約0.7px（倍率1）下に見えた（撮影の画素で測った）。その分だけ上げてそろえる */
 #power-screen .ps-date-str{font-size:21px;font-weight:500;color:rgba(255,255,255,.9);letter-spacing:0;margin:6px 0 0;line-height:1.2;}
 /* 時計：Zen Maru Gothic は数字ごとに幅が違い、幅をそろえる機能（tnum）も無い（書体のファイルで確認：1＝398・8＝509）。
    そのままだと真ん中に置いた時計が毎秒左右に揺れるので、1字ずつ同じ幅の箱に入れる（箱は updateClock が作る） */
@@ -2396,12 +2424,21 @@ body{font-family:'Zen Maru Gothic','Zen Kaku Gothic New','Noto Sans JP',sans-ser
 .ps-bub b{color:var(--shu);font-size:17px;font-weight:900;margin:0 1px;}
 .ps-bub small{display:block;font-size:11px;font-weight:700;color:var(--aomi);letter-spacing:.08em;margin-bottom:1px;}
 .ps-bub .msg{display:block;white-space:nowrap;font-size:15px;line-height:1.4;}
-.ps-bub.two .msg{white-space:normal;}
+.ps-bub .msg .ln{display:block;}   /* lab 4.95：行は psBubFit が分ける（言葉の切れ目・最後の行を短くしない） */
 .ps-tail{position:absolute;top:calc(100% - 11px);left:50%;width:0;height:0;border-left:9.8px solid transparent;border-right:9.8px solid transparent;border-top:12px solid var(--paper);transform:translateX(-50%);}   /* 上の1pxは吹き出しの中に重ねる（接しただけだと縮小の時に継ぎ目の線が出る）。100%-11＝吹き出しの下の端（下の余白10）の1px上。縮小すると線の太さが整数の画素に丸められるので、下の端からでなく上の端から置く。吹き出しの下の端での幅は18のまま */
 
 /* ── 上の段（ロゴ・試験放送中・歯車）とバナー ── */
 .test-badge{border-width:1px;border-radius:99px;height:19px;padding:0 9px;letter-spacing:.06em;background:transparent;gap:5px;}
 .test-badge .tdot{width:5px;height:5px;}
+/* ★lab 4.95 W1-02：ON AIR の札も試験放送中と同じ丸い札にする（高さ19・枠1・丸い角・字間・点5）。1月1日に入れ替わっても上の段の高さが変わらないように。色は今の赤のまま */
+body .h-right .onair-badge{border-width:1px;border-radius:99px;height:19px;padding:0 9px;letter-spacing:.06em;gap:5px;white-space:nowrap;flex-shrink:0;}
+body .h-right .onair-badge .bdot{width:5px;height:5px;flex-shrink:0;}
+/* ★lab 4.95 M-02：横向きで、最低幅を外しても1段に入らない画面（568×320 など）だけ札を詰める（fixHeaderBalance が hdr-tight を付ける）。
+   バナーとロゴの大きさは変えない。左右の余白は縦向きと同じ6・札の横の余白9→6・字間0・字9→8px・点と字の間5→3・札と歯車の間6→4 */
+body.ori-l.hdr-tight .header{padding-left:max(6px, env(safe-area-inset-left));padding-right:max(6px, env(safe-area-inset-right));}
+body.ori-l.hdr-tight .h-right{gap:12px;}
+body.ori-l.hdr-tight .h-right .test-badge,body.ori-l.hdr-tight .h-right .onair-badge{padding:0 6px;letter-spacing:0;font-size:8px;gap:3px;}
+body.ori-l.hdr-tight2 .h-right .badge-slot{display:none;}   /* 詰めても入らない画面（480×270 など）は札だけ隠し、下の枠に重ねない */
 .h-gear svg{width:22px;height:22px;}
 .h-banner .sponsor-img{border-radius:var(--rw);}
 
@@ -2497,6 +2534,9 @@ html.ori-p .set-ttl{font-size:16px;font-weight:900;letter-spacing:.3em;}
 html.ori-p .set-close{margin-right:-13px;}
 html.ori-p .set-close svg{width:24px;height:24px;}
 html.ori-p .set-body{padding:0 0 12px;}
+/* ★lab 5.01 Instagram の窓も、縦のスマホは設定の窓と同じ余白（左右12・中の欄の上下）。×の絵の右の端が枠の右の端にそろう */
+html.ori-p #ig-panel{padding-left:max(12px, env(safe-area-inset-left));padding-right:max(12px, env(safe-area-inset-right));}
+html.ori-p #ig-body{padding:0 0 12px;}
 .set-sec{background:var(--paper);color:var(--ink);border-radius:12px;}
 html.ori-p .set-sec{padding:8px 12px 10px;margin-bottom:6px;}
 html.ori-p .set-sec:first-child{padding-top:4px;padding-bottom:4px;}
@@ -2581,6 +2621,8 @@ body.ori-l.text-2 .news-ttl{font-size:15px;}
 html.tvpc .h-gear{margin-right:-8px;}   /* 歯車の絵の右の端＝番組表の窓の右の端（1280×720 で 8px 内側だった） */
 html.tvpc .test-badge{font-size:1.25vw;border-width:2px;border-radius:99px;padding:0 1.25vw;gap:.625vw;}
 html.tvpc .test-badge .tdot{width:.625vw;height:.625vw;}
+html.tvpc .h-right .onair-badge{font-size:1.25vw;border-width:2px;border-radius:99px;padding:0 1.25vw;gap:.625vw;}   /* lab 4.95 W1-02：テレビも試験放送中と同じ形 */
+html.tvpc .h-right .onair-badge .bdot{width:.625vw;height:.625vw;}
 html.tvpc .viewing-bar{gap:12px;padding:0 16px;}
 html.tvpc .live-tap{height:26px;padding:0 12px;gap:6px;}
 html.tvpc .live-tap .ldot{width:8px;height:8px;}
@@ -2729,8 +2771,8 @@ var BG_KEY='shisochan_bg';
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 4.08</div>
-    <div class="ps-test-badge">試験放送中</div>
+    <div class="ps-version">version 4.09</div>
+    <div class="ps-badge-slot"><div class="ps-test-badge">試験放送中</div><div class="ps-test-badge ps-onair"><span>ON AIR</span></div></div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
     <button class="ps-btn" id="ps-btn"><span class="ps-go-c" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(1.15 0)"><path d="M6.6 4.4 L19.4 12 L6.6 19.6 Z" fill="currentColor" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/></g></svg></span><span class="ps-go-l">放送開始</span></button>
@@ -2760,10 +2802,12 @@ var BG_KEY='shisochan_bg';
         <div class="h-time" id="h-time">00:00:00</div>
       </div>
       <!-- 2026年内はこちら（金色の●が点滅）／2027年1月1日から下のON AIRへ自動で入れ替わる -->
+      <div class="badge-slot">
       <span class="test-badge" id="test-badge"><i class="tdot"></i>試験放送中</span>
       <div class="onair-badge" id="onair-badge">
         <div class="bdot" id="bdot"></div>
         <span>ON AIR</span>
+      </div>
       </div>
       <!-- ★アイコンの案（2026-09-01・一時的に並べて実機で見比べるため）。
            テレビ用アプリだけに出す。決まったら1つだけ残す。
@@ -3116,11 +3160,21 @@ var BG_KEY='shisochan_bg';
   </div>
 </div>
 
+<div id="ig-panel" role="dialog" aria-label="Instagram">
+  <div class="set-head">
+    <div class="set-ttl">Instagram</div>
+    <button class="set-close" id="ig-close" onclick="closeIgPanel()" aria-label="閉じる">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+    </button>
+  </div>
+  <div id="ig-body"><button id="ig-more" onclick="igMore()">Instagramで続きを見る</button></div>
+</div>
 <div id="site-viewer">
   
 </div>
 
 <script src="cmplan.js?v=20261125b"></script>
+<script>window._ytApiErr=0;window.addEventListener('error',function(e){var t=e&&e.target;if(t&&t.tagName==='SCRIPT'&&/^https:\/\/www\.youtube\.com\//.test(t.src||''))window._ytApiErr=Date.now();},true);</script><!-- ★lab 4.93：YouTube の部品が読めなかったことを覚える（_ytApiWatch が読み直す） -->
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
 // ══ テレビ用アプリ（ShisochanTV）の判定 ══
@@ -3653,7 +3707,11 @@ function tourAskIfFirst(){
       //   古い指示のまま進めると必ず詰まるので、最初からやり直してもらう（2026-08-13指示）
       if(_regOri && _regOri!==regOri()){
         _regArwAns=''; _regArwPick={};
-        try{ regShow('route'); }catch(_){}
+        // ★lab 4.93：やり直すのは、向きで指す場所が変わる手順の画面（帯・矢印・場所を選ぶ・絵で選ぶ）だけ。
+        //   お知らせの問いかけ・「追加できました」などで回すと、手順の入口へ飛ばされていた（点検 W2-02）
+        var _rsc=(typeof REG!=='undefined'&&REG[_regAt])||{};
+        if(_rsc.strip||_rsc.arw||_rsc.pick||_rsc.pics){ try{ regShow('route'); }catch(_){} }
+        else{ _regOri=regOri(); try{ regArwShow(_regArwNow); regFit(); regStripFit(); }catch(_){} }
       }else{
         try{ regArwShow(_regArwNow); regFit(); regStripFit(); }catch(_){}
       }
@@ -3775,7 +3833,10 @@ function psFit(){
 //   ・3人は左から岡本・加藤・菊地。足の下端をそろえ、顎の高さが合うよう菊地は元の絵の1.053倍（帽子の分だけ少し背が高い）
 var PS_REF=641, PS_GAP=0.04, PS_V_TATE=150, PS_BOX=151, PS_KMIN=0.7, PS_KMAX=2.4;
 // ★吹き出し（lab 4.74）の場所：一番高い形（日付の行＋1行＝52）＋しっぽ10＋間隔14−重ね10＝66。新番組の箱と同じく、出ない日も取っておく＝3人の大きさは変わらない
-var PS_TALK=66, PS_HEADR=[0.521,0.466,0.485];   // 3人の頭の真ん中（土台の絵の幅に対する位置。岡本・加藤・菊地。絵の画素で測った値）
+// ★lab 4.95：催しの名前を切らずに2〜3行で出す。取っておく場所は今までどおり1行の形（66）で、
+//   2行以上になる日だけ、その日の吹き出しの実の高さ＋4で取る（psLayout の talkH）。
+//   いつも2行の形（87）で取ると、吹き出しの無い日・1行の日も3人が小さくなり、360×640 で吹き出しが出なくなった（4.94 と比べて測った）
+var PS_TALK=66,PS_HEADR=[0.521,0.466,0.485];   // 3人の頭の真ん中（土台の絵の幅に対する位置。岡本・加藤・菊地。絵の画素で測った値）
 function psLayout(){
   var ps=document.getElementById('power-screen'), main=document.getElementById('ps-main'), side=document.getElementById('ps-side');
   var nw=document.getElementById('ps-new'), ch=document.getElementById('ps-chara'), tk=document.getElementById('ps-talk');
@@ -3796,7 +3857,8 @@ function psLayout(){
   var reserve=true;   // 新番組の箱の場所を取っておくか
   var talkRes=true;   // 吹き出しの場所を取っておくか（lab 4.74）
   // 箱の場所はいつも一番高い形（3本＋「ほか◯本」＝151）で取っておく＝本数が変わっても3人の大きさと位置は変わらない
-  var boxPart=function(){ return reserve?PS_BOX+14+(talkRes?PS_TALK:0):0; };   // ★吹き出しの場所も一緒に（lab 4.74）
+  var talkH=PS_TALK; try{ var _bl=+(document.getElementById('ps-bub').getAttribute('data-lines')||1); if(hasTalk&&_bl>=2) talkH=Math.max(PS_TALK, tk.offsetHeight+4); }catch(_){}   // 1行の日は 66 のまま（実の高さ 62.93 は整数で63＋4＝67 になり、4.94 より1px 大きく取って 360×640 で吹き出しが消えた）   // ★lab 4.95：2行以上の日は実の高さ（この時点の zoom は1）
+  var boxPart=function(){ return reserve?PS_BOX+14+(talkRes?talkH:0):0; };   // ★吹き出しの場所も一緒に（lab 4.74）
   var V, k, G;
   function calc(){
     if(land){
@@ -3990,19 +4052,74 @@ function psBubbleRender(){
   var n=0; for(var i=0;i<CYCLE.length;i++){ var c=CYCLE[i]; if(c&&c.title&&isNewProg(c.ytId)) n++; }
   var h='';
   if(n>0) h='新番組が<b>'+n+'</b>本あるよ！';
-  else { var ev=psNextEvent(); if(ev) h='<small>'+escHtml(ev.head)+'</small><span class="msg"><span class="evn">「'+escHtml(ev.name)+'」</span><span class="ln2">があるよ！</span></span>'; }
+  else { var ev=psNextEvent(); if(ev) h='<small>'+escHtml(ev.head)+'</small><span class="msg" data-say="'+escHtml(psEvSay(ev.name))+'">'+escHtml(psEvSay(ev.name))+'</span>'; }
   if(b.innerHTML!==h){ b.innerHTML=h; b.className='ps-bub'+(h&&n===0?' ev':''); try{ psFit(); }catch(_){} psBubFit(); }
 }
-// 催しの吹き出し：まず1行（15→12.5px まで小さくしてよい）。入らない日だけ「名前／があるよ！」の2行。名前がそれでも長ければ末尾を「…」
+// ★lab 4.95：催しの吹き出しは「〇〇があるよ！」の形。題の中身で自然な言い方に替える（2026-12-05 依頼者
+//   「〇〇があるよ！という形にして、内容によっては違和感がある場合は別の言い方に変えろ」）。
+//   募集→「〇〇を募集しているよ！」・休館/中止など→「〇〇だよ！」・開催/実施→外して「があるよ！」・「X Yで」→「XがYであるよ！」・
+//   「〜が〇〇に」→「来るよ！」。頭の（完売御礼）【波賀】・末尾の開催日は外し、末尾の「〇月〇日から/まで」は括弧で後ろに回す
+//   （9月からの48種類の題に当てて、変な文にならないことを確かめた）
+function psEvSay(t){
+  t=String(t||'').replace(/[\s　]+/g,' ').trim();
+  t=t.replace(/^(?:[（(【\[][^）)】\]]{1,8}[）)】\]]\s*)+/,'');                 // 頭の（完売御礼）【波賀】などは外す
+  t=t.replace(/\s*\d{1,2}月\d{1,2}日(?:[（(].[）)])?\s*(?:開催)?$/,'');           // 末尾の開催日（日付は上の行に出ている）
+  t=t.replace(/[！!。．\s]+$/,'');
+  var nt='', m=t.match(/\s+(\d{1,2}月\d{1,2}日(?:[（(].[）)])?(?:から|まで)\S*)$/);   // 末尾の「10月19日から」などは括弧に入れて後ろへ
+  if(m&&m.index>0){ nt='（'+m[1]+'）'; t=t.slice(0,m.index).replace(/[\s、,]+$/,''); }
+  var i=t.indexOf('募集');
+  if(i>=0){                                                                     // 募集 → 「〇〇を募集しているよ！」（締切などは後ろに括弧で）
+    var bf=t.slice(0,i).replace(/[\sを]+$/,''), af=t.slice(i+2).replace(/^中/,'').trim();
+    bf=bf.replace(/\s+(\S*(?:者|生|員))$/,'の$1').replace(/」(\S*(?:者|生|員))$/,'」の$1');
+    return (bf?bf+'を':'')+'募集しているよ！'+(af?'（'+af+'）':nt);
+  }
+  if(/(?:休館|休業|休室|休園|休止|中止|延期|閉館|休み)(?:のお知らせ|について)?$/.test(t)) return t.replace(/(?:のお知らせ|について)$/,'')+'だよ！'+nt;
+  if((m=t.match(/^(.+?)\s*を?(?:開催|実施)(?:します|中|決定)?$/))) return m[1]+'があるよ！'+nt;
+  if((m=t.match(/^(.+)\s(\S{1,8})で$/))) return m[1]+'が'+m[2]+'であるよ！'+nt;
+  if(/が\S+[にへ]$/.test(t)) return t+'来るよ！'+nt;
+  return t+'があるよ！'+nt;
+}
+// ★lab 4.95：催しの吹き出しは途中で切らない（2026-12-05 依頼者「途中で切れないように吹き出しの大きさを合わせろ」）。
+//   前は入らない名前の末尾を「…」で切っていた。今は 1行（14pxまで）→ 2行（15→13px）→ 3行（15→13px）の順に、入る形を選ぶ。
+//   行の分け目は、行の長さが近くなる所で、言葉の切れ目（空白・」）・助詞の後）を優先し、最後の行を3字以下にしない（絶対ルール10）。
+//   字の幅は canvas で測る＝放送開始の画面の倍率（zoom）に左右されない。箱の幅は .ps-talk の354から左右の余白16×2を引いた322
+var PS_BUB_MAX=322;
+function psBubLines(txt, px, fam, n){
+  var cv=psBubLines.c||(psBubLines.c=document.createElement('canvas').getContext('2d'));
+  cv.font='700 '+px+'px '+fam;
+  var ch=Array.from(txt), N=ch.length, pre=[0];
+  for(var i=1;i<=N;i++) pre.push(cv.measureText(ch.slice(0,i).join('')).width);
+  var W=function(a,b){ return cv.measureText(ch.slice(a,b).join('').trim()).width; };
+  if(n===1) return pre[N]<=PS_BUB_MAX?[txt]:null;
+  // 分けてよい所：前後が英数字どうしでない・行頭に句読点や閉じ括弧が来ない・行末に開き括弧が残らない。言葉の切れ目なら罰を軽く
+  var ok=function(j){ var p=ch[j-1], q=ch[j];
+    if(/[A-Za-z0-9]/.test(p)&&/[A-Za-z0-9]/.test(q)) return -1;
+    if(/[、。！？!?）)」』ー～〜・ぁぃぅぇぉっゃゅょ]/.test(q)) return -1;
+    if(/[「『（(]/.test(p)) return -1;
+    if(/[ァ-ヺー]/.test(p)&&/[ァ-ヺー]/.test(q)) return 200;   // カタカナの語の途中（タカラジ／ェンヌ）は、ほかに分けられる所が無い時だけ
+    return (/[\s」』）)、]/.test(p)||/[「『（(\s]/.test(q)||/[のがをにでとへはも]/.test(p))?0:30; };
+  var best=null, bs=1e9, MINC=4;
+  if(n===2){
+    for(var j=MINC;j<=N-MINC;j++){ var o=ok(j); if(o<0) continue; var a=W(0,j), b=W(j,N); if(a>PS_BUB_MAX||b>PS_BUB_MAX) continue;
+      var sc=Math.abs(a-b)+o; if(sc<bs){ bs=sc; best=[j]; } }
+  }else{
+    for(var j1=MINC;j1<=N-2*MINC;j1++){ var o1=ok(j1); if(o1<0) continue; var a1=W(0,j1); if(a1>PS_BUB_MAX) continue;
+      for(var j2=j1+MINC;j2<=N-MINC;j2++){ var o2=ok(j2); if(o2<0) continue; var a2=W(j1,j2), a3=W(j2,N); if(a2>PS_BUB_MAX||a3>PS_BUB_MAX) continue;
+        var sc=Math.max(a1,a2,a3)-Math.min(a1,a2,a3)+o1+o2; if(sc<bs){ bs=sc; best=[j1,j2]; } } }
+  }
+  if(!best) return null;
+  var out=[], st=0; best.concat([N]).forEach(function(e){ out.push(ch.slice(st,e).join('').trim()); st=e; }); return out;
+}
 function psBubFit(){
-  var b=document.getElementById('ps-bub'), tk=document.getElementById('ps-talk'); if(!b||!tk||!b.classList.contains('ev')) return;
-  var m=b.querySelector('.msg'), e=b.querySelector('.evn'); if(!m||!e) return;
-  b.classList.remove('two'); m.style.fontSize=''; e.style.fontSize=''; e.style.cssText='';
-  var max=tk.clientWidth-32; if(max<=0) return;
-  var f=15; m.style.fontSize=f+'px'; while(m.scrollWidth>max&&f>12.5){ f-=0.5; m.style.fontSize=f+'px'; }
-  if(m.scrollWidth>max){ b.classList.add('two'); m.style.fontSize='15px';
-    e.style.display='block'; e.style.whiteSpace='nowrap'; e.style.overflow='hidden'; e.style.textOverflow='ellipsis'; e.style.maxWidth=max+'px';
-    f=15; while(e.scrollWidth>e.clientWidth+0.5&&f>12.5){ f-=0.5; e.style.fontSize=f+'px'; } }
+  var b=document.getElementById('ps-bub'); if(!b||!b.classList.contains('ev')) return;
+  var m=b.querySelector('.msg'); if(!m) return;
+  var txt=m.getAttribute('data-say')||m.textContent, fam=getComputedStyle(m).fontFamily;
+  var tries=[[1,15],[1,14.5],[1,14],[2,15],[2,14.5],[2,14],[2,13.5],[2,13],[3,15],[3,14],[3,13]], got=null, px=13;
+  for(var i=0;i<tries.length&&!got;i++){ got=psBubLines(txt,tries[i][1],fam,tries[i][0]); px=tries[i][1]; }
+  if(!got) got=psBubLines(txt,13,fam,3)||[txt];   // ここまで来ることは無い見込み（48字を超える題）。来ても切らずに出す
+  m.style.fontSize=px+'px';
+  m.innerHTML=got.map(function(l){ return '<span class="ln">'+escHtml(l)+'</span>'; }).join('');
+  b.setAttribute('data-lines',String(got.length));
   try{ psFit(); }catch(_){}
 }
 
@@ -4900,6 +5017,7 @@ function regFabSync(){
     //   効かないので、小さい窓のパソコンに出ていた（2026-08-14指示で廃止）
     try{ if(isSilk || isTvPcMode() || regIsPc()) show=false; }catch(_){}
     try{ if(document.getElementById('reg').classList.contains('on')) show=false; }catch(_){}
+    try{ if(igPanelOpen()) show=false; }catch(_){}   // ★lab 5.01 Instagram の窓の上に出さない
     var st=document.getElementById('reg-strip');
     if(st && st.classList.contains('on')){
       show=false;
@@ -5446,7 +5564,14 @@ var JMA_WARN=[], _jmaSig='';       // 発表中の気象警報（宍粟市・優
 // いま表示すべきリスト（優先順位を一元化）
 function newsDisplayList(){
   if(JMA_WARN.length) return JMA_WARN;
-  if(CIVIC_NEWS.length) return CIVIC_NEWS;
+  if(CIVIC_NEWS.length){
+    // ★lab 4.94：開催日（when）が今日より前の催しは出さない（吹き出しの psNextEvent と同じ決まり）。
+    //   0時を過ぎても、次の自動更新までは前の日の催しが回り続けていた（点検 D-05）。
+    //   全部が過ぎていた時だけは、欄が消えて画面が動かないように今までどおり全部を出す
+    var f2=function(n){ return (n<10?'0':'')+n; }, d=new Date(), today=d.getFullYear()+'-'+f2(d.getMonth()+1)+'-'+f2(d.getDate());
+    var live=CIVIC_NEWS.filter(function(n){ return !(n&&n.when&&n.when<today); });
+    return live.length?live:CIVIC_NEWS;
+  }
   return CITY_NEWS||[];
 }
 // 取れたお知らせは端末に控える。次に開いた時に回線が不調でも、サンプルではなく
@@ -5479,29 +5604,43 @@ function loadCivicNews(){
   }).catch(function(){ /* 取得失敗時は現状維持（控えがあればそれが出ている） */ });
 }
 // 気象庁の警報（兵庫県280000のJSONから宍粟市2822700を抽出。CORS開放済み＝直接取得可・実測確認）
-// コード表: 02暴風雪/03大雨/04洪水/05暴風/06大雪/07波浪/08高潮、32-38は特別警報。10-29は注意報＝対象外
+// ★lab 4.92：読み先を data/r8/ に替えた。前の data/warning/ は 2026-05-26 で更新が止まり、
+//   警報が出ても画面に出なかった。新しい形は「現象ごとの報」の配列で、各報の
+//   warning.class20Items から宍粟市を探す（2026-12-05 に実物で確認）。
+// コード表（気象庁の警報ページの番号表から。2026-12-05 取得）:
+//   警報 02暴風雪/03大雨/05暴風/06大雪/07波浪/08高潮/09土砂災害（04洪水は前の体系）
+//   危険警報 43大雨/48高潮/49土砂災害、特別警報 32暴風雪/33大雨/35暴風/36大雪/37波浪/38高潮/39土砂災害
+//   10-29は注意報＝対象外。気象庁の表示は大雨・土砂災害・高潮の頭に「レベル３〜５」が付くが、
+//   横向きのスマホは題の欄が約125pxで名前が切れるため、前と同じくレベルを付けない名前で出す
 var JMA_NAMES={'02':'暴風雪警報','03':'大雨警報','04':'洪水警報','05':'暴風警報','06':'大雪警報','07':'波浪警報','08':'高潮警報',
-  '32':'暴風雪特別警報','33':'大雨特別警報','35':'暴風特別警報','36':'大雪特別警報','37':'波浪特別警報','38':'高潮特別警報'};
+  '09':'土砂災害警報','43':'大雨危険警報','48':'高潮危険警報','49':'土砂災害危険警報',
+  '32':'暴風雪特別警報','33':'大雨特別警報','35':'暴風特別警報','36':'大雪特別警報','37':'波浪特別警報','38':'高潮特別警報',
+  '39':'土砂災害特別警報'};
 var JMA_ADVISORY={'10':1,'12':1,'13':1,'14':1,'15':1,'16':1,'17':1,'18':1,'19':1,'20':1,'21':1,'22':1,'23':1,'24':1,'25':1,'26':1,'29':1};
 function loadJmaWarn(){
-  fetch('https://www.jma.go.jp/bosai/warning/data/warning/280000.json',{cache:'no-store'})
+  fetch('https://www.jma.go.jp/bosai/warning/data/r8/280000.json',{cache:'no-store'})
   .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
   .then(function(j){
-    var names=[], dtxt='';
-    try{ var d=new Date(j.reportDatetime);
-      dtxt=(d.getMonth()+1)+'月'+d.getDate()+'日 '+d.getHours()+':'+('0'+d.getMinutes()).slice(-2)+' 発表'; }catch(_){}
-    (j.areaTypes||[]).forEach(function(at){ (at.areas||[]).forEach(function(a){
-      if(a.code!=='2822700') return;   // 宍粟市
-      (a.warnings||[]).forEach(function(w){
-        if(!w || !w.code) return;                 // 「発表警報・注意報はなし」はcode無し
-        if(JMA_ADVISORY[w.code]) return;          // 注意報は対象外（承認済み範囲=警報のみ）
-        if(w.status==='解除') return;
-        var nm=JMA_NAMES[w.code]||'気象警報';      // 未知コードでも警報側は取りこぼさない
-        if(names.indexOf(nm)<0) names.push(nm);
+    if(!Array.isArray(j)) throw new Error('JMA: 形が違う');   // 形が変わった時は現状維持（下の catch へ）
+    var names=[], dts={};
+    j.forEach(function(rep){
+      if(!rep || rep.infoType==='取消') return;   // 取り消された報は読まない
+      var dtxt='';
+      try{ var d=new Date(rep.reportDatetime);
+        if(!isNaN(d.getTime())) dtxt=(d.getMonth()+1)+'月'+d.getDate()+'日 '+d.getHours()+':'+('0'+d.getMinutes()).slice(-2)+' 発表'; }catch(_){}
+      ((rep.warning && rep.warning.class20Items)||[]).forEach(function(a){
+        if(!a || a.areaCode!=='2822700') return;   // 宍粟市
+        (a.kinds||[]).forEach(function(w){
+          if(!w || !w.code) return;                 // 「発表警報・注意報はなし」はcode無し
+          if(JMA_ADVISORY[w.code]) return;          // 注意報は対象外（承認済み範囲=警報のみ）
+          if(w.status==='解除') return;
+          var nm=JMA_NAMES[w.code]||'気象警報';      // 未知コードでも警報側は取りこぼさない
+          if(names.indexOf(nm)<0){ names.push(nm); dts[nm]=dtxt; }
+        });
       });
-    }); });
+    });
     var list=names.map(function(nm){
-      return {tag:'警報', warn:true, title:nm+'　宍粟市に発表中', date:dtxt,
+      return {tag:'警報', warn:true, title:nm+'　宍粟市に発表中', date:dts[nm],
         url:'https://www.jma.go.jp/bosai/warning/#area_type=class20s&area_code=2822700', src:'出典：気象庁'};
     });
     var sig=JSON.stringify(list);
@@ -6501,7 +6640,7 @@ var _ffHold=0, _ffLastAt=0, _ffTimer=null;
 var _ffPos=null;                    // 掴み中の仮の再生位置（秒）。nullなら送っていない
 function _tvSeekDan(n){ return (n<=4)?1:(n<=10)?10:(n<=18)?20:30; }
 function _tvSeekAccel(dir){
-  if(cmLock()) return;
+  if(seekBlocked()) return;   // ★lab 4.93：放送終了の画面でもリモコンの掴みで裏の番組が動いた（ほかの送り方と同じ判定に。点検 W3-01）
   if(!ytPlayer||!ytReady) return;
   var dur=0; try{ dur=ytPlayer.getDuration()||0; }catch(_){}
   if(dur<=0) return;
@@ -6520,7 +6659,7 @@ function _tvSeekAccel(dir){
 function _tvSeekCommit(){
   if(_ffTimer){ clearTimeout(_ffTimer); _ffTimer=null; }
   _ffHold=0;
-  if(cmLock()){ _ffPos=null; return; }
+  if(seekBlocked()){ _ffPos=null; return; }   // ★lab 4.93：同上（W3-01）
   if(_ffPos===null) return;
   var t=_ffPos; _ffPos=null;
   _lastSeekAt=Date.now();
@@ -7057,6 +7196,7 @@ function playHeld(){
   if(!_holdPlay) return false;
   if(_holdTour||_holdWin) return true;
   try{ var sp=document.getElementById('settings-panel'); if(sp&&sp.classList.contains('open')) return true; }catch(_){}
+  if(igPanelOpen()) return true;   // ★lab 5.01 Instagram の窓
   return false;
 }
 function holdStart(force){
@@ -7098,6 +7238,10 @@ function _gearTouchMiss(){
 function openSettings(){
   if(isTapBlocked()) return;
   if(_gearTouchMiss()) return;
+  _openSettingsPanel();
+}
+// ★lab 4.99：設定を開く中身。歯車を押した時と、規約・使い方から読み直しで戻った時（C-1）に使う
+function _openSettingsPanel(){
   var p=document.getElementById('settings-panel');
   if(!p) return;
   tvWrapSettings();
@@ -7150,8 +7294,20 @@ function fixHeaderBalance(){
     else if(b.classList.contains('ori-p'))  key='p';
     var f=HDR_FIX[key];
     if(!f) return;
+    if(b.classList.contains('hdr-tight')) b.classList.remove('hdr-tight');
+    if(b.classList.contains('hdr-tight2')) b.classList.remove('hdr-tight2');
     if(lg.style.minWidth!==f.logo+'px')  lg.style.minWidth=f.logo+'px';
     if(rt.style.minWidth!==f.right+'px') rt.style.minWidth=f.right+'px';
+    // ★lab 4.95 M-02：横向きの狭い画面（667×375・568×320 など）は、ロゴ・バナー・右の組の最低幅を足すと1段に入らず、
+    //   札と歯車がロゴの下へ折り返して、上の段の下の枠に11px重なっていた。
+    //   上の段が見えている時に実の並びを測り、右の組がロゴより下に落ちていたら、最低幅を外して中身の幅で並べる。
+    //   それでも落ちる時だけ札を詰める（hdr-tight）。バナーの大きさは変えない。1段に入る画面は今までと1pxも変わらない
+    if(key==='l' && rt.offsetHeight>0){
+      var low=function(){ return rt.getBoundingClientRect().top >= lg.getBoundingClientRect().bottom-1; };
+      if(low()){ lg.style.minWidth=''; rt.style.minWidth='';
+        if(low()){ b.classList.add('hdr-tight');
+          if(low()) b.classList.add('hdr-tight2'); } }   // ★それでも入らない画面（540px より狭い横向き）だけ札を隠す。歯車は残す
+    }
   }catch(_){}
 }
 
@@ -7209,6 +7365,7 @@ function validSponsorList(list){
   }
   return '';
 }
+function _remoteRefresh(){ try{ if(window._schedRefetch) window._schedRefetch(); }catch(_){} try{ loadRemoteSponsors(); }catch(_){} }
 function activeSponsorList(list,today){
   if(!today){var d=new Date();today=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
   return (list||[]).filter(function(s){
@@ -7233,11 +7390,17 @@ function applySponsorList(list,interval){
   try{updateSponsorDisplay();}catch(_){}
   return true;
 }
+// ★lab 4.93：スポンサーは開いた時の1回だけ取り、失敗しても取り直さず、日付の絞り込みも当てた時だけだった
+//   （つけっぱなしの画面で終了日を過ぎたバナーが出続ける。点検 W3-02・W3-03）。
+//   1時間ごと・通信が戻った時に取り直し（_remoteRefresh）、失敗したら1分・2分…最大10分おきに取り直す。
+//   当て直すのは「中身か今日の日付」が変わった時だけ（同じならバナーは飛ばない）
+var _spSig='', _spFails=0, _spRetryT=null;
+function _spDay(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
 function loadRemoteSponsors(){
   if(!FIREBASE.projectId||!FIREBASE.apiKey)return;
+  clearTimeout(_spRetryT);
   var cached=null;try{cached=JSON.parse(localStorage.getItem(_spKEY)||'null');}catch(_){}
-  var appliedSig='';
-  if(cached&&cached.list&&validSponsorList(cached.list)===''){ if(applySponsorList(cached.list,cached.interval))appliedSig=JSON.stringify([cached.list,cached.interval]); }
+  if(cached&&cached.list&&validSponsorList(cached.list)===''){ var cs=JSON.stringify([cached.list,cached.interval,_spDay()]); if(cs!==_spSig&&applySponsorList(cached.list,cached.interval))_spSig=cs; }
   var url='https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(FIREBASE.projectId)+'/databases/(default)/documents/broadcast/sponsors?key='+encodeURIComponent(FIREBASE.apiKey);
   fetch(url,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
   .then(function(doc){
@@ -7245,18 +7408,19 @@ function loadRemoteSponsors(){
     var err=validSponsorList(d.list);
     if(err)throw new Error('データ不正: '+err);
     try{localStorage.setItem(_spKEY,JSON.stringify({list:d.list,v:d.v,interval:d.interval}));}catch(_){}
-    var sig=JSON.stringify([d.list,d.interval]);
-    if(sig!==appliedSig){applySponsorList(d.list,d.interval);appliedSig=sig;}
-  }).catch(function(e){console.warn('[スポンサー] Firestoreから読めないので内蔵の一覧で続ける('+e.message+')');});
+    var sig=JSON.stringify([d.list,d.interval,_spDay()]);
+    if(sig!==_spSig){applySponsorList(d.list,d.interval);_spSig=sig;}
+    _spFails=0;
+  }).catch(function(e){console.warn('[スポンサー] Firestoreから読めないので内蔵の一覧で続ける('+e.message+')'); _spFails++; _spRetryT=setTimeout(loadRemoteSponsors, Math.min(600000, 60000*_spFails));});
 }
 var _swipeSuppressClick=false;
 
 // バナー画像を更新（通常バナー＋全画面バナー両方）
-var _sponsorShownIdx=-1;   // いま画面に入れてあるスポンサー番号
+var _sponsorShownIdx=-1;   // いま画面に入れてあるスポンサー番号（入れ替えを待っている間は、次に出す番号）
+var _sponsorVis=null;      // 画面に実際に見えているスポンサー。押した時の行き先と押した数はこれに付ける（lab 4.91）
 function updateSponsorDisplay(){
   var s=SPONSORS[sponsorIndex];
   if(!s)return;
-  try{statsBannerImp(s.name);}catch(_){}
   // 1170×107の細長いバナー(bannerC)に統一（縦・横・全画面すべて同じ画像）
   var img=document.getElementById('sponsor-img');
   var fimg=document.getElementById('fs-sponsor-img');
@@ -7265,30 +7429,138 @@ function updateSponsorDisplay(){
   //   スポンサーが実際に切り替わった時（または中身が空の時）だけ差し替える。
   if(_sponsorShownIdx!==sponsorIndex || (img && !img.innerHTML) || (fimg && !fimg.innerHTML)){
     _sponsorShownIdx=sponsorIndex;
-    if(img){ img.innerHTML = s.bannerC; }
-    if(fimg){ fimg.innerHTML=s.bannerC; }
+    var boxes=[]; if(img)boxes.push(img); if(fimg)boxes.push(fimg);
+    // 表示回数は、画面に出た瞬間に数える（lab 4.91。前は入れ替えを待たずに数えていた）
+    _spSwapWhenReady(boxes, s.bannerC, function(){ _sponsorVis=s; try{statsBannerImp(s.name);}catch(_){} });
+  }else{
+    try{statsBannerImp(s.name);}catch(_){}   // 入れ替えの無い呼び出し（回転など）は今までどおり数える（9秒以内の同じ物は数えない）
   }
   try{ setHdrVar(); }catch(_){}
+}
+// ★切り替えの一瞬に何も出ない直し（lab 4.90・2026-12-04 依頼者「バナー広告が切り替わるときに一瞬何も表示され無い状態がある」）。
+//   前は古い画像を消してすぐ新しい<img>を入れていた。新しい<img>は読み終わって絵になるまで空で、
+//   測ると11回とも入れた瞬間は幅0・手元のサーバーでも4〜12ミリ秒は空だった（携帯の通信ではもっと長い）。
+//   新しい画像を裏で読み終えてから、古い画像と入れ替える＝古い画像が出たまま次へ移る。
+//   ・枠が空の時（最初の1枚）は残す絵が無いので、すぐ入れる
+//   ・待っている間にまた切り替わったら、古い方の入れ替えは捨てる（最後の1枚だけ入れる）
+//   ・読めないまま4秒たったら今までどおり入れる（1枚に止まり続けない）
+// ★lab 4.91：待つのは「届いた（load）」＋「絵にし終えた（decode）を最大0.3秒」。
+//   4.90 は decode だけを待っていたが、decode の知らせが来ない場合があり（画像が1.5秒で届いても4.1秒待った・手元で測定）、
+//   その間は「見えているのは前のバナー・押した先と数は次のバナー」になっていた（検品役の指摘）。
+var _sponsorSwapTok=0;
+function _spImgReady(el){
+  return new Promise(function(res){
+    function dec(){
+      if(!el.decode) return res();
+      var t=setTimeout(res,300);
+      el.decode().then(function(){ clearTimeout(t); res(); },function(){ clearTimeout(t); res(); });
+    }
+    if(el.complete) dec(); else { el.onload=dec; el.onerror=function(){ res(); }; }
+  });
+}
+function _spSwapWhenReady(boxes, html, onShown){
+  var tok=++_sponsorSwapTok, pairs=[], waits=[];
+  boxes.forEach(function(b){
+    var d=document.createElement('div'); d.innerHTML=html; var el=d.firstChild;
+    if(!b.innerHTML){ b.appendChild(el); return; }
+    pairs.push([b,el]);
+    waits.push(_spImgReady(el));
+  });
+  var done=false;
+  function swap(){
+    if(done) return; done=true;
+    if(tok!==_sponsorSwapTok) return;
+    pairs.forEach(function(p){ p[0].innerHTML=''; p[0].appendChild(p[1]); });
+    if(onShown){ try{ onShown(); }catch(_){} }
+  }
+  if(!pairs.length){ swap(); return; }
+  Promise.all(waits).then(swap);
+  setTimeout(swap, 4000);
 }
 
 // バナークリックでスポンサーのサイトへ（同一タブ遷移→戻った時にbfキャッシュ復元で再生再開）
 function openSponsorLink(){
   if(_swipeSuppressClick){ _swipeSuppressClick=false; return; }
   if(isTapBlocked()) return;   // 全画面解除直後の突き抜け防止
-  var s=SPONSORS[sponsorIndex];
+  var s=_sponsorVis||SPONSORS[sponsorIndex];   // ★画面に見えているバナーの行き先へ（lab 4.91。入れ替えを待つ間に押しても、見えている方へ行く）
   if(s&&s.url){
     try{statsBannerClick(s.name);statsFlush(true);}catch(_){}   // 計測は窓・遷移どちらの経路でも打つ
     // ★テレビ用アプリは、どのサイトもアプリが「別の層」で開く（2026-08-19指示）。
     //   窓(iframe)で開くと、サイトごとに表示も操作も変わってしまう。
     //   ここを通さずそのまま進める＝バナーの行き先も他と同じ操作になる
     if(isTvPcMode() && !IS_TVAPP && canEmbed(s.url) && openSiteViewer(s.url)) return;
-    // テレビ用アプリ：戻った時（ページ読み直し後）にバナーへ焦点を戻すための覚え書き
-    if(IS_TVAPP){ try{ sessionStorage.setItem('_tvRet', (_tvCur&&_tvCur.id)||''); }catch(_){} }
-    if(appOpenOutside(s.url)) return;   // ダウンロード版はアプリの中の窓で開く
-    setResumeFlag();
-    location.href=s.url;
+    // ★lab 5.01：Instagram は移らずに、画面の中の窓で店の埋め込みを見せる（テレビ用アプリは今までどおり）
+    // ★lab 5.02：ダウンロード版（IS_STOREAPP）は窓を出さず今までどおり（iPhone はアプリの中の Safari の窓で Instagram を見せる）。
+    //   依頼者「ダウンロード版ではアプリ上でインスタグラムを見れている…ダウンロード版は変わらず同じように表示されるようにしておけ」2026-12-06
+    if(!IS_TVAPP && !IS_STOREAPP && _isIg(s.url) && openIgPanel(s)) return;
+    _sponsorGo(s);
   }
 }
+// バナーの行き先へ移る（今までの openSponsorLink の後半そのまま。Instagram の窓の「Instagramで続きを見る」からも使う）
+function _sponsorGo(s){
+  // テレビ用アプリ：戻った時（ページ読み直し後）にバナーへ焦点を戻すための覚え書き
+  if(IS_TVAPP){ try{ sessionStorage.setItem('_tvRet', (_tvCur&&_tvCur.id)||''); }catch(_){} }
+  if(appOpenOutside(s.url)) return;   // ダウンロード版はアプリの中の窓で開く
+  setResumeFlag();
+  // ★4.99（同じ所の中継ぎから自動で移る）も 5.00（住所の終わりに #weblink）も、iPhone の実機で Instagram のアプリが開いた（2026-12-06）。
+  //   Web のページからはアプリへ渡るのを止められない＝ここは元の住所のまま移る
+  location.href=s.url;
+}
+// ══ Instagram の窓（lab 5.01）══
+function _isIg(url){ try{ var u=new URL(url); return u.protocol==='https:'&&/(^|\.)instagram\.com$/i.test(u.hostname); }catch(_){ return false; } }
+function igPanelOpen(){ try{ var p=document.getElementById('ig-panel'); return !!(p&&p.classList.contains('open')); }catch(_){ return false; } }
+var _igSp=null, _igPushed=false, _igGo=null, _igF=null;   // _igF＝窓の中の枠（実行時に作る。名前で探さずここで持つ）
+function openIgPanel(s){
+  var p=document.getElementById('ig-panel'), b=document.getElementById('ig-body');
+  if(!p||!b) return false;
+  var path=''; try{ path=new URL(s.url).pathname.replace(/\/+$/,''); }catch(_){ return false; }
+  if(!path) return false;   // 店の名前の無い住所（instagram.com だけ）は埋め込めない＝今までどおり移る
+  // 全画面（本物）の中では窓が見えないので、先に全画面を抜ける
+  try{ if(document.fullscreenElement&&document.exitFullscreen) document.exitFullscreen(); else if(document.webkitFullscreenElement&&document.webkitExitFullscreen) document.webkitExitFullscreen(); }catch(_){}
+  if(_igF){ try{ _igF.remove(); }catch(_){} _igF=null; }
+  var f=document.createElement('iframe'); _igF=f;
+  f.id='ig-frame'; f.title='Instagram'; f.setAttribute('scrolling','no');
+  f.src='https://www.instagram.com'+path+'/embed/';
+  b.insertBefore(f,b.firstChild); b.scrollTop=0;
+  _igSp=s; p.classList.add('open');
+  holdStart(false);   // 流れていたら止める（読み込み中の番組も流れ出さない）
+  try{ regFabSync(); }catch(_){}
+  // 履歴に1段積む＝Safari の「戻る」でも窓が閉じる（ページを離れない）
+  try{ history.pushState({ig:1},''); _igPushed=true; }catch(_){ _igPushed=false; }
+  return true;
+}
+function closeIgPanel(fromPop,leaving){
+  var p=document.getElementById('ig-panel');
+  if(!p||!p.classList.contains('open')) return;
+  p.classList.remove('open');
+  if(_igF){ try{ _igF.remove(); }catch(_){} _igF=null; }   // 枠ごと消す＝読み込みも止まる
+  _igSp=null;
+  try{ regFabSync(); }catch(_){}
+  if(!fromPop&&_igPushed){ _igPushed=false; try{ history.back(); }catch(_){} } else { _igPushed=false; }
+  // Instagram へ移る時（leaving）は流し直さない＝移る直前に番組が一瞬流れて音が出ない。止めの印だけ外す（戻った時は今までどおり続きを流す）
+  if(leaving){ _holdPlay=false; return; }
+  holdRelease();   // 止めたのがこちらなら続きを流す
+}
+// 「Instagramで続きを見る」：窓を閉じてから今までどおり移る（積んだ履歴を戻し終えてから移る＝戻るで放送の画面へ帰れる）
+function igMore(){
+  var s=_igSp; if(!s) return;
+  if(_igPushed){
+    _igGo=s; closeIgPanel(false,true);
+    // 「戻る」の知らせ（popstate）が来なかった時の保険：0.6秒たっても残っていれば、ここで移る
+    setTimeout(function(){ if(_igGo){ var g=_igGo; _igGo=null; _sponsorGo(g); } },600);
+    return;
+  }
+  closeIgPanel(false,true); _sponsorGo(s);
+}
+window.addEventListener('popstate',function(){ var g=_igGo; _igGo=null; closeIgPanel(true); if(g) _sponsorGo(g); });
+document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeIgPanel(); });
+// Instagram の埋め込みは中身の高さを知らせてくる（MEASURE）。それに枠の高さを合わせる（2026-12-06 WebKit で 320幅409・390幅456・430幅482）
+window.addEventListener('message',function(e){
+  if(e.origin!=='https://www.instagram.com') return;
+  var f=_igF; if(!f||e.source!==f.contentWindow) return;
+  var d=e.data; try{ if(typeof d==='string') d=JSON.parse(d); }catch(_){ return; }
+  if(d&&d.type==='MEASURE'&&d.details&&d.details.height>0) f.style.height=Math.ceil(d.details.height)+'px';
+});
 
 // 次／前のスポンサーへ
 function nextSponsor(){ if(_cmBnOn) return; sponsorIndex=(sponsorIndex+1)%SPONSORS.length; updateSponsorDisplay(); resetSponsorTimer(); }
@@ -7346,7 +7618,7 @@ var CYCLE=[];
   try{
     var c=JSON.parse(localStorage.getItem('shisochan_schedule_cache_v2')||'null');
     if(c&&c.data&&validSchedule(c.data)===''){
-      CYCLE=_normCycle(c.data.cycle);
+      CYCLE=_normCycle(_liveCycle(c.data.cycle));
       if(c.data.airStart!=null)S=c.data.airStart;
       if(c.data.airEnd!=null)E=c.data.airEnd;
     }
@@ -7358,6 +7630,12 @@ var CYCLE=[];
 // 番組の見分け用の名前。YouTube の無い番組は「own~動画保管庫の名前」（統計・「新」の印・テロップの見分けに使う）
 function progKey(p){ return (p&&p.ytId)?p.ytId:((p&&_ownVidOk(p.vid))?'own~'+p.vid:''); }
 function _normCycle(cycle){ for(var i=0;i<cycle.length;i++){ var p=cycle[i]; if(p&&!p.ytId) p.ytId=progKey(p); } return cycle; }
+// ★番組の期限（点検 K-05・lab 4.96）：管理アプリの「期限（空欄＝なし）」を過ぎた番組を放送しない。
+//   期限の日までは流す（期限 12-10 なら 12-10 の24時まで）。日付は端末の日付（計測の _stDay と同じ）。
+//   全部が期限切れの日は、放送を止めないため一覧のまま流す（管理アプリ kanri.html の alen と同じ決まり）
+function _expDay(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function _isExpired(p,ds){ return !!(p&&typeof p.expiresAt==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(p.expiresAt)&&ds>p.expiresAt); }
+function _liveCycle(cycle,ds){ ds=ds||_expDay(); var out=[]; for(var i=0;i<cycle.length;i++){ if(!_isExpired(cycle[i],ds)) out.push(cycle[i]); } return out.length?out:cycle.slice(); }
 function plen(p){ return (typeof p.sec==='number'&&p.sec>0)?p.sec:p.dur*60; }
 var CO=[],TOT=0;
 function _buildOffsets(){ CO=[];TOT=0;for(var i=0;i<CYCLE.length;i++){CO.push(TOT);TOT+=plen(CYCLE[i]);} }
@@ -7410,7 +7688,7 @@ function applySchedule(d){
   // ★CMのあとに流す番組は番号で持っているので、番組表が差し替わったら名札（ytId）で引き直す（2026-11-27 lab 4.69）。
   //   並びが変わると選んでいない番組が流れた。見つからなければ -1＝CMのあとは放送へ戻る（onEnded）
   var _cmNextId=null; try{ if(CM_NEXT&&CYCLE[CM_NEXT.p]) _cmNextId=CYCLE[CM_NEXT.p].ytId; }catch(_){}
-  CYCLE=_normCycle(d.cycle);
+  CYCLE=_normCycle(_liveCycle(d.cycle));
   if(_cmNextId){ var _ni=-1; for(var _i=0;_i<CYCLE.length;_i++){ if(CYCLE[_i].ytId===_cmNextId){ _ni=_i; break; } } CM_NEXT.p=_ni; }
   try{ _ownMap(CYCLE); }catch(_){}   // ★自前の動画の対応表（ytId→vid）を作る（2026-10-02）
   if(d.airStart!=null)S=d.airStart;
@@ -7454,7 +7732,7 @@ function showLoadErr(state){
 }
 // 番組表の内容シグネチャ（同一データの無駄な再適用＝再生の巻き戻しを防ぐための比較用）
 function schedSig(d){
-  var s=d.airStart+'|'+d.airEnd+'|';
+  var s=d.airStart+'|'+d.airEnd+'|'+_liveCycle(d.cycle).length+'/'+d.cycle.length+'|';   // ★lab 4.96 期限で外れる数も印に入れる（K-05）
   for(var i=0;i<d.cycle.length;i++){var p=d.cycle[i];s+=progKey(p)+':'+p.dur+':'+(p.sec||'')+':'+p.title+':'+p.cat+':'+(p.telop||'')+':'+(p.vid||'')+';';}
   return s;
 }
@@ -7488,15 +7766,18 @@ function loadRemoteSchedule(){
     appliedSig=schedSig(cached.data);
   }
   var url='https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(FIREBASE.projectId)+'/databases/(default)/documents/broadcast/schedule?key='+encodeURIComponent(FIREBASE.apiKey);
-  var attempt=0, MAX=4;
+  var attempt=0, MAX=4, busy=false, fails=0, retryT=null;
   function useCacheOrWait(){
+    busy=false;
     // 取得失敗時：既にキャッシュを適用済みならそのまま継続（オフライン等）。無ければ読み込み中のまま自動再試行。
-    if(appliedSig) return;
+    // ★lab 4.93：控えがある時も取り直しをやめない（以前は「そのまま継続」で二度と取らず、古い番組表のままだった。点検 W3-03）。
+    //   1分・2分…最大10分おきに取り直す
+    if(appliedSig){ fails++; clearTimeout(retryT); retryT=setTimeout(function(){ attempt=0; tryFetch(); }, Math.min(600000, 60000*fails)); return; }
     scheduleFailed=true; try{renderSB();}catch(_){}  try{showLoadErr('error');}catch(_){}
     setTimeout(function(){ scheduleFailed=false; try{showLoadErr('loading');}catch(_){} attempt=0; tryFetch(); }, 15000);
   }
   function tryFetch(){
-    attempt++;
+    attempt++; busy=true;
     fetch(url,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
     .then(function(doc){
       var d={},f=doc.fields||{};for(var k in f)d[k]=fsVal(f[k]);
@@ -7505,6 +7786,7 @@ function loadRemoteSchedule(){
       try{localStorage.setItem(KEY,JSON.stringify({data:d}));}catch(_){}
       var sig=schedSig(d);
       if(sig!==appliedSig){ applySchedule(d); appliedSig=sig; } // 変わった時だけ差し替え（無駄な再生切替を防ぐ）
+      busy=false; fails=0;
     })
     .catch(function(e){
       console.warn('[番組表] 取得失敗('+e.message+') 試行'+attempt+'/'+MAX);
@@ -7512,6 +7794,11 @@ function loadRemoteSchedule(){
       else { useCacheOrWait(); }
     });
   }
+  // ★lab 4.93：開いた後も取り直せるようにする（1時間ごと・通信が戻った時。_remoteRefresh が呼ぶ。点検 W3-02）
+  window._schedRefetch=function(){
+    // ★lab 4.96 日付が変わって期限で外れる番組が出たら、取りに行く前に控えで当て直す（通信が無い時も外れるように。K-05）
+    try{ var c2=JSON.parse(localStorage.getItem(KEY)||'null'); if(c2&&c2.data&&validSchedule(c2.data)===''&&appliedSig&&schedSig(c2.data)!==appliedSig&&schedSig(c2.data).split('|').slice(3).join('|')===appliedSig.split('|').slice(3).join('|')){ applySchedule(c2.data); appliedSig=schedSig(c2.data); } }catch(_){}
+    if(busy) return; clearTimeout(retryT); attempt=0; tryFetch(); };
   tryFetch();
 }
 
@@ -7588,7 +7875,7 @@ function _stExclSwitch(){
     if(on)localStorage.setItem(_stExclKEY,'1');
     else localStorage.removeItem(_stExclKEY);
   }catch(_){}
-  if(on){try{localStorage.removeItem(_stQKEY);}catch(_){}} // 未送信の溜まり分も捨てる
+  if(on){try{localStorage.removeItem(_stQKEY);localStorage.removeItem(_stOutKEY);localStorage.removeItem(_stCmKEY);}catch(_){}} // 未送信の溜まり分も捨てる（lab 4.96：送信の便・CMの溜めも）
   _stMarkExcluded(on);
   var msg=on?'この端末の視聴計測を止めました。\nレポートの数字には入りません。'
             :'この端末の視聴計測を再開しました。';
@@ -7699,9 +7986,15 @@ function statsRegStep(kind,key){
 // Firestoreのフィールドパス用（数字始まり・記号・日本語もバッククォートで安全に）
 function _stFP(seg){return '`'+String(seg).replace(/\\/g,'\\\\').replace(/`/g,'\\`')+'`';}
 // commit リクエストJSONを組み立て（テスト可能な純関数）
-function statsBuildCommit(q,day,devId,pingNeeded){
+// ★rid（受領書の名前）を渡すと、同じ commit の最後に「この受領書がまだ無い時だけ作る」を足す（点検 W3-04・lab 4.96）。
+//   commit は全部成功か全部失敗なので、同じ便を2回送っても2回目は丸ごと弾かれ、数は1回分のまま。
+//   ★その日の端末数（点検 K-03・lab 4.96）：端末がその日初めて送る便（pingNeeded）で、stats_daily/{今日}.devs に +1。
+//   管理アプリの「昨日」「指定日」のアクティブ端末は、これを読む（stats_devices の lastSeen は最後の日しか持たず、過去の日が少なく出ていた）。
+//   どちらも Firestore の規則の改訂（stats_receipts・devs）を公開してから本番へ移すこと（先に出すと計測が全部 403 になる）
+function _stIso30(){ return new Date(Date.now()+30*864e5).toISOString(); }
+function statsBuildCommit(q,day,devId,pingNeeded,rid,today){
   var docBase='projects/'+FIREBASE.projectId+'/databases/(default)/documents/';
-  var writes=[];var k;
+  var writes=[];var k;today=today||day;
   // stats_daily/{day}: 全カウンタをincrementで
   var tf=[];
   for(k in q.v)tf.push({fieldPath:'programs.'+_stFP(k)+'.v',increment:{integerValue:String(q.v[k])}});
@@ -7710,9 +8003,14 @@ function statsBuildCommit(q,day,devId,pingNeeded){
   for(k in q.imp)tf.push({fieldPath:'banners.'+_stFP(k)+'.imp',increment:{integerValue:String(q.imp[k])}});
   for(k in q.clk)tf.push({fieldPath:'banners.'+_stFP(k)+'.clk',increment:{integerValue:String(q.clk[k])}});
   for(k in q.reg)tf.push({fieldPath:'reg.'+_stFP(k),increment:{integerValue:String(q.reg[k])}});
+  if(pingNeeded&&rid&&today===day) tf.push({fieldPath:'devs',increment:{integerValue:'1'}});
   if(tf.length){
     writes.push({update:{name:docBase+'stats_daily/'+day,fields:{d:{stringValue:day}}},
                  updateMask:{fieldPaths:['d']},updateTransforms:tf});
+  }
+  if(pingNeeded&&rid&&today!==day){   // 記録した日と今日が違う便（日をまたいだ）：端末数は今日の分に入れる
+    writes.push({update:{name:docBase+'stats_daily/'+today,fields:{d:{stringValue:today}}},
+                 updateMask:{fieldPaths:['d']},updateTransforms:[{fieldPath:'devs',increment:{integerValue:'1'}}]});
   }
   // stats_programs/{ytId}: 累計views/seconds + title
   var ids={};for(k in q.v)ids[k]=1;for(k in q.s)ids[k]=1;
@@ -7732,7 +8030,63 @@ function statsBuildCommit(q,day,devId,pingNeeded){
                  updateMask:{fieldPaths:['lastSeen']},
                  updateTransforms:[{fieldPath:'daysSeen',increment:{integerValue:'1'}}]});
   }
+  if(writes.length&&rid){
+    writes.push({update:{name:docBase+'stats_receipts/'+rid,fields:{exp:{timestampValue:_stIso30()}}},
+                 updateMask:{fieldPaths:['exp']},currentDocument:{exists:false}});
+  }
   return writes.length?{writes:writes}:null;
+}
+// ══ 送信の便（点検 W3-04・lab 4.96）══
+//   溜めた計測を「便」に固めて端末に保存し、届いたと分かるまで消さない。便ごとに受領書の名前（端末番号_連番）を付ける。
+//   ・今までは sendBeacon が true を返しただけで溜めを消していた（届いた印ではない）。画面を離れる時の keepalive の fetch は
+//     返事を読めず溜めが残り、次に同じ分を送って二重に数えうる。送っている間に溜まった分も、成功時に一緒に消していた
+//   ・新しい形：画面を離れる時は便を送るが消さない。次の通常の送信で同じ便を送り、届いていれば 409（受領書がもうある）で消える
+//   ・返事：200＝届いた／409＝もう届いていた → 消す。403・400 → 受領書を読んで、あれば消す・無ければ失敗の回数を足して残す。
+//     通信の失敗・5xx・429 → 残す。14日を過ぎた便は捨てる（規則と合わず届かない便が溜まり続けないように。捨てた数は別に数える）
+var _stOutKEY='shisochan_stats_out_v1', _stSeqKEY='shisochan_stats_seq_v1', _stDropKEY='shisochan_stats_dropped_v1';
+function _stOut(){ var a=null; try{ a=JSON.parse(localStorage.getItem(_stOutKEY)||'null'); }catch(_){} return Array.isArray(a)?a.filter(function(b){ return b&&typeof b.id==='string'&&typeof b.body==='string'; }):[]; }
+function _stOutSave(a){ try{ if(a.length) localStorage.setItem(_stOutKEY,JSON.stringify(a)); else localStorage.removeItem(_stOutKEY); }catch(_){} }
+function _stOutDel(id){ _stOutSave(_stOut().filter(function(b){ return b.id!==id; })); }
+function _stNextRid(dev){ var n=0; try{ n=parseInt(localStorage.getItem(_stSeqKEY)||'0',10)||0; }catch(_){} n=(n>=999999999)?1:n+1; try{ localStorage.setItem(_stSeqKEY,String(n)); }catch(_){} return dev+'_'+n; }
+function _stOutPush(rid,body){ var a=_stOut(); a.push({id:rid,body:JSON.stringify(body),t:Date.now(),n:0}); _stOutSave(a); }
+function _stCommitUrl(){ return 'https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(FIREBASE.projectId)+'/databases/(default)/documents:commit?key='+encodeURIComponent(FIREBASE.apiKey); }
+var _stSending=false;
+function _stSend(useBeacon){
+  if(_stCheck||!_stCanRecord()) return;   // 確認モードは送らない（preflight C24）
+  var now=Date.now(), all=_stOut(), keep=all.filter(function(b){ return now-(+b.t||0)<14*864e5; });
+  if(keep.length<all.length){ try{ localStorage.setItem(_stDropKEY,String((parseInt(localStorage.getItem(_stDropKEY)||'0',10)||0)+all.length-keep.length)); }catch(_){} _stOutSave(keep); }
+  if(!keep.length) return;
+  var url=_stCommitUrl();
+  if(useBeacon){
+    // 画面を離れる時：返事は読めないので、送るだけで消さない（次の通常の送信で確かめて消す）
+    keep.forEach(function(b){
+      var ok=false;
+      if(navigator.sendBeacon&&b.body.length<60000){ try{ ok=navigator.sendBeacon(url,new Blob([b.body],{type:'application/json'})); }catch(_){ ok=false; } }
+      if(!ok){ try{ fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:b.body,keepalive:true}).catch(function(){}); }catch(_){} }
+    });
+    return;
+  }
+  if(_stSending) return; _stSending=true;
+  var list=keep.map(function(b){ return b.id; }), i=0;
+  function next(){
+    if(i>=list.length){ _stSending=false; return; }
+    var id=list[i++], b=null; _stOut().forEach(function(x){ if(x.id===id) b=x; }); if(!b){ next(); return; }
+    fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:b.body})
+    .then(function(r){
+      if(r.ok||r.status===409){ _stOutDel(id); next(); return; }
+      if(r.status===403||r.status===400){
+        var ru='https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(FIREBASE.projectId)+'/databases/(default)/documents/stats_receipts/'+encodeURIComponent(id)+'?key='+encodeURIComponent(FIREBASE.apiKey);
+        return fetch(ru,{cache:'no-store'}).then(function(g){
+          if(g.ok) _stOutDel(id);   // 受領書がある＝前に届いていた
+          else{ var a=_stOut(); a.forEach(function(x){ if(x.id===id) x.n=(+x.n||0)+1; }); _stOutSave(a); }
+          next();
+        });
+      }
+      _stSending=false;   // 5xx・429：今回はここまで（次の機会に送り直す）
+    })
+    .catch(function(){ _stSending=false; });   // 通信の失敗：残して次回
+  }
+  next();
 }
 // ★CMの流れた回数（2026-11-21）。番組の計測とは別の控え・別の便で送る。
 //   stats_daily/{日}.cms.{CMの名前} に足す。Firestore の規則に cms が足されるまでは弾かれるが、
@@ -7755,12 +8109,11 @@ function statsCmFlush(useBeacon){
     if(tf.length) writes.push({update:{name:docBase+'stats_daily/'+day,fields:{d:{stringValue:day}}},updateMask:{fieldPaths:['d']},updateTransforms:tf});
   });
   if(!writes.length){ try{ localStorage.removeItem(_stCmKEY); }catch(_){} return; }
-  var url='https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(FIREBASE.projectId)+'/databases/(default)/documents:commit?key='+encodeURIComponent(FIREBASE.apiKey);
-  function done(){ try{ var now=_stCmQ(); days.forEach(function(day){ var a=q[day]||{}, b=now[day]||{}; for(var k in a){ b[k]=(b[k]||0)-a[k]; if(!(b[k]>0)) delete b[k]; } if(Object.keys(b).length) now[day]=b; else delete now[day]; }); localStorage.setItem(_stCmKEY,JSON.stringify(now)); }catch(_){} }
-  _stCmFlushing=true;
-  fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({writes:writes}),keepalive:!!useBeacon})
-  .then(function(r){ _stCmFlushing=false; if(r.ok) done(); })
-  .catch(function(){ _stCmFlushing=false; });
+  // ★lab 4.96（点検 W3-04）：CM の回数も便に固めて受領書を付ける（番組の計測とは別の便のまま）。送るのは _stSend
+  var rid=_stNextRid(_stDevId());
+  writes.push({update:{name:docBase+'stats_receipts/'+rid,fields:{exp:{timestampValue:_stIso30()}}},updateMask:{fieldPaths:['exp']},currentDocument:{exists:false}});
+  _stOutPush(rid,{writes:writes});
+  try{ localStorage.removeItem(_stCmKEY); }catch(_){}
 }
 function statsFlush(useBeacon){
   try{ statsCmFlush(useBeacon); }catch(_){}
@@ -7775,26 +8128,19 @@ function statsFlush(useBeacon){
     var dev=_stDevId();
     var ping=false;
     try{ping=(localStorage.getItem(_stPingKEY)!==today);}catch(_){ping=true;}
-    var body=statsBuildCommit(q,day,dev,ping);
-    if(!body)return;
+    var body=statsBuildCommit(q,day,dev,ping,null,today);
+    if(_stCheck&&!body) return;   // 確認モードで見せる物が無い時も送らない
     if(_stCheck){ _stCheckShow(q,day,ping,body); return; }   // 確認用：送らずに見せるだけ
-    var url='https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(FIREBASE.projectId)+'/databases/(default)/documents:commit?key='+encodeURIComponent(FIREBASE.apiKey);
-    var json=JSON.stringify(body);
-    var sent=false;
-    // ★sendBeaconは64KBを超えると黙って捨てられる。大きい時はfetchへ回す（2026-08-15調査）
-    if(useBeacon&&navigator.sendBeacon&&json.length<60000){
-      try{sent=navigator.sendBeacon(url,new Blob([json],{type:'application/json'}));}catch(_){sent=false;}
-      if(sent){ _stQSave({day:today,v:{},s:{},hours:{},imp:{},clk:{},titles:{},reg:{}}); try{localStorage.setItem(_stPingKEY,today);}catch(_){}}
-      return;
+    if(body){
+      // ★lab 4.96（点検 W3-04）：溜めを便に固めて保存してから溜めを空にする（送っている間に溜まった分を消さない）。
+      //   ★sendBeacon の 64KB の上限は _stSend が見る（大きい便は keepalive の fetch へ回す。2026-08-15調査）
+      var rid=_stNextRid(dev);
+      _stOutPush(rid,statsBuildCommit(q,day,dev,ping,rid,today));
+      _stQSave({day:today,v:{},s:{},hours:{},imp:{},clk:{},titles:{},reg:{}});
+      if(ping){ try{localStorage.setItem(_stPingKEY,today);}catch(_){} }
     }
-    _stFlushing=true;
-    fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:json,keepalive:!!useBeacon})
-    .then(function(r){
-      _stFlushing=false;
-      if(r.ok){ _stQSave({day:today,v:{},s:{},hours:{},imp:{},clk:{},titles:{},reg:{}}); try{localStorage.setItem(_stPingKEY,today);}catch(_){}}
-    })
-    .catch(function(){_stFlushing=false;}); // 失敗時はキュー保持→次回再送
-  }catch(_){_stFlushing=false;}
+    _stSend(useBeacon);
+  }catch(_){}
 }
 // ★iPhoneには「ホーム画面に追加された」を知る仕組みが無い。
 //   appinstalled / beforeinstallprompt / getInstalledRelatedApps は3つとも
@@ -8054,7 +8400,7 @@ var OWN={
   apple:(function(){ var ua=navigator.userAgent||''; return /iP(hone|ad|od)/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||(/Safari\//.test(ua)&&!/Chrome|Chromium|CriOS|Android/.test(ua)); })(),
   hlsSrc:'https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.6.15/hls.min.js',
   hlsSri:'sha512-CSVqc4a7tn+tizDNt+eDoVn2fXYAwMDpCLrwGlWrOktNfZQ9gp4dKKScElMeRlrIifhliXs0a06BLaUgmMlCUw==',
-  hlsState:0, hlsWait:[]   // 0=未読込 1=読込中 2=読込済 3=失敗
+  hlsState:0, hlsWait:[], hlsFailAt:0   // 0=未読込 1=読込中 2=読込済 3=失敗。hlsFailAt＝失敗した時刻（OWN_HLS_RETRY の後に読み直す）
 };
 // 試験用（labで確かめる時だけ）：?vbase=http://…/ で置き場を、?vmap=ytId:vid,…（*:vid で全番組）で番組との対応を差し替える。
 // ?owndebug=1 で画面の左下に状態を出し、自前の動画は消音で流す（試験の音を出さないため）
@@ -8112,14 +8458,17 @@ function _ownUnlock(){
   OWN.unlocked=true;
   if(!OWN.active){ try{ v.load(); }catch(_){} }
 }
+// ★lab 4.93：読み込みに1回失敗すると、開き直すまで二度と読まなかった（自前の動画が全滅。点検 W4-01）。
+//   失敗は OWN_HLS_RETRY の間だけ覚え、その後・通信が戻った時・画面をつけ直した時（_ownClearMarks）に読み直す
+var OWN_HLS_RETRY=30*1000;
 function _ownHls(cb){
   if(window.Hls){ OWN.hlsState=2; cb(true); return; }
-  if(OWN.hlsState===3){ cb(false); return; }
+  if(OWN.hlsState===3){ if(Date.now()-OWN.hlsFailAt<OWN_HLS_RETRY){ cb(false); return; } OWN.hlsState=0; }
   OWN.hlsWait.push(cb);
   if(OWN.hlsState===1) return;
   OWN.hlsState=1;
-  function done(ok){ OWN.hlsState=ok?2:3; var w=OWN.hlsWait; OWN.hlsWait=[]; w.forEach(function(f){ try{ f(ok); }catch(_){} }); }
   var s=document.createElement('script');
+  function done(ok){ OWN.hlsState=ok?2:3; if(!ok){ OWN.hlsFailAt=Date.now(); try{ s.parentNode&&s.parentNode.removeChild(s); }catch(_){} } var w=OWN.hlsWait; OWN.hlsWait=[]; w.forEach(function(f){ try{ f(ok); }catch(_){} }); }
   s.src=OWN.hlsSrc; s.integrity=OWN.hlsSri; s.crossOrigin='anonymous'; s.async=true;
   s.onload=function(){ done(!!window.Hls); };
   s.onerror=function(){ done(false); };
@@ -8148,6 +8497,7 @@ function _ownStop(){
 }
 // 自前の番組をやめて、YouTubeの枠に戻す
 function _ownOff(){
+  OWN.reload=false;   // ★lab 4.97：作り直しの印は、自前の動画をやめる時に捨てる（次の別の番組に残さない）
   if(!OWN.active) return;
   OWN.active=false; OWN.st=-1;
   _ownStop(); _ownShow(false);
@@ -8174,14 +8524,18 @@ function _ownReady(auto){
 function _ownLoad(ytId,vid,start,auto,raw){
   var v=_ownEl(); if(!v) return false;
   start=Math.max(0,+start||0);
+  var rl=OWN.reload; OWN.reload=false;   // ★lab 4.97：戻りで器を作り直す印（同じ動画でも近道に入らない）
+  if(rl) _ownLog('作り直し '+vid+' '+start.toFixed(1)+'秒から');
   // 同じ動画を流している最中なら、位置を合わせるだけ（読み直さない）
-  if(OWN.active&&OWN.vid===vid&&(OWN.hls||v.currentSrc)){
+  if(!rl&&OWN.active&&OWN.vid===vid&&(OWN.hls||v.currentSrc)){
+    OWN.leaveT=0;   // ★lab 5.03：位置を合わせ直した＝離れた時の位置はもう使わない（resumeIfWanted の説明）
     try{ v.currentTime=start; }catch(_){}
     if(auto&&!(playHeld()||bgHeld())) _ownPlay();   // ★止め中・裏では流さない（2026-11-26 lab 4.60 総点検）
     return true;
   }
   try{ raw.pauseVideo(); }catch(_){}    // 裏のYouTubeは止める（見えない所で流さない＝YouTubeの規約）
   _ownStop();
+  OWN.leaveT=0;   // ★lab 5.03：別の動画（または作り直し）＝離れた時の位置は前の動画の物なので捨てる
   OWN.active=true; OWN.vid=vid; OWN.ytId=ytId; OWN.st=-1; OWN.raw=raw;
   _ownShow(true);
   try{ fitPlayer(); }catch(_){}        // 位置と大きさをYouTubeの枠に合わせる
@@ -8231,7 +8585,7 @@ function _ownMarked(vid){
   if(!(Date.now()-f.t<OWN_FAIL_TTL)){ delete OWN.failed[vid]; return false; }
   return true;
 }
-function _ownClearMarks(){ OWN.failed={}; }
+function _ownClearMarks(){ OWN.failed={}; if(OWN.hlsState===3) OWN.hlsState=0; }   // ★hls.js の失敗も忘れて読み直す（lab 4.93）
 // 通信が生きているかを、置き場の目録（704バイト・記憶されない）を読んで確かめる。6秒で答えが無ければ切れている扱い
 function _ownProbe(cb){
   var done=false; function fin(ok){ if(done) return; done=true; cb(ok); }
@@ -8281,9 +8635,20 @@ document.addEventListener('visibilitychange',function(){ if(!document.hidden){ _
 //   何か1本でも再生が始まれば（_ytOnState の 1）数え直す
 function _ownSkip(){
   _ownSkip.n=(_ownSkip.n||0)+1;
-  if(_ownSkip.n>Math.max(3,CYCLE.length)){ CUR_CM=null; CM_NEXT=null; try{ cmCountStop(); }catch(_){} try{ clearSpinnerTimer(); showSpinner(true,'番組を読み込めません。通信を確かめてください'); }catch(_){} return; }   // ★CMの印を消す（残ると番組表・LIVEも押せない。2026-11-26 lab 4.60 総点検）
+  if(_ownSkip.n>Math.max(3,CYCLE.length)){ CUR_CM=null; CM_NEXT=null; try{ cmCountStop(); }catch(_){} try{ clearSpinnerTimer(); showSpinner(true,'番組を読み込めません。通信を確かめてください'); }catch(_){} _ownSkipRetry(); return; }   // ★CMの印を消す（残ると番組表・LIVEも押せない。2026-11-26 lab 4.60 総点検）
   var req=OWN.req;
   setTimeout(function(){ if(OWN.req!==req) return; try{ onEnded(); }catch(_){} },300);   // ★その間に別の番組が選ばれていたら、その選択を守る
+}
+// ★lab 4.93：「番組を読み込めません」で止めたあと、自動では二度と読み直さなかった（点検 W4-03。誰も触らないテレビは止まったまま）。
+//   60秒ごとに放送の時計に合わせて読み直す。その間に再生が始まった・番組を選んだ（数が変わった）・放送終了・止めている時は読み直さない
+function _ownSkipRetry(){
+  clearTimeout(_ownSkipRetry.t);
+  var n=_ownSkip.n;
+  _ownSkipRetry.t=setTimeout(function(){
+    if(_ownSkip.n!==n||isOff||!userWantsPlay) return;
+    try{ if(playHeld()||bgHeld()){ _ownSkipRetry(); return; } }catch(_){}
+    _ownSkip.n=0; try{ forceResync(); }catch(_){}
+  },60000);
 }
 function _ownFail(why){
   if(!OWN.active) return;
@@ -8301,7 +8666,8 @@ function _ownFail(why){
       try{ console.log('動画保管庫の動画が読めず、YouTubeの予備も無いので次の番組へ',vid,why); }catch(_){} _ownSkip(); return;
     }
     try{ console.log('自前の動画が読めないのでYouTubeで流す',vid,why); }catch(_){}
-    try{ raw.loadVideoById({videoId:ytId,startSeconds:Math.floor(t>0?t:(vCurrentSec||0)),suggestedQuality:'hd1080'}); }catch(_){}
+    var _cue=false; try{ _cue=playHeld()||bgHeld()||isOff; }catch(_){}   // ★lab 4.93：止め中・放送終了の画面では流れない読み込み（W4-04）
+    try{ raw[_cue?'cueVideoById':'loadVideoById']({videoId:ytId,startSeconds:Math.floor(t>0?t:(vCurrentSec||0)),suggestedQuality:'hd1080'}); }catch(_){}
   });
 }
 // ytPlayer の振り分け役。YouTubeの持つ働きは全部そのまま通し、自前の番組の間だけ自前の動画を動かす
@@ -8320,7 +8686,7 @@ function _ownWrap(raw){
   f.playVideo=function(){ if(playHeld()||bgHeld()) return; if(OWN.active){ _ownPlay(); return; } if(_ownOnly(OWN.req)) return; return raw.playVideo(); };
   f.pauseVideo=function(){ if(OWN.active){ try{ OWN.v.pause(); }catch(_){} return; } return raw.pauseVideo(); };
   f.stopVideo=function(){ if(OWN.active){ try{ OWN.v.pause(); }catch(_){} return; } return raw.stopVideo(); };
-  f.seekTo=function(s,ah){ if(OWN.active){ try{ OWN.v.currentTime=Math.max(0,+s||0); }catch(_){} return; } if(_ownOnly(OWN.req)) return; return raw.seekTo(s,ah); };
+  f.seekTo=function(s,ah){ if(OWN.active){ OWN.leaveT=0; try{ OWN.v.currentTime=Math.max(0,+s||0); }catch(_){} return; } if(_ownOnly(OWN.req)) return; return raw.seekTo(s,ah); };   // ★lab 5.03：位置を動かしたら離れた時の位置は捨てる
   f.getCurrentTime=function(){ return OWN.active?(OWN.v.currentTime||0):raw.getCurrentTime(); };
   f.getDuration=function(){ if(OWN.active){ var d=OWN.v.duration; return (d&&isFinite(d))?d:0; } return raw.getDuration(); };
   f.getPlayerState=function(){ return OWN.active?OWN.st:raw.getPlayerState(); };
@@ -8332,6 +8698,8 @@ function _ownWrap(raw){
   f.getVolume=function(){ return OWN.active?OWN.vol:raw.getVolume(); };
   return f;
 }
+// ★lab 4.97：戻りの立て直しの記録（直近8件）。?owndebug=1 の表示に出す。実機で「なぜ黒いまま固まったか」を数字で見るため（A-6）
+function _ownLog(m){ try{ var d=new Date(); (OWN.log=OWN.log||[]).push(('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2)+' '+m); if(OWN.log.length>8) OWN.log.shift(); }catch(_){} }
 // 試験用の表示（?owndebug=1 の時だけ）。いまの方式・位置・予定の位置を左下に出す
 function _ownDebugBox(){
   if(_ownDebugBox.on) return; _ownDebugBox.on=true;
@@ -8345,7 +8713,9 @@ function _ownDebugBox(){
     try{ var pos=nowPos(); if(pos&&!isManual) exp=esOf(pos.c,pos.p); }catch(_){}
     var fl=[]; for(var k in OWN.failed) fl.push(k);
     b.textContent='方式:'+(OWN.active?(OWN.hls?'hls.js':'本体'):'YouTube')+' 動画:'+(OWN.active?OWN.vid:'-')+' 状態:'+st
-      +'\n位置:'+(v&&OWN.active?v.currentTime.toFixed(1):'-')+' 予定:'+exp+(fl.length?' 失敗:'+fl.join(','):'');
+      +'\n位置:'+(v&&OWN.active?v.currentTime.toFixed(1):'-')+' 予定:'+exp+(fl.length?' 失敗:'+fl.join(','):'')
+      +(v?'\n器 rs:'+v.readyState+' ns:'+v.networkState+' 止:'+v.paused+' 誤:'+(v.error?v.error.code:'-')+' 消音:'+v.muted:'')   // ★lab 4.97 器の読み込みの段階・止まっているか・エラー
+      +((OWN.log&&OWN.log.length)?'\n'+OWN.log.join('\n'):'');
   },1000);
 }
 var ytInitialized=false;
@@ -8424,18 +8794,19 @@ document.addEventListener('visibilitychange',function(){
   setTimeout(function(){ try{ if(_droidRealFs()&&isExpanded&&!_droidFsEl()) closeExpand(); }catch(_){} },300);
 });
 // PC全画面：ESCキーや外部操作で全画面解除された時の処理
+// ★lab 4.97：本物の全画面でない時（疑似全画面・全画面を断られた時）も Esc キーで閉じる
+document.addEventListener('keydown',function(e){ if((e.key==='Escape'||e.key==='Esc')&&isExpanded&&!(document.fullscreenElement||document.webkitFullscreenElement)){ try{ closeExpand(); }catch(_){} } });
 ['fullscreenchange','webkitfullscreenchange'].forEach(function(ev){
   document.addEventListener(ev,function(){
     var isFull=!!(document.fullscreenElement||document.webkitFullscreenElement);
     // ★段4：Android の本物の全画面を端末の操作（上からのドラッグ・戻る）で抜けたら、拡大も閉じて通常の画面に戻す
     if(!isFull&&isExpanded&&_droidRealFs()){ try{ closeExpand(); }catch(_){} return; }
     if(!isFull&&isExpanded){
-      // 全画面が解除された（ESCなど）
-      isExpanded=false;
-      clearFsUiTimer();
-      var btn=document.getElementById('expand-close-btn');
-      if(btn){btn.style.opacity='0';btn.style.pointerEvents='none';}
+      // 全画面が解除された（ESCなど）。★lab 4.97：正規の閉じる処理を通す（操作バーを隠す・再生を保つ・映像の位置と右上のバナーを戻す）
+      try{ closeExpand(); }catch(_){}
+      try{ hideFsUi(); }catch(_){}   // ★lab 4.93：全画面の操作バーも隠す（点検 W4-07）
     }
+    try{ fitPlayer(); }catch(_){}   // ★lab 4.97：入った時・抜けた時に、映像とバナーの位置を測り直す（パソコンの全画面はバナーを右上に）
   });
 });
 
@@ -8453,9 +8824,12 @@ var isExpanded=false,fsUiTimer=null;
 // 副次効果: YouTubeのUIも1920枠基準で描かれ縮小表示になり目立たない。将来4K素材なら3840×2160に。
 var _fitW0=1920,_fitH0=1080;
 // ★段4（lab 4.76）：全画面のバナーを右上に小さく出すか。横向きのスマホ（body.ori-l）かテレビ（html.tvapp）の時（lab 4.77〜 YouTube の番組も。YouTube は映像を下げた帯の中）
+// ★lab 4.97（依頼者「スポンサーの表示が中央のままで、アプリのように右上に表示されてない」）：パソコンの本物の全画面も右上に小さく出す
+function _pcRealFs(){ try{ if(('ontouchstart' in window)||navigator.maxTouchPoints>0) return false; var fe=document.fullscreenElement||document.webkitFullscreenElement; return !!fe&&fe.id==='player-wrap'; }catch(_){ return false; } }
 function _fsMiniOn(){
   try{
-    if(document.documentElement.classList.contains('tvapp')) return true;   // ★lab 4.77：YouTube の番組も（帯を作って重ねずに出す）
+    if(document.documentElement.classList.contains('tvapp')) return true;
+    if(_pcRealFs()) return true;   // ★lab 4.77：YouTube の番組も（帯を作って重ねずに出す）
     return document.body.classList.contains('ori-l') && isLandscapeNow();
   }catch(_){ return false; }
 }
@@ -8543,7 +8917,7 @@ function _fitPlayerYT(){
   var _over=_mini && OWN.active;
   var _bw=0, _bh=0;
   // ★lab 4.77：大きさは 1.1倍（依頼者「大きさは1.1倍にしろ」）＝スマホ 381×0.55×1.1＝230.5・テレビ 33vw×0.55×1.1
-  if(_mini){ _bw=(document.documentElement.classList.contains('tvapp') ? cw*0.33 : 381)*0.55*1.1; _bh=_bw*193.2/2277; }   // 高さは .sponsor-img の縦横比（2277:193.2）
+  if(_mini){ _bw=((document.documentElement.classList.contains('tvapp')||_pcRealFs()) ? cw*0.33 : 381)*0.55*1.1; _bh=_bw*193.2/2277; }   // 高さは .sponsor-img の縦横比（2277:193.2）
   pw.classList.toggle('fs-mini', _mini);   // 印は帯を測る前に付け外しする（自前→YouTube に変わった時、小さいバナーの大きさで帯を測らない）
   // YouTube の番組の帯：上10＋バナー＋下の金の線（--fsl）＋札の線より下の部分（字の大きさ×0.91＋下の縁0.5。字は幅 230.5 で 6.5 の割合＝CSS の .fs-tag と同じ式）＋下10
   if(_mini && !_over) topBand=10 + _bh + _fsl + _bw*6.5/230.505*0.91 + 0.5 + 10;
@@ -8605,7 +8979,10 @@ function openExpand(){
     var req=wrap.requestFullscreen||wrap.webkitRequestFullscreen||wrap.mozRequestFullScreen;
     if(req){
       isExpanded=true;
-      req.call(wrap);
+      // ★lab 4.97（実機・パソコン）：全画面を断られると（ブラウザの設定・押してからの時間切れ等）、ページは全画面のつもりのまま
+      //   全画面用の操作バーを出し続け、Esc も効かなかった（このアプリのブラウザで full:false・isExpanded:true を測った）。断られたら取り消す
+      var _fr=null; try{ _fr=req.call(wrap); }catch(_){ _fr=null; }
+      if(_fr&&_fr.catch) _fr.catch(function(){ if(isExpanded&&!(document.fullscreenElement||document.webkitFullscreenElement)){ isExpanded=false; clearFsUiTimer(); try{ hideFsUi(); }catch(_){} var _b=document.getElementById('expand-close-btn'); if(_b){_b.style.opacity='0';_b.style.pointerEvents='none';} } });
       // 全画面になったらUIを表示
       showFsUi();
       // PC全画面: mousemoveはdocumentレベルで一元管理するためここでは登録しない
@@ -8945,6 +9322,7 @@ function closeExpand(){
     // fs-ctrl-barを非表示
     var fsBar=document.getElementById('fs-ctrl-bar');
     if(fsBar)fsBar.style.display='none';
+    try{ fitPlayer(); }catch(_){}   // ★lab 4.97：右上の小さいバナーと映像の位置を普段の画面に戻す
     // mousemoveリスナー削除
     if(wrap._mmHandler){wrap.removeEventListener('mousemove',wrap._mmHandler);wrap._mmHandler=null;}
     // PC：解除後に再生を維持
@@ -9178,7 +9556,11 @@ function loadVideo(ytId,sec,msg){
     // suggestedQuality は「この画質を希望する」という提案（強制ではない）。
     // 画質を強制するAPIはYouTubeが廃止済みで存在しないため、これが唯一できる働きかけ。
     // 実際の画質はYouTubeが回線速度とプレーヤーの大きさを見て決める（2026-08-11調査）
-    ytPlayer.loadVideoById({videoId:ytId,startSeconds:sec,suggestedQuality:'hd1080'});
+    // ★lab 4.93：止め中（設定・使い方・お知らせの窓・裏）と放送終了の画面では、流れない読み込み（cue）にする。
+    //   以前は自動で流れる読み込みをして、流れ出してから（状態1）止めていたので、止めるまで短く音が出た（点検 W4-04）。
+    //   止めが外れた時は holdRelease・戻りの処理が playVideo で流す
+    var _cue=false; try{ _cue=playHeld()||bgHeld()||isOff; }catch(_){}
+    ytPlayer[_cue?'cueVideoById':'loadVideoById']({videoId:ytId,startSeconds:sec,suggestedQuality:'hd1080'});
     try{ fitPlayer(); }catch(_){}
     setTimeout(function(){
       if(isOff) return;   // ★その0.5秒の間に放送終了の画面へ移っていたら流さない（lab 4.69）
@@ -9337,13 +9719,16 @@ document.addEventListener('visibilitychange',function(){ if(!document.hidden&&Da
 // 復旧用: 再生が始まらず固まった場合（特にPCのbfキャッシュ復元時の黒画面）に
 // 現在の番組を正しい位置で再ロードする
 function forceResync(){
-  if(isOff || !userWantsPlay) return;
+  var rT=OWN.resumeT; OWN.resumeT=null;   // ★lab 4.97：戻りで器が位置を失った時の、離れた時の位置
+  if(isOff || !userWantsPlay){ OWN.reload=false; return; }
   // ★CMの途中＝CMを続きから流し直す（2026-11-26：飛ばさない。以前は次の番組へ進めていた）
   // ★位置は CM 自身の位置だけを使う。自前の動画が止まっている時は裏の YouTube（前の番組）の秒を拾い、CM の長さを超えて飛ばされていた（2026-11-26 lab 4.60 総点検）
-  if(CUR_CM){ var cmT=0; try{ cmT=OWN.active?(OWN.v.currentTime||0):((OWN.waitNet&&OWN.waitNet.t)||0); }catch(_){} loadVideo('cm~'+CUR_CM.vid, Math.floor(cmT), 'CMを読み込んでいます...'); try{ cmCountStart(); }catch(_){} return; }
+  if(CUR_CM){ var cmT=0; try{ cmT=(rT!=null)?rT:(OWN.active?(OWN.v.currentTime||0):((OWN.waitNet&&OWN.waitNet.t)||0)); }catch(_){} loadVideo('cm~'+CUR_CM.vid, Math.floor(cmT), 'CMを読み込んでいます...'); try{ cmCountStart(); }catch(_){} return; }
   if(isManual){
     if(typeof vCurrentId!=='undefined' && vCurrentId){
-      loadVideo(vCurrentId, (typeof vCurrentSec!=='undefined'?vCurrentSec:0)||0, '読み込み中...');
+      // ★lab 4.93：読み込んだ時の位置（0など）でなく、今の位置から読み直す（戻りで頭に巻き戻っていた。W4-05）
+      var cur=0; try{ cur=(rT!=null)?rT:(ytPlayer.getCurrentTime()||0); }catch(_){}
+      loadVideo(vCurrentId, cur>0?Math.floor(cur):((typeof vCurrentSec!=='undefined'?vCurrentSec:0)||0), '読み込み中...');
     }
   }else{
     var pos=nowPos();
@@ -9422,10 +9807,14 @@ function addTap(el,onTap){
     el.addEventListener('touchmove',function(e){
       if(Math.abs(e.touches[0].clientY-startY)>8||Math.abs(e.touches[0].clientX-startX)>8)moved=true;
     },{passive:true});
+    var tapAt=0;
     el.addEventListener('touchend',function(e){
-      if(!moved){e.preventDefault();onTap();}
+      if(!moved){e.preventDefault();tapAt=Date.now();onTap();}
     },{passive:false});
-    // タッチデバイスのclickは300ms遅延があるので使わない
+    // タッチデバイスのclickは300ms遅延があるので、指の操作には使わない
+    // ★lab 4.93：画面に触れるパソコン（タッチ対応の Windows・Chromebook）は、マウスやタッチパッドで押しても何も起きなかった（点検 M-01）。
+    //   マウスの click も受ける。指で押した時は上の preventDefault で click が来ないが、念のため指の直後0.7秒の click は捨てる（二重に動かない）
+    el.addEventListener('click',function(){ if(Date.now()-tapAt<700) return; onTap(); });
   }else{
     // マウス（PC/Mac）：通常のclickのみ
     el.addEventListener('click',function(){onTap();});
@@ -9488,6 +9877,15 @@ function clearNewProg(id){
 // ・使えるのは、iPhone/iPad はホーム画面から開いた時だけ（Safariのタブでは仕組みが無い）。テレビには無い
 var NTF={api:'https://vault.shisochan.net', pub:'BOAI4P1dqzSexXhiHgMeuMaWxP2G07Z5BfJTjqvsgJ46RRp2R-hhDxHh3B869VWVvKoPymJadUuxo4lsAzg_P1c', lab:/lab\.html/.test(location.pathname)};
 NTF.sw=NTF.lab?'sw-lab.js':'sw.js'; NTF.scope=NTF.lab?'./lab':'./';
+// ★lab 4.98（2026-12-06 依頼者「labだと画面真っ白で何も表示すらされない」）：通信が無いまま開いた時に案内を出すため、
+//   受け皿（sw-lab.js）を、お知らせを許したかに関係なく開くたびに登録する。受け皿はページを溜め込まない（開けなかった時だけ案内を返す）
+//   ダウンロード版はアプリの中に同じ案内を持っているので登録しない。1度も通信のある状態で開いていない端末では出せない
+// ★lab 5.03（2026-12-07 依頼者「両方やって」＝通信なしの案内を本番にも入れる）：lab だけでなく本番（sw.js）でも開くたびに登録する。
+//   テレビは登録しない：テレビのアプリは放送画面が読めない時に自分で開き直す（onReceivedError）。受け皿が案内を返すとその合図が来なくなる。
+//   テレビには通知も無いので、受け皿の要る物が無い。登録するのは lab と本番の画面（/・/index.html）だけ（check.html などは今までどおり）
+if((NTF.lab || /^\/(index\.html)?$/.test(location.pathname)) && !IS_STOREAPP && !IS_TVAPP && ('serviceWorker' in navigator)){
+  window.addEventListener('load',function(){ try{ navigator.serviceWorker.register(NTF.sw,{scope:NTF.scope}).catch(function(e){ try{ console.warn('[通信の案内] 受け皿を登録できない '+((e&&e.message)||e)); }catch(_){} }); }catch(_){} });
+}
 // ══ ダウンロード版（iPhone）の中の通知（2026-11-25）══
 // アプリの中（WKWebView）には Web の通知の仕組み（Service Worker・PushManager）が無い。
 // そのため、アプリの通知（Apple の APNs）で受け取る。端末の番号（トークン）は受付係の /push/apns に預ける。
@@ -9922,7 +10320,7 @@ function periodicCheck(){
   // ★番組境界の変化では強制切替しない：今の動画を最後まで再生し、終了時にonEndedがライブへ復帰させる。
   if(wasOff){
     // ★設定・使い方を開いたまま6時になった時は、裏で流さず閉じた時に流す（2026-11-26 lab 4.60 総点検）
-    try{ var _sp=document.getElementById('settings-panel'); if((_sp&&_sp.classList.contains('open'))||tourShown()||_holdWin) _holdPlay=true; }catch(_){}   // ★お知らせの窓を開いたままの時も（lab 4.69）
+    try{ var _sp=document.getElementById('settings-panel'); if((_sp&&_sp.classList.contains('open'))||tourShown()||_holdWin||igPanelOpen()) _holdPlay=true; }catch(_){}   // ★お知らせの窓を開いたままの時も（lab 4.69）
     playSchedule(pos.c,pos.p);
   }
 }
@@ -9996,6 +10394,22 @@ function initYTPlayer(){
   if(window.YT && window.YT.Player){
     onYouTubeIframeAPIReady();
   }
+}
+// ★lab 4.93：YouTube の部品（iframe_api とその本体）が1回読めないと、二度と読み直さず、
+//   自前の動画の番組も含めて何も流れなかった（点検 W4-02。YouTube だけ届かない Chrome で、押して36秒たっても再生の器が無いのを確かめた）。
+//   読めなかった時（_ytApiErr）か、20秒たっても揃わない時に、入口から読み直す。揃えば onReady が押して待っていた番組を流す
+var _ytApiAt=Date.now();
+function _ytApiWatch(){
+  if(ytInitialized) return;
+  if(window.YT&&window.YT.Player){ onYouTubeIframeAPIReady(); return; }
+  if(window._ytApiErr||Date.now()-_ytApiAt>20000){
+    window._ytApiErr=0; _ytApiAt=Date.now();
+    try{ var o=document.querySelectorAll('script[src^="https://www.youtube.com/"]'); for(var i=0;i<o.length;i++) o[i].parentNode.removeChild(o[i]); }catch(_){}
+    try{ window.YT=undefined; }catch(_){}   // 途中まで読めた印（YT.loading）が残ると、入口が本体を読みに行かない
+    var s=document.createElement('script'); s.src='https://www.youtube.com/iframe_api'; s.async=true;
+    (document.head||document.documentElement).appendChild(s);
+  }
+  setTimeout(_ytApiWatch,5000);
 }
 
 var isSilk=navigator.userAgent.indexOf('Silk')!==-1||navigator.userAgent.indexOf('AFT')!==-1;
@@ -10174,6 +10588,8 @@ function init(){
   setTimeout(setHdrVar,300); setTimeout(setHdrVar,1200);
   loadRemoteSchedule(); // Firestoreから番組表を取得（未設定なら何もしない）
   loadRemoteSponsors(); // スポンサー一覧も同じく（無ければ内蔵の一覧のまま）
+  // ★lab 4.93：番組表とスポンサーも CM と同じく1時間ごと・通信が戻った時に取り直す（点検 W3-02）
+  try{ setInterval(_remoteRefresh,3600000); window.addEventListener('online',_remoteRefresh); }catch(_){}
   try{ loadRemoteCms(); setInterval(function(){ try{ loadRemoteCms(); }catch(_){} },3600000); }catch(_){}   // ★CMの設定（2026-11-21）
   statsInit(); // 視聴計測（未設定なら何もしない）
   addTap(document.getElementById('ps-btn'),function(){ if(droidApplyColor(_bgNow.bg, true)) return; powerOn(); });   // ★Android 1.0.1：アプリの色と設定の色がずれていたら、そろえてから流す（lab 4.73）
@@ -10242,6 +10658,8 @@ function init(){
     var phoneLike=false;
     try{ phoneLike=IS_TVAPP||(navigator.maxTouchPoints||0)>0||/iP(hone|ad|od)|Android/.test(navigator.userAgent); }catch(_){}
     if(!phoneLike) return;
+    if(!_bgAt) _bgAt=Date.now();   // ★lab 4.93：裏に回った時刻（戻った時に、長く離れていたら放送の時計に合わせ直す。W4-05）
+    try{ if(OWN.active&&OWN.v){ var _lt=OWN.v.currentTime||0; if(_lt>0.5||!OWN.leaveT){ OWN.leaveT=_lt; _ownLog('裏へ 位置'+_lt.toFixed(1)); } } }catch(_){}   // ★lab 4.97：離れた時の位置（戻った時に器が位置を失っていないかを見る・A-6）
     try{ if(OWN.v&&!OWN.v.paused) OWN.v.pause(); }catch(_){}
     if(!(ytPlayer && ytReady)) return;
     try{ var st=ytPlayer.getPlayerState(); if(st===1||st===3) ytPlayer.pauseVideo(); }catch(_){}
@@ -10253,11 +10671,36 @@ function init(){
   //   しかも設定を開いたまま＝こちらで止めている間も「止まっている」と見て読み直していた。
   //   ・止めている間（設定・使い方）は何もしない。閉じた時に holdRelease がここを呼ぶ
   //   ・続けて呼ばれたら、前の回の予約を取り消して1回分にまとめる
-  var _rsT=[];
+  var _rsT=[], _bgAt=0, _bfBack=false;   // _bfBack＝ページが保存（bfキャッシュ）から戻された（lab 4.97）
   function resumeIfWanted(){
     _rsT.forEach(clearTimeout); _rsT=[];   // ★先に取り消す（止め中に前の予約が残ると、設定の裏で読み直していた）
     try{ if(playHeld()||pageHidden()) return; }catch(_){}
     if(!(ytPlayer && ytReady && !isOff && userWantsPlay)) return;
+    // ★lab 4.97（実機 A-6・2026-12-06）：スポンサーのバナーの先から戻ると、真っ暗なまま再生ボタンも効かなかった（iPhone）。
+    //   ページが保存（bfキャッシュ）から戻されると、WebKit は自前の動画の器を読み直し、位置を失う（WKWebView で 683秒→0秒を測った）。
+    //   その器へ「流せ」と言うだけでは立ち直らない時がある（同じ動画は作り直さない近道に入る）。保存から戻った時と、
+    //   位置を5秒より多く失っていた時は、同じ動画でも器を作り直して、放送の位置（番組表から選んだ番組は離れた位置）から流す
+    if(OWN.active&&OWN.v){
+      var lt=OWN.leaveT||0, ct=0; try{ ct=OWN.v.currentTime||0; }catch(_){}
+      // ★lab 5.03（2026-12-07 本番前の総点検・依頼者「両方やって」）：覚えた位置が、戻った後も残っていた。戻ってから番組表で別の番組
+      //   （CM）を選び、設定を開いて閉じると、新しい動画を前の番組の離れた位置から作り直していた（検査で「cm_sansho 246.0秒から」を測った）。
+      //   別の動画を読んだ時・位置を合わせ直した時（_ownLoad・seekTo）にも捨てる
+      var bf=_bfBack; _bfBack=false;   // 覚えた位置（leaveT）は、ここでは作り直した時だけ消す（5.03 からは _ownLoad・seekTo でも消す）。先に別の合図（focus）で来た時にここで消すと、続く「保存から戻った」の作り直しが0秒からになった
+      if(bf&&!(lt-ct>5)&&Date.now()-(OWN.rebuiltAt||0)<3000) bf=false;   // ★表に戻った合図で作り直した直後の「保存から戻った」合図では、2回目を作らない
+      if(bf||lt-ct>5){ _bgAt=0; OWN.rebuiltAt=Date.now(); OWN.leaveT=0; OWN.reload=true; OWN.resumeT=lt; _ownLog('戻り：器を作り直す 保存='+bf+' 離れた位置'+lt.toFixed(1)+' 今'+ct.toFixed(1)); forceResync(); return; }
+    }
+    _bfBack=false;
+    // ★lab 4.93：裏に長く（60秒より）いてから戻ると、止めた位置の続きを流し、放送の時計とずれたままだった
+    //   （夜に止めたテレビが朝に戻ると前夜の番組の続き。点検 W4-05）。放送の流れの番組（番組表から選んだ番組・CMでない）は、
+    //   時計と30秒以上ずれていたら、いま放送中の番組に合わせ直す。ちょっと切り替えただけの時は今までどおり続きから
+    var away=_bgAt?Date.now()-_bgAt:0; _bgAt=0;
+    if(away>60000&&!isManual&&!CUR_CM){
+      var pos=null; try{ pos=nowPos(); }catch(_){}
+      if(pos){
+        var drift=Infinity; try{ if(vC===pos.c&&vP===pos.p) drift=Math.abs((ytPlayer.getCurrentTime()||0)-esOf(pos.c,pos.p)); }catch(_){}
+        if(drift>30){ playSchedule(pos.c,pos.p); return; }
+      }
+    }
     try{ if(ytPlayer.getPlayerState()!==1) ytPlayer.playVideo(); }catch(_){}
     // iOSは一度で再生されないことがあるため少し遅延して再試行
     _rsT[0]=setTimeout(function(){
@@ -10282,7 +10725,12 @@ function init(){
     if(!document.hidden) resumeIfWanted(); else pauseInBackground();
   });
   window.addEventListener('pagehide',function(){ _visProof=false; pauseInBackground(); });
-  window.addEventListener('pageshow',function(e){ try{ appThemeNative(_bgNow.bg); }catch(_){} resumeIfWanted(); });   // ★ヘルプ・規約（帯は緑）から戻った時に帯の色を戻す（2026-11-26 lab 4.60 総点検）
+  window.addEventListener('pageshow',function(e){ try{ appThemeNative(_bgNow.bg); }catch(_){} if(e&&e.persisted){ _bfBack=true; _ownLog('保存から戻った'); }
+    // ★lab 4.97（実機 C-1・C-2）：設定を開いたまま規約・使い方へ移り、「もどる」で戻ると真っ暗で再生ボタンも効かなかった。
+    // ★lab 4.99（2026-12-06 依頼者「本来なら設定画面に戻るはずが、それを飛ばして動画の画面に戻った。これはおかしいだろ」）：
+    //   4.97 は戻った時に設定を閉じていた。設定は開いたまま見せ、閉じた時に続きを流す（止めは設定を開いた時の物がそのまま効く）
+    try{ if(sessionStorage.getItem('shiso_fromSet')==='1'){ sessionStorage.removeItem('shiso_fromSet'); var _sp=document.getElementById('settings-panel'); if(_sp&&_sp.classList.contains('open')) _ownLog('設定から戻った：設定を開いたまま（閉じると続きを流す）'); } }catch(_){}
+    resumeIfWanted(); });   // ★ヘルプ・規約（帯は緑）から戻った時に帯の色を戻す（2026-11-26 lab 4.60 総点検）
   window.addEventListener('focus',function(){ resumeIfWanted(); });
   // Now Playingセッション抑制（Dynamic Islandインジケーター非表示の試み）
   if('mediaSession' in navigator){
@@ -10292,16 +10740,20 @@ function init(){
 
   // 再読み込み時にYT APIが既にロード済みの場合の対応
   setTimeout(initYTPlayer, 100);
+  setTimeout(_ytApiWatch, 5000);   // ★lab 4.93：YouTube の部品が読めなかった時に読み直す（W4-02）
 
   // スポンサーページから戻って再読込された場合: 電源画面をスキップして放送再開
   // （bfキャッシュが効けばpageshowで復元、効かない場合のフォールバック）
   (function(){
     var _resume=false;
+    var _reSet=false;   // ★lab 4.99：設定から移って読み直しで戻った（C-1）
     // ★Android 1.0.1 の色の係で開き直した時（scres=1）は続きから流す。印は URL から外す（読み直しで繰り返さない・lab 4.73）
     try{ var _q=new URLSearchParams(location.search); if(_q.has('scres')||_q.has('scapp')||_q.has('scc')||_q.has('scm')){ if(_q.get('scres')==='1'&&SC_DROID) _resume=true; _q.delete('scres'); _q.delete('scapp'); _q.delete('scc'); _q.delete('scm'); var _qs=_q.toString(); history.replaceState(history.state,'',location.pathname+(_qs?'?'+_qs:'')+location.hash); } }catch(_){}
     try{
       if(sessionStorage.getItem('shiso_resume')==='1') _resume=true;
       sessionStorage.removeItem('shiso_resume');
+      if(sessionStorage.getItem('shiso_fromSet')==='1') _reSet=true;   // ★lab 4.99：設定から移って読み直しで戻った＝放送を始めた後で設定を開き直す（C-1）
+      sessionStorage.removeItem('shiso_fromSet');
     }catch(_){}
     // ★lab 4.84：ダウンロード版で「すぐに放送を始める」を選んだ人は、放送開始の画面を出さずに始める
     //   （依頼者 2026-12-02。アプリは押す前でも音つきで流せる作り＝iPhone・Android とも Capacitor の設定で確認）
@@ -10334,7 +10786,7 @@ function init(){
     }catch(_){}
     if(_resume){
       var _resumeWait=function(){
-        if(ytReady){ powerOn(); }
+        if(ytReady){ powerOn(); if(_reSet){ try{ _ownLog('設定から戻った（読み直し）：設定を開き直す'); _openSettingsPanel(); }catch(_){} } }
         else setTimeout(_resumeWait,150);
       };
       setTimeout(_resumeWait,200);
@@ -10448,6 +10900,7 @@ function init(){
       // 印を付けて毎回取りに行かせる（テレビには再読み込みの手段が無いため）
       if(IS_TVAPP && openSiteViewer('terms.html?t='+Date.now())) return;
       setResumeFlag();
+      try{ sessionStorage.setItem('shiso_fromSet','1'); }catch(_){}   // ★lab 4.97：設定から移った印（★lab 4.99：戻ったら設定の画面を見せる・C-1）
       location.href='terms.html';
     });
   })();
@@ -10465,6 +10918,7 @@ function init(){
       //   ヘルプが窓の中だけ古いままだった）。毎回取りに行かせる
       if(IS_TVAPP && openSiteViewer('help.html?t='+Date.now())) return;
       setResumeFlag();
+      try{ sessionStorage.setItem('shiso_fromSet','1'); }catch(_){}   // ★lab 4.97：設定から移った印（C-1）
       location.href='help.html';
     });
   })();
