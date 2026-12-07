@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="しそチャンNET">
 <title>詳しい説明とヘルプ | しそチャンNET</title>
-<link rel="stylesheet" href="sub-lab.css">
+<link rel="stylesheet" href="sub-lab.css?v=5.05">
 <script>
 /* ダウンロード版（iPhone）の中で開いた時だけ：このページの地は緑なので、アプリ側の上下の帯も緑にしてもらう（2026-11-26）。本体に戻ると本体が今の色を伝え直す */
 (function(){ function t(){ try{ if(/ShisochanApp\//.test(navigator.userAgent)&&window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.scTheme) webkit.messageHandlers.scTheme.postMessage('#1e3a28'); }catch(_){} }
@@ -20,6 +20,7 @@
 </script>
 </head>
 <body>
+<div class="screen">
 
 <div class="topbar">
   <button class="back-btn" onclick="goBack()">◀ もどる</button>
@@ -190,6 +191,7 @@ if(/ShisochanApp\/|ShisochanDroid\//.test(navigator.userAgent)) document.getElem
 <p class="foot">しそチャンNET<br>お問い合わせは、アプリの設定画面からお願いします。</p>
 </div><!-- /wrap -->
 
-<script src="sub-lab.js"></script>
+</div><!-- /screen -->
+<script src="sub-lab.js?v=5.05"></script>
 </body>
 </html>

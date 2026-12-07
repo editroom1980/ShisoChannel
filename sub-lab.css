@@ -13,15 +13,25 @@
   --gold:#c8992a; --gold2:#e8b84a; --shu:#c24a24;
 }
 *{box-sizing:border-box;margin:0;padding:0;}
-html{background:var(--forest);-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+html{background:var(--forest);-webkit-text-size-adjust:100%;text-size-adjust:100%;height:100%;overflow:hidden;}
 body{
   background:var(--forest);color:#fff;
   font-family:'Zen Maru Gothic','Zen Kaku Gothic New','Noto Sans JP',sans-serif;
   font-size:15px;line-height:1.75;font-weight:500;
-  padding-top:env(safe-area-inset-top);
-  padding-bottom:calc(env(safe-area-inset-bottom) + 28px);
-  padding-left:max(12px, env(safe-area-inset-left));
-  padding-right:max(12px, env(safe-area-inset-right));
+  height:100%;overflow:hidden;
+}
+/* ── 画面の箱（2026-12-07 lab 5.05：iPhone のノッチ付近のぼやけの根治） ──
+   ページ（html・body）自体を動かすと、iPhone は上の端（時計や電池の帯の下）へ流れ込んだ中身をぼかし、
+   そこにある「もどる」と題までぼけた（依頼者の実機の写真 2026-12-07 11:41）。
+   全体の決まり（~/.claude/CLAUDE.md 11節の5）どおり、画面の箱を固定し、動くのはこの箱の中だけにする。
+   この作りは出荷前の検査 C29 が見張る（欠けたページは commit で止まる） */
+.screen{
+  position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;bottom:0;
+  overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  background:var(--forest);
+  padding-bottom:calc(env(safe-area-inset-bottom,0px) + 28px);
+  padding-left:max(12px, env(safe-area-inset-left,0px));
+  padding-right:max(12px, env(safe-area-inset-right,0px));
 }
 :lang(ja){line-break:strict;}
 /* 上の安全域（時計や電池の帯の下）を地と同じ色で塗る＝流れた字が帯の裏に透けない */
@@ -29,7 +39,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area
 
 /* ── 上の帯（もどる・題） ── */
 .topbar{
-  position:sticky;top:env(safe-area-inset-top);z-index:10;
+  position:sticky;top:0;z-index:10;
   display:flex;align-items:center;gap:12px;height:56px;
   margin:0 -12px;padding:0 12px;background:var(--forest);
 }
