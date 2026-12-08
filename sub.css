@@ -1,0 +1,125 @@
+/* ══════════════════════════════════════════════════════════════
+   付属のページ（詳しい説明とヘルプ・ご利用にあたって・プライバシーポリシー）の共通の形
+   2026-12-07 lab：アプリの今の画面（新デザイン A案の設定の画面）に合わせて作り直した。
+   値の出どころは lab.html の設定の画面（.set-sec・.set-sec-ttl・.set-link・:root の --paper ほか）。
+   色・角・字の大きさをここ1か所だけに書く（3つのページはこれを読むだけ）。
+   ══════════════════════════════════════════════════════════════ */
+@import url('https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap');
+
+:root{
+  color-scheme: only light;                 /* テレビのブラウザの強制ダークモードで色が反転しないように */
+  --forest:#1e3a28;                         /* 地（アプリの深緑） */
+  --paper:#fbf6ea; --ink:#1f2a24; --ink2:#57524a; --rule:#ebe2d0; --hl:#fdf0cf;  /* 札（設定の画面と同じ） */
+  --gold:#c8992a; --gold2:#e8b84a; --shu:#c24a24;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{background:var(--forest);-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+body{
+  background:var(--forest);color:#fff;
+  font-family:'Zen Maru Gothic','Zen Kaku Gothic New','Noto Sans JP',sans-serif;
+  font-size:15px;line-height:1.75;font-weight:500;
+  padding-bottom:calc(env(safe-area-inset-bottom,0px) + 28px);
+  padding-left:max(12px, env(safe-area-inset-left,0px));
+  padding-right:max(12px, env(safe-area-inset-right,0px));
+}
+:lang(ja){line-break:strict;}
+
+/* ── 上の帯（もどる・題）：時計や電池の帯（上の安全域）ごと覆う本物の箱を、画面の一番上に貼り付ける ──
+   2026-12-07 lab 5.06：iPhone（iOS 26）のノッチ付近のぼやけの根治。
+   iOS 26 のホーム画面のアプリは、画面の上の端の真ん中から 4px 下の1点に「fixed か sticky の本物の箱
+   （幅は画面のほぼ全部・背景は不透明）」があれば、時計の帯をその箱の色で塗り、無ければぼかす
+   （WebKit の LocalFrameView::fixedContainerEdges。資料：github.com/rexdotsh/ios-pwa-top-blur）。
+   5.04・5.05 は、その点にあったのが body::before（つけたしの塗り）で、判定は持ち主の body（動く箱）になり、ぼけた。
+   本体（lab.html の .header：sticky・top:0・padding-top に安全域）と同じ作りにする。
+   5.05 の「画面の高さの固定の箱（bottom:0）」は、iOS 26 のホーム画面では下が安全域の分だけ短くなるので使わない */
+.topbar{
+  position:sticky;top:0;z-index:10;
+  display:flex;align-items:center;gap:12px;
+  min-height:calc(56px + env(safe-area-inset-top,0px));
+  padding:env(safe-area-inset-top,0px) max(12px, env(safe-area-inset-right,0px)) 0 max(12px, env(safe-area-inset-left,0px));
+  margin:0 calc(-1 * max(12px, env(safe-area-inset-right,0px))) 0 calc(-1 * max(12px, env(safe-area-inset-left,0px)));
+  background:var(--forest);
+}
+.back-btn{
+  display:inline-flex;align-items:center;gap:6px;flex:none;
+  height:38px;padding:0 18px;border:none;border-radius:99px;
+  background:var(--gold);color:var(--ink);
+  font-family:inherit;font-size:15px;font-weight:900;letter-spacing:.06em;line-height:1;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;
+}
+.back-btn:active{opacity:.75;}
+.back-btn:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px;}
+.topbar-ttl{font-size:16px;font-weight:900;letter-spacing:.2em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+/* ── ページの頭 ── */
+.wrap{max-width:460px;margin:0 auto;}
+.head{padding:6px 2px 14px;}
+h1{font-size:22px;font-weight:900;letter-spacing:.06em;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere;}
+.bk{display:inline-block;}
+.lead{font-size:14px;color:rgba(255,255,255,.78);margin-top:6px;line-height:1.7;}
+.upd{font-size:12px;color:rgba(255,255,255,.6);margin-top:4px;}
+
+/* ── 札（設定の画面の .set-sec と同じ） ── */
+.card{background:var(--paper);color:var(--ink);border-radius:12px;padding:12px 14px 14px;margin-bottom:8px;}
+.card h2{
+  display:inline-block;max-width:100%;
+  padding:3px 14px;border-radius:99px;background:var(--gold2);color:var(--ink);
+  font-size:13.5px;font-weight:900;letter-spacing:.1em;line-height:1.45;
+  margin-bottom:10px;word-break:keep-all;overflow-wrap:anywhere;
+}
+.card p{margin-bottom:9px;}
+.card p:last-child,.card ul:last-child,.card ol:last-child,.card .note:last-child{margin-bottom:0;}
+.card b{font-weight:700;}
+.card a{color:#1f6b52;text-underline-offset:3px;}
+.small{font-size:13px;color:var(--ink2);line-height:1.65;}
+.note{background:var(--hl);border-radius:8px;padding:10px 12px;margin:10px 0;font-size:14px;line-height:1.7;}
+.note b{color:var(--shu);}
+.card ul.dots{margin:0 0 9px 1.2em;}
+.card ul.dots li{margin-bottom:5px;}
+
+/* ── 行の並び（設定の画面の .set-link と同じ組み：題は太く、説明は小さく灰色） ── */
+.rows{list-style:none;}
+.rows>li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--rule);}
+.rows>li:first-child{padding-top:2px;}
+.rows>li:last-child{border-bottom:none;padding-bottom:0;}
+.rows .t{min-width:0;flex:1;}
+.rows .t>b{display:block;font-size:15px;font-weight:700;line-height:1.45;}
+.rows .t>span{display:block;font-size:13px;color:var(--ink2);line-height:1.65;margin-top:2px;}
+/* 番号：順に進む手順は金の丸、画面の絵の印と対になる番号は朱の丸 */
+.num,.pin{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;
+  font-size:14px;font-weight:900;line-height:1;}
+.num{background:var(--gold2);color:var(--ink);margin-top:-1px;}
+.pin{background:var(--shu);color:#fff;box-shadow:0 0 0 2px #fff;margin-top:-1px;}
+.ico{flex:none;width:40px;height:40px;margin-top:-2px;}
+
+/* ── 画面の絵 ── */
+figure{margin:10px auto 12px;text-align:center;}
+figure img{display:block;margin:0 auto;width:100%;height:auto;border-radius:10px;box-shadow:0 0 0 1px var(--rule);}
+figure.s img{max-width:210px;}
+figure.m img{max-width:260px;}
+figcaption{font-size:12px;color:var(--ink2);margin-top:6px;}
+.marks{position:relative;max-width:393px;margin:0 auto;}
+.marks .pin{position:absolute;transform:translate(-50%,-50%);margin:0;}
+.hint{font-size:12px;color:var(--ink2);margin:-4px 0 8px;}
+
+/* ── 規約・プライバシーの囲みと、折らない塊（元のページの .box・.nb をそのまま受ける） ── */
+.box{background:var(--hl);border-radius:8px;padding:10px 12px;margin:0 0 10px;}
+.box p:last-child{margin-bottom:0;}
+.box b{color:var(--shu);}
+.nb{white-space:nowrap;}
+.card h3{font-size:14.5px;font-weight:700;margin:12px 0 4px;}
+
+.foot{font-size:13px;color:rgba(255,255,255,.62);line-height:1.8;text-align:center;margin-top:16px;}
+
+/* ── 広い画面（スマホの横・パソコン・テレビ）：札を段に分ける。列の幅は460pxで固定＝折り返す位置がどの幅でも同じ ── */
+@media (min-width:760px){
+  .wrap{max-width:none;}
+  .hint{display:none;}   /* 広い画面は指で広げないので出さない */
+  .head{max-width:960px;margin:0 auto;}
+  .cols{column-width:460px;column-gap:16px;max-width:936px;margin:0 auto;}
+  .cols .card{break-inside:avoid;-webkit-column-break-inside:avoid;width:460px;}
+}
+@media (min-width:1490px){
+  .head{max-width:1412px;}
+  .cols{max-width:1412px;}
+}

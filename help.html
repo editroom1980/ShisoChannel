@@ -2,208 +2,18 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<!-- このページは図を細かく見られるよう、指で広げて拡大できるようにしてある（2026-08-10指示） -->
+<!-- 本番 4.10（lab 5.06 の help-lab.html から移した。直すときは help-lab.html を先に直す） -->
+<!-- 画面の絵を指で広げて見られるよう、拡大は止めない（2026-08-10 指示を引き継ぐ） -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#1e3a28">
-<!-- テレビ(Google TV等)のブラウザの「強制ダークモード」が色を勝手に反転させるのを止める
-     （2026-08-11 実機で図の色が崩れて表示された対策。本体lab/indexと同じ指定） -->
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1e3a28">
 <meta name="color-scheme" content="only light">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="しそチャンNET">
-<title>しそチャンNET の使い方</title>
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap');
-:root{
-  color-scheme: only light;  /* 強制ダークモード対策（metaと二重で確実に） */
-  --forest:#1e3a28;--green2:#3d7a54;--green4:#a8d5b5;--green5:#e4f2e8;
-  --gold:#c8992a;--gold2:#e8b84a;--white:#fff;--band:#2f5f42;
-  --text:#1a2520;--text2:#4a5e52;--text3:#8aa090;
-}
-*{box-sizing:border-box;margin:0;padding:0;}
-html{background:var(--forest);}
-body{
-  background:var(--forest);color:#fff;
-  font-family:'Zen Kaku Gothic New','Noto Sans JP',sans-serif;
-  font-size:16px;line-height:1.8;
-  -webkit-text-size-adjust:100%;
-  padding-top:env(safe-area-inset-top);
-  padding-bottom:calc(env(safe-area-inset-bottom) + 24px);
-  padding-left:max(14px, env(safe-area-inset-left));
-  padding-right:max(14px, env(safe-area-inset-right));
-}
-
-/* ── 上部の戻るバー（常に出しておく） ── */
-.topbar{
-  position:sticky;top:0;z-index:10;
-  margin:0 -14px 18px;padding:10px 14px;
-  background:var(--forest);
-  border-bottom:1px solid rgba(255,255,255,0.15);
-  display:flex;align-items:center;gap:12px;
-}
-.back-btn{
-  display:inline-flex;align-items:center;gap:6px;
-  background:var(--gold);color:var(--forest);
-  border:none;border-radius:6px;padding:10px 16px;
-  font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;
-  -webkit-tap-highlight-color:transparent;
-}
-.back-btn:active{opacity:.8;}
-.topbar-ttl{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);letter-spacing:1px;}
-
-h1{font-size:24px;font-weight:700;letter-spacing:1px;margin:6px 0 4px;}
-.lead{font-size:15px;color:rgba(255,255,255,.72);margin-bottom:26px;line-height:1.7;}
-
-/* ── 各項目 ── */
-section{margin-bottom:30px;}
-h2{
-  display:inline-block;font-size:17px;font-weight:700;letter-spacing:1px;
-  color:var(--forest);background:var(--gold2);
-  border-radius:6px;padding:6px 14px;margin-bottom:14px;
-  box-shadow:0 1px 4px rgba(0,0,0,.25);
-}
-p{margin-bottom:12px;}
-.note{
-  background:rgba(255,255,255,.07);border-left:4px solid var(--gold2);
-  border-radius:0 6px 6px 0;padding:12px 14px;margin:14px 0;
-  font-size:15px;line-height:1.7;color:rgba(255,255,255,.9);
-}
-.note b{color:var(--gold2);}
-
-/* ── 番号つきの説明 ── */
-ol.steps{list-style:none;counter-reset:s;margin:14px 0;}
-ol.steps li{
-  counter-increment:s;position:relative;
-  padding:12px 0 12px 44px;
-  border-bottom:1px solid rgba(255,255,255,.12);
-}
-ol.steps li:last-child{border-bottom:none;}
-ol.steps li::before{
-  content:counter(s);position:absolute;left:0;top:12px;
-  width:30px;height:30px;border-radius:50%;
-  background:var(--gold2);color:var(--forest);
-  font-weight:700;font-size:15px;
-  display:flex;align-items:center;justify-content:center;
-}
-ol.steps b{display:block;font-size:16px;margin-bottom:2px;}
-ol.steps span{font-size:14px;color:rgba(255,255,255,.68);line-height:1.6;}
-
-/* ── 図 ── */
-figure{margin:16px 0 18px;}
-figure svg{width:100%;height:auto;display:block;border-radius:8px;background:#16301f;}
-.hint{font-size:13px;color:var(--gold2);margin:-6px 0 10px;}
-figcaption{font-size:13px;color:rgba(255,255,255,.55);margin-top:8px;text-align:center;}
-
-/* ── ボタンの説明表 ── */
-.btns{margin:14px 0;}
-.btns div{
-  display:flex;align-items:center;gap:14px;
-  padding:11px 0;border-bottom:1px solid rgba(255,255,255,.12);
-}
-.btns div:last-child{border-bottom:none;}
-.btns i{
-  flex-shrink:0;width:46px;height:46px;border-radius:8px;
-  background:#fff;color:var(--green2);
-  display:flex;align-items:center;justify-content:center;
-}
-.btns i svg{width:28px;height:28px;fill:currentColor;}
-.btns p{margin:0;font-size:15px;line-height:1.6;}
-.btns p b{display:block;font-size:16px;}
-.btns p span{font-size:14px;color:rgba(255,255,255,.68);}
-
-hr{border:none;border-top:1px solid rgba(255,255,255,.15);margin:26px 0;}
-.foot{font-size:14px;color:rgba(255,255,255,.5);line-height:1.8;text-align:center;margin-top:10px;}
-
-/* ══════════════════════════════════════════════════════
-   ここから：画面の大きさに合わせた詰め方（2026-08-15指示）
-   「画面に合った大きさで、1画面になるべく多く収める」
-   ══════════════════════════════════════════════════════ */
-
-/* ── ① 図を引き伸ばさない ──
-   図の中身は300pxと720pxで描いてある。width:100%だけだと、広い画面で
-   1252pxまで伸びて画面を1枚まるごと潰していた（2026-08-15実測）。
-   中身の実寸を上限にすると、大きい画面でも読みやすい大きさで止まる */
-figure.fig-s svg{max-width:300px;margin:0 auto;}
-figure.fig-l svg{max-width:720px;margin:0 auto;}
-/* 段組みの中では、図は列の幅いっぱいまで（列からはみ出させない） */
-@media (min-width:990px){ figure.fig-l svg{max-width:100%;} }
-
-/* ── ② スマホ：余白と行間を詰めて、1画面に多く入れる ──
-   字の大きさは変えない（読みやすさは落とさない）。減らすのは
-   行間・節の間・図の余白だけ */
-body{line-height:1.7;}
-section{margin-bottom:20px;}
-h1{font-size:22px;margin:4px 0 2px;}
-.lead{margin-bottom:16px;line-height:1.6;}
-h2{margin-bottom:10px;padding:5px 12px;}
-p{margin-bottom:9px;}
-.note{padding:10px 12px;margin:10px 0;line-height:1.6;}
-figure{margin:10px 0 12px;}
-figcaption{margin-top:5px;}
-ol.steps{margin:10px 0;}
-ol.steps li{padding:9px 0 9px 40px;}
-ol.steps li::before{top:9px;width:27px;height:27px;font-size:14px;}
-.btns div{padding:8px 0;gap:12px;}
-.btns i{width:40px;height:40px;}
-.btns i svg{width:24px;height:24px;}
-hr{margin:18px 0;}
-
-/* ── ③ 広い画面（パソコン・テレビ）：2段組みにする ──
-   横に長い画面で1列に流すと、行が長すぎて読みにくく、縦に
-   8画面分も伸びていた（2026-08-15実測）。2列にすると縦が半分になり、
-   横幅も読みやすい長さに収まる。
-   節の途中で列が変わらないよう break-inside:avoid を付ける */
-/* ── スマホの横向き等（760〜989px）：ここも2段にする ──
-   1列だと行が816pxと長すぎて読みにくく、縦に10画面以上伸びていた（2026-08-15実測）。
-   この帯の列の幅は380px（画面が狭く460pxを2列は入らないため） */
-@media (min-width:760px) and (max-width:989px){
-  body{font-size:15px;line-height:1.65;}
-  .wrap{max-width:800px;margin:0 auto;}
-  .cols{column-count:2;column-gap:40px;
-        column-rule:1px solid rgba(255,255,255,.12);}
-  .cols section{break-inside:avoid;-webkit-column-break-inside:avoid;margin-bottom:18px;}
-  figure.fig-l svg{max-width:100%;}
-  .hint{display:none;}
-}
-
-/* ★列の幅は460pxに固定する。列の幅が画面ごとに変わると折り返す位置も変わり、
-   ある幅で「行末に2文字だけ残る」を直しても別の幅で再発する（2026-08-15実測：
-   1280で直したら1920で2か所再発）。幅を固定すれば、文章の直しは1回で全幅に効く。
-     2列 = 460×2 + すき間40 = 960
-     3列 = 460×3 + すき間40×2 = 1460 */
-@media (min-width:990px){
-  body{font-size:15px;line-height:1.65;}
-  .wrap{max-width:960px;margin:0 auto;}
-  .cols{
-    column-count:2;column-gap:40px;
-    /* 列の境目に細い線を引くと、どちらの列を読むのか迷わない */
-    column-rule:1px solid rgba(255,255,255,.12);
-  }
-  .cols section{
-    break-inside:avoid;-webkit-column-break-inside:avoid;
-    margin-bottom:18px;
-  }
-  h1{font-size:26px;}
-  .lead{font-size:14px;margin-bottom:18px;}
-  h2{font-size:16px;}
-  .note{font-size:14px;}
-  ol.steps b{font-size:15px;}
-  ol.steps span{font-size:13px;}
-  .btns p b{font-size:15px;}
-  .btns p span{font-size:13px;}
-  /* 広い画面では指で広げられないので、この案内は出さない */
-  .hint{display:none;}
-  .foot{margin-top:18px;}
-}
-
-/* ── ④ とても広い画面（テレビの1920など）：3段組み。列の幅は460pxのまま ── */
-@media (min-width:1490px){
-  .wrap{max-width:1460px;}
-  .cols{column-count:3;}
-}
-</style>
+<title>詳しい説明とヘルプ | しそチャンNET</title>
+<link rel="stylesheet" href="sub.css?v=4.10">
 <script>
-/* ダウンロード版（iPhone）の中で開いた時だけ：このページの地は緑なので、アプリ側の上下の帯も緑にしてもらう（2026-11-26）。
-   本体のページで色を変えていても、ここだけ帯が選んだ色のまま残らないように。本体に戻ると本体が今の色を伝え直す */
+/* ダウンロード版（iPhone）の中で開いた時だけ：このページの地は緑なので、アプリ側の上下の帯も緑にしてもらう（2026-11-26）。本体に戻ると本体が今の色を伝え直す */
 (function(){ function t(){ try{ if(/ShisochanApp\//.test(navigator.userAgent)&&window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.scTheme) webkit.messageHandlers.scTheme.postMessage('#1e3a28'); }catch(_){} }
   t(); window.addEventListener('pageshow',t); })();
 </script>
@@ -212,234 +22,126 @@ hr{margin:18px 0;}
 
 <div class="topbar">
   <button class="back-btn" onclick="goBack()">◀ もどる</button>
-  <span class="topbar-ttl">使い方</span>
+  <span class="topbar-ttl">詳しい説明とヘルプ</span>
 </div>
 
 <div class="wrap">
-<h1>しそチャンNET の使い方</h1>
-<p class="lead">はじめての方でも迷わないように、画面の見かたと操作を順にご説明します。</p>
+<div class="head">
+  <h1><span class="bk">詳しい説明と</span><span class="bk">ヘルプ</span></h1>
+  <p class="lead">画面の見かたと操作、困ったときの直し方をまとめています。</p>
+</div>
 
 <div class="cols">
 
-<!-- ══ 1 ══ -->
-<section>
-  <h2>しそチャンNET とは</h2>
-  <p>宍粟市のできごとや行事をお届けするインターネット放送局です。</p>
-  <div class="note">
-    放送は毎日 <b>朝6時から夜12時まで</b>。<br>
-    テレビと同じく、時間になると番組がひとりでに切り替わります。
-  </div>
+<section class="card">
+  <h2>しそチャンNETとは</h2>
+  <p>宍粟市のできごとや行事をお届けする、市民のインターネット放送局です。</p>
+  <div class="note">放送は毎日、<b>朝6時から夜12時まで</b>です。テレビと同じように、時間になると番組がひとりでに切り替わります。</div>
 </section>
 
-<!-- ══ 2 ══ -->
-<section>
+<section class="card">
   <h2>放送をはじめる</h2>
-  <p>アプリを開くと下の画面が出ます。まん中の金色のボタンを押してください。</p>
-  <figure class="fig-s">
-    <svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="起動画面のイメージ">
-      <rect width="300" height="300" fill="#1e3a28"/>
-      <text x="150" y="92" text-anchor="middle" font-size="21" font-weight="700" fill="#fff">しそチャン<tspan fill="#e8b84a">NET</tspan></text>
-      <rect x="108" y="106" width="84" height="20" rx="4" fill="none" stroke="#e8b84a" stroke-width="1.5"/>
-      <text x="150" y="120" text-anchor="middle" font-size="10" font-weight="700" fill="#e8b84a">試験放送中</text>
-      <text x="150" y="158" text-anchor="middle" font-size="13" fill="rgba(255,255,255,.65)">2026年8月10日</text>
-      <text x="150" y="186" text-anchor="middle" font-size="26" fill="#fff" letter-spacing="2">10:30:00</text>
-      <rect x="88" y="208" width="124" height="40" rx="5" fill="#c8992a"/>
-      <text x="150" y="234" text-anchor="middle" font-size="15" font-weight="700" fill="#1e3a28">▶ 放送開始</text>
-      <path d="M150 268 L150 254 M144 260 L150 254 L156 260" stroke="#e8b84a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-      <text x="150" y="284" text-anchor="middle" font-size="12" fill="#e8b84a">ここを押します</text>
-    </svg>
+  <p>アプリを開くと、この画面が出ます。まん中の金色のボタンを押すと、いま放送中の番組が始まります。</p>
+  <figure class="s">
+    <img src="help_img/h1207_power.jpg" width="626" height="1428" alt="アプリを開いたときの画面。まん中に金色の放送開始のボタンがあります">
     <figcaption>アプリを開いたときの画面</figcaption>
   </figure>
-  <p>押すと、いま放送中の番組がすぐに始まります。</p>
+  <p class="small">ダウンロード版では、設定の「すぐに放送を始める」を入れると、この画面を出さずに番組が始まります。</p>
 </section>
 
-<!-- ══ 3 ══ -->
-<section>
+<section class="card">
   <h2>画面の見かた</h2>
   <p class="hint">指で広げると大きくできます</p>
-  <figure class="fig-l">
-    <svg viewBox="0 0 720 566" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="放送中の画面と各部の説明">
-      <rect width="720" height="566" fill="#16301f"/>
-      <!-- ── 左：画面のイメージ ── -->
-      <g transform="translate(6,6)">
-        <rect width="335" height="554" rx="6" fill="#1e3a28"/>
-        <!-- ヘッダー -->
-        <text x="10" y="24" font-size="13" font-weight="700" fill="#fff">しそチャン<tspan fill="#e8b84a">NET</tspan></text>
-        <rect x="205" y="9" width="64" height="17" rx="4" fill="rgba(0,0,0,.2)" stroke="#e8b84a" stroke-width="1.1"/>
-        <circle cx="214" cy="17" r="2.6" fill="#e8b84a"/>
-        <text x="222" y="21" font-size="7.5" font-weight="700" fill="#e8b84a">試験放送中</text>
-        <circle cx="300" cy="17" r="7.5" fill="none" stroke="#fff" stroke-width="1.5"/>
-        <circle cx="300" cy="17" r="2.6" fill="none" stroke="#fff" stroke-width="1.5"/>
-        <!-- バナー -->
-        <rect x="7" y="31" width="321" height="27" rx="4" fill="#c9a06a"/>
-        <text x="167" y="49" text-anchor="middle" font-size="11" font-weight="700" fill="#5c4436">広　告</text>
-        <!-- タイトルバー -->
-        <rect x="7" y="63" width="321" height="26" rx="5" fill="#fff"/>
-        <circle cx="21" cy="76" r="3.4" fill="#b83030"/>
-        <text x="30" y="80" font-size="9" font-weight="700" fill="#b83030">LIVE</text>
-        <text x="62" y="80" font-size="10" font-weight="700" fill="#1a2520">四季で見る宍粟市</text>
-        <!-- 映像 -->
-        <rect x="7" y="89" width="321" height="181" fill="#0d1b12"/>
-        <path d="M156 168 L156 192 L180 180 Z" fill="rgba(255,255,255,.5)"/>
-        <!-- 操作バー -->
-        <rect x="7" y="272" width="321" height="34" rx="5" fill="#fff"/>
-        <path d="M19 283 L19 295 L29 289 Z" fill="#3d7a54"/>
-        <text x="46" y="293" font-size="11" fill="#3d7a54">↺30</text>
-        <text x="79" y="293" font-size="11" fill="#3d7a54">↻30</text>
-        <rect x="110" y="287" width="145" height="4" rx="2" fill="#e4f2e8"/>
-        <rect x="110" y="287" width="60" height="4" rx="2" fill="#3d7a54"/>
-        <path d="M270 284 L270 294 L275 294 L282 300 L282 278 L275 284 Z" fill="#3d7a54"/>
-        <rect x="300" y="282" width="14" height="14" fill="none" stroke="#3d7a54" stroke-width="2.2"/>
-        <!-- 番組表 -->
-        <rect x="7" y="312" width="321" height="150" rx="5" fill="#fff"/>
-        <rect x="7" y="312" width="321" height="25" rx="5" fill="#2f5f42"/>
-        <rect x="7" y="328" width="321" height="9" fill="#2f5f42"/>
-        <text x="18" y="329" font-size="10" font-weight="700" fill="#fff" letter-spacing="2">番 組 表</text>
-        <text x="18" y="354" font-size="8" fill="#8aa090">06:00 | 07:00 | 08:00 | 09:00 | 10:00</text>
-        <text x="18" y="371" font-size="10" font-weight="700" fill="#1a2520">しそチャンNET始まります！</text>
-        <text x="18" y="385" font-size="8.5" fill="#3d7a54">お知らせ<tspan fill="#8aa090"> / 12分</tspan></text>
-        <line x1="13" y1="394" x2="322" y2="394" stroke="#d4e0d6"/>
-        <text x="18" y="409" font-size="8" fill="#8aa090">06:12 | 07:12 | 08:12 | 09:12 | 10:12</text>
-        <text x="18" y="426" font-size="10" font-weight="700" fill="#1a2520">第50回 妙見夏まつり</text>
-        <text x="18" y="440" font-size="8.5" fill="#3d7a54">イベント<tspan fill="#8aa090"> / 13分</tspan></text>
-        <!-- お知らせ -->
-        <rect x="7" y="468" width="321" height="48" rx="5" fill="#fff"/>
-        <rect x="7" y="468" width="321" height="21" rx="5" fill="#2f5f42"/>
-        <rect x="7" y="480" width="321" height="9" fill="#2f5f42"/>
-        <text x="18" y="483" font-size="9" font-weight="700" fill="#fff" letter-spacing="1">お知らせ・イベント</text>
-        <rect x="16" y="497" width="38" height="13" rx="3" fill="#a8d5b5"/>
-        <text x="35" y="506" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1e3a28">くらし</text>
-        <text x="60" y="506" font-size="9" fill="#1a2520">地域公共交通会議のお知らせ</text>
-      </g>
-
-      <!-- ── 右：説明（引き出し線でつなぐ） ── -->
-      <g font-family="'Zen Kaku Gothic New',sans-serif">
-        <!-- 1 設定 -->
-        <path d="M314 23 L370 23 L378 40" stroke="#e8b84a" stroke-width="1.6" fill="none"/>
-        <circle cx="386" cy="46" r="10" fill="#e8b84a"/><text x="386" y="51" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a28">1</text>
-        <text x="402" y="43" font-size="14" font-weight="700" fill="#fff">設定ボタン</text>
-        <text x="402" y="60" font-size="12" fill="rgba(255,255,255,.7)">色や文字の大きさを変えられます</text>
-
-        <!-- 2 広告 -->
-        <path d="M334 45 L360 45 L368 88" stroke="#e8b84a" stroke-width="1.6" fill="none"/>
-        <circle cx="386" cy="94" r="10" fill="#e8b84a"/><text x="386" y="99" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a28">2</text>
-        <text x="402" y="91" font-size="14" font-weight="700" fill="#fff">広告</text>
-        <text x="402" y="108" font-size="12" fill="rgba(255,255,255,.7)">7秒ごとに変わります。押すとお店の</text>
-        <text x="402" y="124" font-size="12" fill="rgba(255,255,255,.7)">ページが開きます</text>
-
-        <!-- 3 番組名 -->
-        <path d="M334 82 L356 82 L364 152" stroke="#e8b84a" stroke-width="1.6" fill="none"/>
-        <circle cx="386" cy="158" r="10" fill="#e8b84a"/><text x="386" y="163" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a28">3</text>
-        <text x="402" y="155" font-size="14" font-weight="700" fill="#fff">いま放送中の番組名</text>
-        <text x="402" y="172" font-size="12" fill="rgba(255,255,255,.7)">赤い●が光っていれば今の放送です</text>
-
-        <!-- 4 映像 -->
-        <path d="M334 185 L360 185 L368 216" stroke="#e8b84a" stroke-width="1.6" fill="none"/>
-        <circle cx="386" cy="222" r="10" fill="#e8b84a"/><text x="386" y="227" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a28">4</text>
-        <text x="402" y="219" font-size="14" font-weight="700" fill="#fff">映像</text>
-        <text x="402" y="236" font-size="12" fill="rgba(255,255,255,.7)">ここに番組が映ります</text>
-
-        <!-- 5 操作ボタン -->
-        <path d="M334 289 L358 289 L366 286" stroke="#e8b84a" stroke-width="1.6" fill="none"/>
-        <circle cx="386" cy="286" r="10" fill="#e8b84a"/><text x="386" y="291" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a28">5</text>
-        <text x="402" y="283" font-size="14" font-weight="700" fill="#fff">操作ボタン</text>
-        <text x="402" y="300" font-size="12" fill="rgba(255,255,255,.7)">再生・停止、送り戻し、音量、そして</text>
-        <text x="402" y="316" font-size="12" fill="rgba(255,255,255,.7)">画面いっぱいに広げるボタンです</text>
-
-        <!-- 6 番組表 -->
-        <path d="M334 380 L358 380 L366 378" stroke="#e8b84a" stroke-width="1.6" fill="none"/>
-        <circle cx="386" cy="378" r="10" fill="#e8b84a"/><text x="386" y="383" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a28">6</text>
-        <text x="402" y="375" font-size="14" font-weight="700" fill="#fff">番組表</text>
-        <text x="402" y="392" font-size="12" fill="rgba(255,255,255,.7)">今日の放送予定です。番組名を押すと</text>
-        <text x="402" y="408" font-size="12" fill="rgba(255,255,255,.7)">その番組を見ることができます</text>
-
-        <!-- 7 お知らせ -->
-        <path d="M334 492 L358 492 L366 490" stroke="#e8b84a" stroke-width="1.6" fill="none"/>
-        <circle cx="386" cy="490" r="10" fill="#e8b84a"/><text x="386" y="495" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a28">7</text>
-        <text x="402" y="487" font-size="14" font-weight="700" fill="#fff">お知らせ・イベント</text>
-        <text x="402" y="504" font-size="12" fill="rgba(255,255,255,.7)">宍粟市からの新しいお知らせです。</text>
-        <text x="402" y="520" font-size="12" fill="rgba(255,255,255,.7)">押すと市のページが開きます</text>
-      </g>
-    </svg>
+  <figure>
+    <div class="marks">
+      <img src="help_img/h1207_main.jpg" width="786" height="1608" alt="放送中の画面。上から、設定のボタン、スポンサー広告、番組の名前、映像、操作ボタン、番組表、お知らせが並んでいます">
+      <i class="pin" style="left:95.7%;top:-0.87%">1</i>
+      <i class="pin" style="left:94.7%;top:6.7%">2</i>
+      <i class="pin" style="left:0.8%;top:11.38%">3</i>
+      <i class="pin" style="left:7.6%;top:16.4%">4</i>
+      <i class="pin" style="left:0.5%;top:41.73%">5</i>
+      <i class="pin" style="left:24.4%;top:46.3%">6</i>
+      <i class="pin" style="left:49.9%;top:92.5%">7</i>
+    </div>
   </figure>
+  <ol class="rows">
+    <li><i class="pin">1</i><div class="t"><b>設定</b><span>背景の色や文字の大きさを変えるときに押します。</span></div></li>
+    <li><i class="pin">2</i><div class="t"><b>スポンサー広告</b><span>地元の会社やお店の広告です。押すと各社のページが開きます。</span></div></li>
+    <li><i class="pin">3</i><div class="t"><b>いま流れている番組</b><span>左の「LIVE」を押すと、いま放送中の番組に戻ります。</span></div></li>
+    <li><i class="pin">4</i><div class="t"><b>映像</b><span>番組が映ります。</span></div></li>
+    <li><i class="pin">5</i><div class="t"><b>操作ボタン</b><span>一つずつの使いかたは、次の「ボタンの使いかた」をご覧ください。</span></div></li>
+    <li><i class="pin">6</i><div class="t"><b>番組表</b><span>その日の放送予定です。「放送中」の札が付いた番組が、いま流れています。</span></div></li>
+    <li><i class="pin">7</i><div class="t"><b>お知らせ・イベント</b><span>宍粟市の新しいお知らせや催しです。</span></div></li>
+  </ol>
 </section>
 
-<!-- ══ 4 ══ -->
-<section>
+<section class="card">
   <h2>ボタンの使いかた</h2>
-  <div class="btns">
-    <div>
-      <i><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></i>
-      <p><b>再生・一時停止</b><span>止めたいときに押します。もう一度押すと続きから始まります。</span></p>
-    </div>
-    <div>
-      <i><svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/><text x="12" y="16.5" font-size="8" text-anchor="middle" fill="currentColor" font-weight="700">30</text></svg></i>
-      <p><b>30秒もどる</b><span>聞きのがしたときに押します。</span></p>
-    </div>
-    <div>
-      <i><svg viewBox="0 0 24 24"><g transform="scale(-1,1) translate(-24,0)"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></g><text x="12" y="16.5" font-size="8" text-anchor="middle" fill="currentColor" font-weight="700">30</text></svg></i>
-      <p><b>30秒すすむ</b><span>先へ飛ばしたいときに押します。</span></p>
-    </div>
-    <div>
-      <i><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg></i>
-      <p><b>音を消す・出す</b><span>押すたびに切り替わります。</span></p>
-    </div>
-    <div>
-      <i><svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg></i>
-      <p><b>画面いっぱいに広げる</b><span>映像だけを大きく映します。</span></p>
-    </div>
-  </div>
-  <div class="note">
-    細長い横棒（バー）は、番組がどこまで進んだかを表します。<br>
-    <b>指でなぞると</b>、好きなところへ動かせます。
-  </div>
+  <ul class="rows">
+    <li><img class="ico" src="help_img/h1207_btn_play.png" width="96" height="96" alt=""><div class="t"><b>再生・一時停止</b><span>押すたびに、止めると続きから流すが切り替わります。</span></div></li>
+    <li><img class="ico" src="help_img/h1207_btn_back.png" width="96" height="96" alt=""><div class="t"><b>巻き戻し</b><span>ボタンの数字の秒数だけ、前へ戻ります。</span></div></li>
+    <li><img class="ico" src="help_img/h1207_btn_fwd.png" width="96" height="96" alt=""><div class="t"><b>早送り</b><span>ボタンの数字の秒数だけ、先へ進みます。</span></div></li>
+    <li><img class="ico" src="help_img/h1207_btn_mute.png" width="96" height="96" alt=""><div class="t"><b>消音</b><span>押すと音が消え、もう一度押すと元の音に戻ります。</span></div></li>
+    <li><img class="ico" src="help_img/h1207_btn_full.png" width="96" height="96" alt=""><div class="t"><b>全画面</b><span>映像を画面いっぱいに広げます。</span></div></li>
+  </ul>
+  <div class="note">横の細い棒は、番組の進み具合です。<b>指でなぞると</b>、見たい場面へ動かせます。巻き戻しと早送りの秒数は、設定で選べます。</div>
+  <p class="small">パソコンでは、消音のボタンの横に音量のつまみも出ます。</p>
 </section>
 
-<!-- ══ 5 ══ -->
-<section>
+<section class="card">
   <h2>大きな画面で見る</h2>
-  <p>操作ボタンの右はしの<b>「四すみの印」</b>を押すと、映像が画面いっぱいになります。</p>
-  <ol class="steps">
-    <li><b>もとに戻すとき</b><span>画面を軽く触ると、下にボタンが出てきます。いちばん右の印を押してください。</span></li>
-    <li><b>もっと大きく見たいとき</b><span>スマホを横向きにすると大きく見られます</span></li>
+  <ol class="rows">
+    <li><i class="num">1</i><div class="t"><b>四すみの印を押す</b><span>操作ボタンの右はしの印です。映像が画面いっぱいに広がります。</span></div></li>
+    <li><i class="num">2</i><div class="t"><b>もとに戻す</b><span>画面を軽く触ると、ボタンが出てきます。右下の印を押してください。</span></div></li>
   </ol>
+  <p class="small" style="margin-top:9px">スマホを横向きにすると、さらに大きく見られます。パソコンでは、キーボードの Esc でも戻れます。</p>
 </section>
 
-<!-- ══ 6 ══ -->
-<section>
+<section class="card">
   <h2>見たい番組を選ぶ</h2>
-  <ol class="steps">
-    <li><b>番組名を押す</b><span>その番組が、はじめから始まります。</span></li>
-    <li><b>今の放送に戻る</b><span>画面の左上にある「● LIVE」を押すと、いま放送中の番組に戻ります。</span></li>
-  </ol>
+  <ul class="rows">
+    <li><div class="t"><b>番組表の番組名を押す</b><span>その番組が、はじめから始まります。</span></div></li>
+    <li><div class="t"><b>いまの放送に戻る</b><span>番組名の左の「LIVE」を押すと、いま放送中の番組に戻ります。</span></div></li>
+  </ul>
 </section>
 
-<!-- ══ 7 ══ -->
-<section>
+<section class="card">
   <h2>お知らせを読む</h2>
-  <p>宍粟市のホームページから、新しいお知らせを自動で取り込んで表示しています。</p>
-  <ol class="steps">
-    <li><b>押すと詳しく読めます</b><span>宍粟市のページが開きます。読み終えたら左上の「戻る」で帰れます。</span></li>
-    <li><b>次のお知らせを見る</b><span>指で左右になぞると切り替わります。しばらく待っても自動で切り替わります。</span></li>
-  </ol>
-  <div class="note">
-    大雨や台風などの<b>警報が出たとき</b>は、赤い色でいちばん先にお知らせします。
-  </div>
+  <p>宍粟市のホームページなどから、新しいお知らせを自動で取り込んでいます。</p>
+  <ul class="rows">
+    <li><div class="t"><b>押すと詳しく読めます</b><span>元のページが開きます。読み終えたら左上の「戻る」で帰れます。</span></div></li>
+    <li><div class="t"><b>次のお知らせを見る</b><span>指で左右になぞると切り替わります。待っていても、自動で切り替わります。</span></div></li>
+  </ul>
+  <div class="note">大雨や台風などの<b>警報が出たとき</b>は、赤い色でいちばん先にお知らせします。</div>
 </section>
 
-<!-- ══ 8 ══ -->
-<section>
-  <h2>見やすさを変える</h2>
-  <p>画面の右上にある<b>歯車のボタン</b>を押すと、設定の画面が開きます。</p>
-  <ol class="steps">
-    <li><b>背景の色</b><span>12色から選べます。明るい色も<span style="white-space:nowrap">暗い色もあります。</span></span></li>
-    <li><b>文字の大きさ</b><span>番組表とお知らせの文字を大きくできます。</span></li>
-    <li><b>投稿・お問い合わせ</b><span>動画や写真の投稿、ご意見、修正の依頼</span></li>
-  </ol>
+<section class="card">
+  <h2>広告のページを見る</h2>
+  <p>スポンサー広告を押すと、その会社やお店のページが開きます。Instagram のページは、アプリの中の窓で開きます。</p>
+  <p class="small">窓を閉じると、番組の続きが流れます。</p>
 </section>
 
-<!-- ══ 9 ══ -->
-<section id="sec-home">
+<section class="card">
+  <h2>設定で変えられること</h2>
+  <p>画面の右上の歯車を押すと、設定の画面が開きます。</p>
+  <figure class="m">
+    <img src="help_img/h1207_settings.jpg" width="786" height="1290" alt="設定の画面。使い方、背景の色、表示と動作の欄が並んでいます">
+    <figcaption>設定の画面（上の部分）</figcaption>
+  </figure>
+  <ul class="rows">
+    <li><div class="t"><b>背景の色</b><span>12色から選べます。明るい色も暗い色もあります。</span></div></li>
+    <li><div class="t"><b>文字の大きさ</b><span>番組表などの文字を、標準・大・特大から選べます。</span></div></li>
+    <li><div class="t"><b>送り・戻しの秒数</b><span>巻き戻しと早送りの秒数を、10秒・15秒・30秒から選べます。</span></div></li>
+    <li><div class="t"><b>お知らせを自動で変えない</b><span>入れると、お知らせは指でなぞった時だけ切り替わります。</span></div></li>
+    <li><div class="t"><b>音量を記憶する</b><span>入れると、次に開いたときも同じ音量で始まります。</span></div></li>
+    <li><div class="t"><b>新番組のお知らせ</b><span>新しい番組が入ると、通知とアイコンの数字でお知らせします。通知が使える端末にだけ出ます。</span></div></li>
+    <li><div class="t"><b>起動の演出・すぐに放送を始める</b><span>ダウンロード版だけにある設定です。開いた時の動きと音、放送開始の画面を出すかを選べます。</span></div></li>
+    <li><div class="t"><b>投稿・お問い合わせ</b><span>動画や写真の投稿、ご意見、動画の修正の依頼は、設定の画面の下の方から送れます。</span></div></li>
+    <li><div class="t"><b>設定をすべて元に戻す</b><span>色や文字の大きさを、最初の状態に戻します。</span></div></li>
+  </ul>
+</section>
+
+<section class="card" id="sec-home">
   <h2>ホーム画面に置いて使う</h2>
   <p>ホーム画面に置けば、ふつうのアプリと同じく一押しで開けます。</p>
   <div class="note">
@@ -463,38 +165,30 @@ hr{margin:18px 0;}
 if(/ShisochanApp\/|ShisochanDroid\//.test(navigator.userAgent)) document.getElementById('sec-home').style.display='none';
 </script>
 
-<hr>
+<section class="card">
+  <h2>つながらないとき</h2>
+  <p>インターネットにつながっていない時に開くと、この画面が出ます。つながると、自動で放送の画面に戻ります。</p>
+  <figure class="m">
+    <img src="help_img/h1207_offline.jpg" width="786" height="1040" alt="インターネットにつながっていません、と書かれた画面。もう一度読み込むのボタンがあります">
+  </figure>
+  <p class="small">すぐに試すときは「もう一度読み込む」を押してください。</p>
+</section>
 
-<!-- ══ 10 ══ -->
-<section>
+<section class="card">
   <h2>困ったときは</h2>
-  <ol class="steps">
-    <li><b>映像が始まらない</b><span>アプリをいったん閉じて、開き直してみてください。それでも直らないときは、電波の入りやすい場所でお試しください。</span></li>
-    <li><b>音が出ない</b><span>本体の音量が下がっていないか、消音になっていないかをご確認ください。アプリの音量ボタンも押してみてください。</span></li>
-    <li><b>画面がおかしい</b><span>一度 縦→横→縦 と回すと直ることがあります</span></li>
-    <li><b>それでも解決しないとき</b><span>設定の「ご意見・ご感想を送る」からどうぞ</span></li>
-  </ol>
+  <ul class="rows">
+    <li><div class="t"><b>映像が始まらない</b><span>アプリをいったん閉じて、開き直してください。それでも直らないときは、電波の入りやすい場所でお試しください。</span></div></li>
+    <li><div class="t"><b>音が出ない</b><span>本体の音量と消音のスイッチを確かめてください。アプリの消音のボタンも押してみてください。</span></div></li>
+    <li><div class="t"><b>画面がおかしい</b><span>一度、縦→横→縦と回すと直ることがあります。</span></div></li>
+    <li><div class="t"><b>それでも解決しないとき</b><span>設定の「ご意見・ご感想を送る」からお知らせください。</span></div></li>
+  </ul>
 </section>
 
 </div><!-- /cols -->
 
-<p class="foot">
-  しそチャンNET<br>
-  お問い合わせは、アプリの設定画面からお願いします。
-</p>
+<p class="foot">しそチャンNET<br>お問い合わせは、アプリの設定画面からお願いします。</p>
 </div><!-- /wrap -->
 
-<script>
-// 「もどる」：直前がアプリなら戻る。直接開かれた場合はアプリのトップへ。
-function goBack(){
-  try{
-    if(document.referrer && history.length>1){ history.back(); return; }
-  }catch(_){}
-  location.href='./';
-}
-// 右クリック・長押しメニューは出さない（アプリ本体と同じ扱い）
-document.addEventListener('contextmenu', function(e){ e.preventDefault(); });
-// ※このページはピンチ拡大を止めない（図を大きくして見られるように）
-</script>
+<script src="sub.js?v=4.10"></script>
 </body>
 </html>

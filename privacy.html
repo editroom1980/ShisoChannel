@@ -1,39 +1,16 @@
 <!DOCTYPE html>
+<!-- 本番 4.10（lab 5.06 の privacy-lab.html から移した。直すときは privacy-lab.html を先に直す） -->
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#1e3a28">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1e3a28">
+<meta name="color-scheme" content="only light">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>プライバシーポリシー | しそチャンNET</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
-body{font-family:'Zen Kaku Gothic New','Noto Sans JP',-apple-system,BlinkMacSystemFont,sans-serif;
-  background:#1e3a28;color:#eef3ef;line-height:1.85;font-size:15px;}
-.wrap{max-width:760px;margin:0 auto;padding:28px 20px 64px;}
-h1{font-size:21px;color:#e8b84a;letter-spacing:1px;margin-bottom:6px;}
-.lead{font-size:13.5px;color:rgba(238,243,239,.72);margin-bottom:8px;}
-.upd{font-size:12.5px;color:rgba(238,243,239,.5);margin-bottom:26px;}
-h2{font-size:16px;color:#e8b84a;margin:30px 0 10px;padding-left:11px;border-left:4px solid #e8b84a;}
-p{margin-bottom:12px;}
-.nb{white-space:nowrap;}   /* 段落の終わりのひと続きは改行しない＝最後の行が2〜3文字だけにならない（絶対ルール10） */
-ul{margin:0 0 12px 20px;}
-li{margin-bottom:7px;}
-.box{background:rgba(255,255,255,.06);border-radius:10px;padding:15px 17px;margin-bottom:14px;}
-.box b{color:#e8b84a;}
-.note{font-size:13.5px;color:rgba(238,243,239,.75);}
-a{color:#9ad6b0;}
-.foot{margin-top:36px;padding-top:16px;border-top:1px solid rgba(255,255,255,.14);
-  font-size:12.5px;color:rgba(238,243,239,.6);}
-@media(max-width:480px){ body{font-size:14.5px;} h1{font-size:19px;} .wrap{padding:22px 16px 52px;} }
-/* ── 上の「もどる」の帯（help.html と同じ形。ダウンロード版の中で開いても戻れるように：2026-12-05 点検 P-01） ── */
-.topbar{position:sticky;top:0;z-index:10;padding:10px 14px;background:#1e3a28;
-  border-bottom:1px solid rgba(255,255,255,0.15);display:flex;align-items:center;gap:12px;}
-.back-btn{display:inline-flex;align-items:center;gap:6px;background:#c8992a;color:#1e3a28;
-  border:none;border-radius:6px;padding:10px 16px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;
-  -webkit-tap-highlight-color:transparent;}
-.back-btn:active{opacity:.8;}
-.topbar-ttl{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);letter-spacing:1px;}
-</style>
+<link rel="stylesheet" href="sub.css?v=4.10">
 <script>
 /* ダウンロード版（iPhone）の中で開いた時だけ：このページの地は緑なので、アプリ側の上下の帯も緑にしてもらう（2026-11-26）。
    本体のページで色を変えていても、ここだけ帯が選んだ色のまま残らないように。本体に戻ると本体が今の色を伝え直す */
@@ -47,22 +24,29 @@ a{color:#9ad6b0;}
   <span class="topbar-ttl">プライバシーポリシー</span>
 </div>
 <div class="wrap">
-
-<h1>プライバシーポリシー</h1>
+<div class="head"><h1>プライバシーポリシー</h1>
 <p class="lead">しそチャンNET（アプリとウェブサイト）での、情報の取り扱い<span class="nb">についてです。</span></p>
 <p class="upd">制定：2026年10月27日 ／ 改定：2026年12月5日</p>
+</div>
 
+<div class="cols">
+
+<section class="card">
 <h2>1. 対象</h2>
 <p>このポリシーは、しそチャンNETのウェブサイト（shisochan.net）と、
 Google Play・App Store で配信するアプリに<span class="nb">当てはまります。</span></p>
+</section>
 
+<section class="card">
 <h2>2. 視聴では取得しない情報</h2>
 <div class="box">
   <p style="margin-bottom:0"><b>番組を見るだけなら、お名前・住所・電話番号・メールアドレス・現在地など、
   あなたご自身を特定できる情報は<span class="nb">取得していません。</span></b>
   アプリにログインの<span class="nb">仕組みはありません。</span></p>
 </div>
+</section>
 
+<section class="card">
 <h2>3. 取得する情報</h2>
 <p>より良い番組づくりのため、視聴の状況を数として<span class="nb">記録しています。</span></p>
 <div class="box">
@@ -87,19 +71,23 @@ Google Play・App Store で配信するアプリに<span class="nb">当てはま
 Googleフォームのページを開きます。
 <b>そこに書いていただいた内容</b>（文章、動画・写真のURL、任意のお名前・ご連絡先）は、
 運営者に<span class="nb">届きます。</span></p>
+</section>
 
+<section class="card">
 <h2>4. 使い道</h2>
-<ul>
+<ul class="dots">
   <li>視聴の記録：番組の傾向を知るための集計<span class="nb">だけに使います</span></li>
   <li>バナーの数：スポンサーに回数をお知らせする<span class="nb">ための集計だけに使います</span></li>
   <li>通知の宛先：新番組のお知らせを届けるため<span class="nb">だけに使います</span></li>
   <li>フォームの内容：お返事と、番組づくり・修正のため<span class="nb">だけに使います</span></li>
 </ul>
 <p>取得した情報を、一人ひとりに合わせた広告に<span class="nb">使ったり、</span>第三者へ販売・提供したりする<span class="nb">ことはありません。</span></p>
+</section>
 
+<section class="card">
 <h2>5. 情報を預けている先</h2>
 <p>次のサービスに、情報の保存や配信を<span class="nb">任せています。</span></p>
-<ul>
+<ul class="dots">
   <li><b>Google（Firestore）</b>：視聴の<span class="nb">記録の保存</span></li>
   <li><b>Cloudflare</b>：通知の宛先の保存と、映像の一部の配信。
   配信のために、Cloudflare社が通信に必要な情報（IPアドレスなど）を取得する<span class="nb">場合があります</span></li>
@@ -108,29 +96,40 @@ Googleフォームのページを開きます。
   <li><b>YouTube（Google）</b>：映像の再生に使用しているため、YouTube側でも情報が取得される<span class="nb">場合があります</span>。
   詳しくは<a href="https://policies.google.com/privacy?hl=ja">Googleのプライバシーポリシー</a>を<span class="nb">ご確認ください</span></li>
 </ul>
-<ul>
+<ul class="dots">
   <li><b>Google（Googleフォーム）</b>：フォームに書いていただいた内容の<span class="nb">受け取り</span></li>
   <li><b>Apple・Google（通知の配達）</b>：新番組のお知らせを端末へ届けるため、通知の宛先とお知らせの文を、
   端末の通知の仕組み（Appleの通知サービス、GoogleのFirebase Cloud Messagingなど）に<span class="nb">渡します</span></li>
   <li><b>Google（Gemini）</b>：テレビ版で声で質問したとき、文字にした質問を、答えを作るために<span class="nb">送ります。</span>
   運営者は質問の内容を集めていません。Google側での扱いは、上の<span class="nb">Googleのプライバシーポリシーに従います</span></li>
 </ul>
+</section>
 
+<section class="card">
 <h2>6. 消し方・止め方</h2>
-<ul>
+<ul class="dots">
   <li>アプリの記録を消す（ブラウザの保存データ、またはアプリのデータを消す）と、端末ごとの符号も消えます。以後は別の端末として<span class="nb">数えられます</span></li>
   <li>新番組のお知らせを止めると、通知の宛先はすぐに<span class="nb">削除されます</span></li>
 </ul>
+</section>
 
+<section class="card">
 <h2>7. お子さまの情報</h2>
 <p>しそチャンNETは、お子さま向けに作ったサービスではありません。
 お子さまがフォームを使う時は、保護者の方と<span class="nb">一緒にお願いします。</span></p>
+</section>
 
+<section class="card">
 <h2>8. このポリシーの変更</h2>
 <p>内容を変える場合は、このページで<span class="nb">お知らせします。</span></p>
+</section>
 
+<section class="card">
 <h2>9. お問い合わせ</h2>
 <p>アプリの設定画面にある<b>「ご意見・ご感想を送る」</b>から<span class="nb">お願いいたします。</span></p>
+</section>
+
+</div><!-- /cols -->
 
 <div class="foot">
   しそチャンNET ／ 運営：EDIT ROOM（山内 一輝）<br>
@@ -138,14 +137,6 @@ Googleフォームのページを開きます。
 </div>
 
 </div>
-<script>
-// 「もどる」：直前のページ（アプリ・規約）へ戻る。直接開かれた場合はアプリのトップへ（help.html と同じ）
-function goBack(){
-  try{
-    if(document.referrer && history.length>1){ history.back(); return; }
-  }catch(_){}
-  location.href='./';
-}
-</script>
+<script src="sub.js?v=4.10"></script>
 </body>
 </html>
