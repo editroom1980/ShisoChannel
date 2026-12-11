@@ -2782,7 +2782,7 @@ var BG_KEY='shisochan_bg';
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 4.10</div>
+    <div class="ps-version">version 4.11</div>
     <div class="ps-badge-slot"><div class="ps-test-badge">試験放送中</div><div class="ps-test-badge ps-onair"><span>ON AIR</span></div></div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -3440,6 +3440,14 @@ function tourPoint(i, counter, noScroll){
     ? ((Math.max(r.width,r.height) <= Math.min(r.width,r.height)*1.35) &&
        (Math.max(r.width,r.height) <= Math.min(innerWidth,innerHeight)/6))
     : (small && (Math.max(r.width,r.height) <= Math.min(r.width,r.height)*2));
+  // ★lab 5.08（2026-12-11 依頼者「囲みは丸い放送開始ボタンをピッタリ円で囲む形にしろ　四角はぶさいくだろ」）
+  //   起動画面の説明は、金の丸と外を回る金属の輪（::after の inset -5px）をぴったり円で囲む。
+  //   輪の太さは決め打ちせず、その場の ::after の位置と画面の倍率（見えている幅÷元の幅）から出す。
+  //   説明の窓と三角の置き場所は今までどおりボタン全体（r）で決める＝窓が「放送開始」の字や案内の文に重ならない
+  var rr=r;
+  if(s.ring){ try{ var re=document.querySelector(s.ring); if(re){ var q=re.getBoundingClientRect(), z=q.width/(re.offsetWidth||q.width), ex=0;
+    try{ ex=Math.max(0, -(parseFloat(getComputedStyle(re,'::after').top)||0))*z; }catch(_){}
+    rr={left:q.left-ex, top:q.top-ex, right:q.right+ex, bottom:q.bottom+ex, width:q.width+ex*2, height:q.height+ex*2}; round1=true; } }catch(_){} }
   // ★余白は四方そろえる。片側だけ画面のふちで削ると、枠が対象からズレて見える
   //   （2026-08-12 実機写真で判明：上6px・下1pxのように偏っていた）。
   //   入る分だけ同じ幅を四方に取り、足りなければ全体を縮める。
@@ -3452,8 +3460,8 @@ function tourPoint(i, counter, noScroll){
     // ★丸で囲う物は必ず「真円」にする。対象の中心に合わせ、直径＝長辺＋余白×2。
     //   以前は対象の箱をそのまま丸めていたため、設定ボタン(24×19px)が
     //   つぶれた楕円になっていた（2026-08-12 実機写真で判明）。
-    var cx=(r.left+r.right)/2, cy=(r.top+r.bottom)/2;
-    var D=Math.min(Math.max(r.width,r.height)+P*2, innerWidth, innerHeight);
+    var cx=(rr.left+rr.right)/2, cy=(rr.top+rr.bottom)/2;   // ★lab 5.08：円で囲む物（ring が無ければ r と同じ）
+    var D=Math.min(Math.max(rr.width,rr.height)+P*2, innerWidth, innerHeight);
     // ★画面のふちにぶつかっても、寄せない・形も変えない。必ず対象の中心に真円を置く。
     //   ・寄せる → 輪の中心が対象からずれる（2026-08-14実測：上0px/下11px）
     //   ・小判形にする → 円でなくなり違和感が出る（2026-08-14 実機で指摘）
@@ -3485,7 +3493,10 @@ function tourPoint(i, counter, noScroll){
   e.tip.style.left='-9999px'; e.tip.style.top='0px';   // 先に幅だけ決めて高さを測る
   var TH=e.tip.offsetHeight||150;
   var GAP=16, L, T, dir;
-  if(innerHeight-r.bottom-P-GAP >= TH){ dir='down'; T=r.bottom+P+GAP; }
+  // ★lab 5.08：下に置くときは s.under（起動画面はボタンの下の案内の文）より下へ。囲みの位置を直したら、窓の上の端と三角が案内の文の下半分を隠していた（WebKit 390×844 の拡大で確認）
+  var rB=r.bottom;
+  if(s.under){ try{ var ue=document.getElementById(s.under); if(ue&&ue.offsetHeight) rB=Math.max(rB, ue.getBoundingClientRect().bottom); }catch(_){} }
+  if(innerHeight-rB-P-GAP >= TH){ dir='down'; T=rB+P+GAP; }
   else if(r.top-P-GAP >= TH){ dir='up'; T=r.top-P-GAP-TH; }
   else if(innerWidth-r.right-P-GAP >= TW){ dir='right'; }
   else if(r.left-P-GAP >= TW){ dir='left'; }
@@ -3810,8 +3821,11 @@ try{ if(/[?&]reg=1(&|$)/.test(location.search)){
 // ★幅352pxは実測で決めた値：本文が1行に要る幅238＋「とじる」70＋左右の余白28＋すき間12＝348。
 //   これより狭いと本文が2行になり、行末に数文字だけ残る（CLAUDE.md 絶対ルール10）
 var PS_TIP_W=352;
-var PS_TIP={id:'ps-btn', t:'放送開始', d:'ボタンを押すと放送が開始されます。'};
-var _psTipOn=false, _psTipMode=false, _psTipRect='';
+var PS_TIP={id:'ps-btn', ring:'#ps-btn .ps-go-c', under:'ps-hint', t:'放送開始', d:'ボタンを押すと放送が開始されます。'};   // ★lab 5.08：ring＝円で囲む物（金の丸）。窓と三角の置き場所は id（ボタン全体）で決める
+var _psTipOn=false, _psTipMode=false, _psTipRect='', _psTipBusy=false;
+// ★lab 5.07：覚える値は大きさだけでなく位置も（左・上・幅・高さ）。大きさだけだと、吹き出しが出て列が上へ30.9px動いたとき
+//   「変わっていない」と見なし、囲みが元の場所に残っていた（2026-12-11 実機の写真と WebKit 390×844 で同じずれを確認）
+function psTipKey(b){ var r=b.getBoundingClientRect(); return [r.left,r.top,r.width,r.height].map(function(v){ return v.toFixed(1); }).join(','); }
 // ★対象の寸法は後から変わる（書体の読み込み・URLバーの伸縮・回転）。
 //   出した時の寸法を覚えておき、変わっていたら測り直す＝枠が対象からずれたままにならない。
 //   何度呼ばれても同じ結果になる（冪等）ので、誤って呼んでも壊れない
@@ -3820,9 +3834,10 @@ function psTipRepoint(){
   try{
     if(!_psTipMode) return;
     var b=document.getElementById('ps-btn'); if(!b) return;
-    var r=b.getBoundingClientRect(), now=r.width+'x'+r.height;
-    if(now===_psTipRect) return;
-    psTipSync();
+    if(_psTipBusy) return;   // ★psTipSync の中の並べ直しから戻ってきた時は測り直さない（繰り返しが止まらなくなる）
+    if(psTipKey(b)===_psTipRect) return;
+    _psTipBusy=true;
+    try{ psTipSync(); }finally{ _psTipBusy=false; }
   }catch(_){}
 }
 // ★起動画面が画面に収まらない時だけ詰める。入るなら何も変えない＝誤発動しても無害。
@@ -3908,6 +3923,7 @@ function psLayout(){
   // 箱の本数が少ない・無い日は、余った分を詰めて全体を上下の真ん中に置く（3人の大きさは倍率の計算で箱の場所を入れてあるので変わらない）
   main.style.zoom=String(k); side.style.zoom=String(k);
   ps.style.gap=(G*k)+'px';
+  psTipRepoint();   // ★lab 5.07：並べ直して列が動いたら、起動の説明の囲みもその場で合わせる（0.3秒ごとの見回りを待つと、ずれた囲みが見える）
 }
 // ★3人のまばたきと口（2026-11-27 lab 4.66 指示「この案で作れ」）
 //   ・まばたき：1人ずつばらばらに3〜6秒に1回。開き→半目（40ms）→閉じ（50ms）→半目（40ms）→開き＝約0.15秒
@@ -4198,7 +4214,7 @@ function psTipSync(){
     }else{
       document.getElementById('tour-foot').style.marginTop='';
     }
-    _psTipRect=b.getBoundingClientRect().width+'x'+b.getBoundingClientRect().height;
+    _psTipRect=psTipKey(b);   // ★lab 5.07：位置も覚える
     // 実際に出せた時だけ「見せた」と記録する＝出せなかった人には次の起動でまた出る。
     // _psTipOn はこの起動の間そのまま＝出したあと幅が変わっても消えない
     try{ localStorage.setItem(FIRST_KEY,'1'); }catch(_){}
