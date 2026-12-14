@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-14T11:10:57+09:00",
+ "updated": "2026-12-14T11:40:55+09:00",
  "source": "宍粟市公式サイト／山崎文化会館／市内の小中学校",
  "items": [
   {
@@ -29,6 +29,16 @@
    "src": "山崎文化会館",
    "when": "2026-12-17",
    "place": "山崎文化会館"
+  },
+  {
+   "tag": "イベント",
+   "title": "12/19 移動図書館ささゆり号が一宮に",
+   "url": "https://www.city.shiso.lg.jp/soshiki/chikusashiminkyoku/ichinomiyashiminkyoku/ichinomiyasyogaigakushujimusho/ibento/idotosyokan.html",
+   "date": "12月19日",
+   "ts": "2026-12-19T00:00:00+09:00",
+   "src": "宍粟市公式サイト",
+   "when": "2026-12-19",
+   "place": "宍粟市一宮町内"
   },
   {
    "tag": "催し",
@@ -91,16 +101,6 @@
    "place": "山崎文化会館"
   },
   {
-   "tag": "イベント",
-   "title": "1/13 最新デジタル活用と実践的な事業展開を学ぶ 起業準備セミナー 受講生を募集",
-   "url": "https://www.city.shiso.lg.jp/soshiki/shichokoshitsu/tiikisouseika/ibennto/20261014.html",
-   "date": "1月13日",
-   "ts": "2027-01-13T00:00:00+09:00",
-   "src": "宍粟市公式サイト",
-   "when": "2027-01-13",
-   "place": "宍粟防災センター4階研修室（宍粟市山崎町鹿沢65-3）"
-  },
-  {
    "tag": "くらし",
    "title": "地域公共交通会議",
    "url": "https://www.city.shiso.lg.jp/kurashi/kotsudoro/kokyokotu/13892.html",
@@ -122,7 +122,7 @@
    "n": 14
   },
   "市のカレンダー": {
-   "n": 5
+   "n": 6
   },
   "学校": {
    "n": 2
