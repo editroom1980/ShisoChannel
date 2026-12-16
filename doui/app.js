@@ -4,7 +4,7 @@
 // ・外へは何も送らない（サーバーを使わない）。電波の無い所でも動く。
 (() => {
 'use strict';
-const VER = '1.2';
+const VER = '1.4';
 const B = window.BUNMEN;
 const app = document.getElementById('app');
 
@@ -31,6 +31,40 @@ const NO_CONTACT = '同意書に載せる連絡先（電話かメール）がま
 // 画面の箱（#app）の中で動かすので、箱と窓の両方を一番上へ戻す
 const toTop = () => { app.scrollTop = 0; window.scrollTo(0, 0); };
 // メールは長いと割れるので、名前と電話の行とは分けて1行にする
+// 語の途中で折らない（「アプ｜リ」「しそ｜チャンNET」を防ぐ）。esc した後の文に使う
+const KEEP = ['□ に', 'しそチャンNET', 'EDIT ROOM', 'サイト', 'アプリ', 'ホームページ', 'YouTube', 'Instagram', 'スマホ', 'テレビ'];
+const keepWords = h => KEEP.reduce((t, w) => t.split(w).join(`<span class="nw">${w}</span>`), h);
+// 一言は「、」「：」の所だけで折る（「付け｜て」のような語の途中の割れを防ぐ）
+// 日本語の文は、折ってよい所だけで折る（語の途中の割れ「放｜送」「いつ｜でも」を防ぐ）。
+// 折ってよい所：「、」「。」などの後・かっこの前後・ひらがなから漢字やカタカナへ変わる所（「お」「ご」の後は除く）。
+// ほかの所は CSS の word-break: keep-all で折らない。1行より長い語だけ overflow-wrap で折れる。KEEP の語は割らない
+const OPEN = '「『（(', CLOSE = '、。，．：！？」』）)・…ー';
+const AFTER = '、。，．：！？」』）)・';
+const isHira = c => c >= 'ぁ' && c <= 'ゖ';
+const isCJK = c => /[\u3040-\u30ff\u3400-\u9fff々〆]/.test(c);
+// 割らない所：KEEP の語と、12字までのかぎかっこ「…」（名前のように読む所）
+const KEEP_RE = new RegExp(KEEP.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + '|「[^「」]{1,10}」', 'g');
+function phrase(t) {
+  t = String(t);
+  const ok = [];   // ok[i]：i 字目の後で折ってよいか
+  for (let i = 0; i < t.length - 1; i++) {
+    const c = t[i], n = t[i + 1];
+    ok[i] = !CLOSE.includes(n) && !OPEN.includes(c) &&
+      (AFTER.includes(c) || OPEN.includes(n) || (isHira(c) && !isHira(n) && isCJK(n) && c !== 'お' && c !== 'ご'));
+  }
+  const keep = [];  // 割らない所の [始め, 終わり)
+  for (const m of t.matchAll(KEEP_RE)) keep.push([m.index, m.index + m[0].length]);
+  keep.forEach(([a, z]) => { for (let i = a; i < z - 1; i++) ok[i] = false; });
+  let out = '', k = 0;
+  for (let i = 0; i < t.length; i++) {
+    if (keep[k] && keep[k][0] === i) out += '<span class="nw">';
+    out += esc(t[i]);
+    if (keep[k] && keep[k][1] === i + 1) { out += '</span>'; k++; }
+    if (ok[i] && !(keep[k] && keep[k][0] <= i && i < keep[k][1] - 1)) out += '<wbr>';
+  }
+  return '<span class="jp">' + out + '</span>';
+}
+
 const contactLines = () => {
   const c = S.contact;
   return [[c.name, c.tel && `電話 ${c.tel}`].filter(Boolean).join('　'), c.mail && `メール ${c.mail}`, B.取りやめの窓口].filter(Boolean);
@@ -91,7 +125,7 @@ async function home() {
   app.innerHTML = `
   <header class="bar"><h1>同意書</h1><span class="ver">版 ${VER}</span></header>
   <main>
-    <p class="lead">撮影や制作の了承を、その場で指の署名でいただきます。</p>
+    <p class="lead">${phrase('撮影や制作の了承を、その場で指の署名でいただきます。')}</p>
     ${hasContact() ? '' : '<p class="missing">連絡先（電話かメール）がまだありません。<br>下の「連絡先の設定」で入れてください。</p>'}
     <button class="btn" data-k="person">${esc(P.名)}<small>${esc(P.説明)}</small></button>
     <button class="btn" data-k="shop">${esc(H.名)}<small>${esc(H.説明)}</small></button>
@@ -114,7 +148,7 @@ function prep(kind, fresh) {
   app.innerHTML = `
   <header class="bar"><button class="back" id="back">‹ 戻る</button><h1>${esc(K.名)}</h1></header>
   <main>
-    <p class="lead">撮影の内容を入れてから、相手の方に端末を渡します。</p>
+    <p class="lead">${phrase('撮影の内容を入れてから、相手の方に端末を渡します。')}</p>
     <div class="field"><label for="f-title">${esc(K.作品の欄)}</label><input type="text" id="f-title" value="${esc(S.job.title)}" autocomplete="off" enterkeyhint="next"></div>
     <div class="field"><label for="f-date">撮影日</label><input type="date" id="f-date" value="${esc(S.job.date)}"></div>
     <div class="field"><label for="f-place">撮影場所<span class="opt">なくてもよい</span></label><input type="text" id="f-place" value="${esc(S.job.place)}" autocomplete="off" enterkeyhint="done"></div>
@@ -140,44 +174,53 @@ function sign() {
   const verb = isP ? '同意' : '了承';
   let role = isP ? '本人' : '代表';
   const items = K.項目.map(it => `
-    <label class="chk" data-c="${it.id}"><input type="checkbox" data-id="${it.id}"><span class="chk-txt">${it.必須 ? '<span class="must">必ず</span>' : ''}${esc(it.文)}</span></label>`).join('');
+    <label class="chk" data-c="${it.id}"><input type="checkbox" data-id="${it.id}"><span class="chk-txt">${it.必須 ? '<span class="must">必ず</span>' : ''}${phrase(it.文)}</span></label>`).join('');
   const field = (id, label, opt, ph) => `<div class="field"><label for="${id}">${label}${opt ? '<span class="opt">なくてもよい</span>' : ''}</label><input type="text" id="${id}" autocomplete="off" ${ph ? `placeholder="${ph}"` : ''}></div>`;
+  // 名前の欄は、短い欄を2つ横に並べて高さを詰める
   const names = isP ? `
     <div id="nm-self">${field('n-name', 'お名前')}</div>
-    <div id="nm-guard" hidden>${field('n-child', '出演する方のお名前')}${field('n-guard', '保護者のお名前')}${field('n-rel', '続柄', false, '例：母')}</div>`
-    : `${field('n-shop', 'お店・団体の名前')}${field('n-name', 'お名前')}${field('n-pos', '肩書き', true, '例：店主・代表')}`;
+    <div id="nm-guard" class="row2 r3" hidden>${field('n-child', '出演する方', false, 'お名前')}${field('n-guard', '保護者', false, 'お名前')}${field('n-rel', '続柄', false, '母')}</div>`
+    : `<div class="row2 r3s">${field('n-shop', 'お店・団体の名前')}${field('n-name', 'お名前')}${field('n-pos', '肩書き', false, '任意')}</div>`;
+  // 約束・ご確認・連絡先は、押すと開く別の画面に置く（署名した PDF には全文を載せる）
+  const moreTitle = (K.確認.length ? 'ご確認・' : '') + 'お約束・連絡先';
   app.innerHTML = `
-  <header class="bar"><button class="back" id="quit">× やめる</button><h1>${esc(K.名)}</h1></header>
-  <main>
-    <div class="job">
-      <div><b>${esc(K.作品の欄)}</b><span>${esc(J.title)}</span></div>
-      <div><b>撮影日</b><span>${esc(jpDate(J.date))}</span></div>
-      ${J.place ? `<div><b>撮影場所</b><span>${esc(J.place)}</span></div>` : ''}
-      <div><b>制作</b><span>${esc(B.制作)}</span></div>
-    </div>
-    ${isP ? `<div class="seg" role="group" aria-label="書く方"><button type="button" data-role="本人" aria-pressed="true">ご本人が書く</button><button type="button" data-role="保護者" aria-pressed="false">保護者が書く<br><small>18歳未満の方</small></button></div>` : ''}
-    <p id="pre">${esc(K.前文[role])}</p>
+  <header class="bar" id="sg-bar"><button class="back" id="quit">× やめる</button><h1>${esc(K.名)}</h1></header>
+  <main class="sign" id="sg-main">
+    <div class="jobm"><b>${esc(J.title)}</b><span class="nw">${esc(jpDate(J.date))}</span></div>
+    ${isP ? `<div class="seg" role="group" aria-label="書く方"><button type="button" data-role="本人" aria-pressed="true">ご本人が書く</button><button type="button" data-role="保護者" aria-pressed="false">保護者が書く<small>18歳未満の方</small></button></div>` : ''}
+    <p id="pre" class="pre">${phrase(K.一言[role])}</p>
     ${items}
-    ${K.確認.length ? `<h3>ご確認</h3><ul class="bul">${K.確認.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
-    <h3>EDIT ROOM のお約束</h3>
-    <ul class="bul">${yakusoku(K).map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-    <div class="contact"><b>連絡先</b>${contactLines().map(t => `<span>${esc(t)}</span>`).join('')}</div>
+    <button type="button" class="more" id="more">${moreTitle}を読む<span aria-hidden="true">›</span></button>
     ${names}
-    <div class="sig-head"><span class="lab">署名</span><button type="button" class="btn sub" id="clear">書き直す</button></div>
-    <div class="sig" id="sig"><div class="base"></div><div class="ph" id="ph">ここに指で署名してください</div><canvas></canvas></div>
+    <div class="sig" id="sig"><div class="base"></div><div class="ph" id="ph">ここに指で署名してください</div><canvas></canvas><button type="button" class="clr" id="clear">書き直す</button></div>
     <p class="missing" id="miss" hidden></p>
     <button class="btn off" id="do">${verb}して署名する</button>
-  </main>`;
+  </main>
+  <div class="sheet" id="sheet" hidden aria-labelledby="sh-t">
+    <header class="bar"><h1 id="sh-t">${moreTitle}</h1><button type="button" class="back" id="sh-close">閉じる</button></header>
+    <main><div class="card">
+      <h3>同意の内容</h3>
+      <p class="sh-pre" id="sh-pre">${phrase(K.前文[role])}</p>
+      ${K.確認.length ? `<h3>ご確認</h3><ul class="bul">${K.確認.map(t => `<li>${phrase(t)}</li>`).join('')}</ul>` : ''}
+      <h3>EDIT ROOM のお約束</h3>
+      <ul class="bul">${yakusoku(K).map(t => `<li>${phrase(t)}</li>`).join('')}</ul>
+      <div class="contact"><b>連絡先</b>${contactLines().map(t => `<span>${keepWords(esc(t))}</span>`).join('')}</div>
+    </div></main>
+  </div>`;
   const $ = s => app.querySelector(s);
   const pad = signaturePad($('#sig canvas'), () => { $('#ph').hidden = pad.length() > 0; check(false); });
   const onResize = () => pad.resize();
   window.addEventListener('resize', onResize);
-  const leave = fn => { window.removeEventListener('resize', onResize); fn(); };
+  // 署名の枠は空いた高さに合わせて伸び縮みする（案内が出ると縮む）。大きさが変わったら描き直す
+  const ro = 'ResizeObserver' in window ? new ResizeObserver(onResize) : null;
+  if (ro) ro.observe($('#sig'));
+  const leave = fn => { window.removeEventListener('resize', onResize); if (ro) ro.disconnect(); fn(); };
 
   if (isP) app.querySelectorAll('[data-role]').forEach(b => b.onclick = () => {
     role = b.dataset.role;
     app.querySelectorAll('[data-role]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-    $('#pre').textContent = K.前文[role];
+    $('#pre').innerHTML = phrase(K.一言[role]);
+    $('#sh-pre').innerHTML = phrase(K.前文[role]);
     $('#nm-self').hidden = role !== '本人';
     $('#nm-guard').hidden = role !== '保護者';
     check(false);
@@ -185,6 +228,11 @@ function sign() {
   app.querySelectorAll('.chk input').forEach(i => i.onchange = () => { i.closest('.chk').classList.toggle('on', i.checked); check(false); });
   app.querySelectorAll('input[type=text]').forEach(i => i.oninput = () => check(false));
   $('#clear').onclick = () => pad.clear();
+  const sheet = $('#sheet');
+  // 「読む」は普通のページとして開く（固定の箱は iOS 26 のホーム画面で下が切れる）。署名の画面は隠すだけで、書いた物は残る
+  let keepY = 0;
+  $('#more').onclick = () => { keepY = window.scrollY; $('#sg-bar').hidden = $('#sg-main').hidden = true; sheet.hidden = false; window.scrollTo(0, 0); };
+  $('#sh-close').onclick = () => { sheet.hidden = true; $('#sg-bar').hidden = $('#sg-main').hidden = false; window.scrollTo(0, keepY); };
   $('#quit').onclick = () => { if (confirm('書いている途中の内容は消えます。やめますか？')) leave(home); };
 
   const val = id => { const e = $('#' + id); return e ? e.value.trim() : ''; };
@@ -253,7 +301,7 @@ function done() {
   app.innerHTML = `
   <header class="bar"><h1>署名をいただきました</h1></header>
   <main>
-    <div class="thanks"><div class="mark" aria-hidden="true">✓</div><p>ありがとうございました</p><p class="note">端末を撮影者にお戻しください。</p></div>
+    <div class="thanks"><div class="mark" aria-hidden="true">✓</div><p>ありがとうございました</p><p class="note">${phrase('端末を撮影者にお戻しください。')}</p></div>
     <h3>撮影者の方へ</h3>
     <p class="note"><span class="ok">この端末に保存しました。</span><span class="nw">「ファイル」アプリ</span>にも保存しておくと、端末を替えても残ります。</p>
     <button class="btn" id="share">「ファイル」に保存する</button>
@@ -305,10 +353,10 @@ function paper() {
   app.innerHTML = `
   <header class="bar"><button class="back" id="back">‹ 戻る</button><h1>紙に印刷する版</h1></header>
   <main>
-    <p class="lead">電池が切れたときのために、印刷して持っておく空欄の同意書です。文面はスマホの版と同じです。</p>
+    <p class="lead">${phrase('電池が切れたときのために、印刷して持っておく空欄の同意書です。文面はスマホの版と同じです。')}</p>
     <button class="btn sub" data-k="person">${esc(P.名)}（空欄）</button>
     <button class="btn sub" data-k="shop">${esc(H.名)}（空欄）</button>
-    <p class="note">押すと共有の窓が開きます。「プリント」で印刷、「“ファイル”に保存」で保存できます。</p>
+    <p class="note">${phrase('押すと共有の窓が開きます。「プリント」で印刷、「“ファイル”に保存」で保存できます。')}</p>
     <p class="missing" id="miss" hidden></p>
   </main>`;
   app.querySelector('#back').onclick = home;
@@ -328,11 +376,11 @@ function settings() {
   app.innerHTML = `
   <header class="bar"><button class="back" id="back">‹ 戻る</button><h1>連絡先の設定</h1></header>
   <main>
-    <p class="lead">同意書の「連絡先」に載ります。電話かメールのどちらかは必ず入れてください。この端末の中だけに保存します。</p>
+    <p class="lead">${phrase('同意書の「連絡先」に載ります。電話かメールのどちらかは必ず入れてください。この端末の中だけに保存します。')}</p>
     <div class="field"><label for="c-name">名前</label><input type="text" id="c-name" value="${esc(c.name)}" autocomplete="off"></div>
     <div class="field"><label for="c-tel">電話</label><input type="tel" id="c-tel" value="${esc(c.tel)}" autocomplete="off"></div>
     <div class="field"><label for="c-mail">メール</label><input type="email" id="c-mail" value="${esc(c.mail)}" autocomplete="off" autocapitalize="none"></div>
-    <p class="note">いつも載る窓口：${esc(B.取りやめの窓口)}</p>
+    <p class="note">いつも載る窓口：${keepWords(esc(B.取りやめの窓口))}</p>
     <p class="missing" id="miss" hidden></p>
     <button class="btn" id="save">保存する</button>
   </main>`;
@@ -355,6 +403,7 @@ function signaturePad(canvas, onChange) {
   const LW = 3;
   function resize() {
     const r = canvas.getBoundingClientRect();
+    if (!r.width || !r.height) return; // 隠れている間は描き直さない（「読む」の画面を開いている間）
     dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
     canvas.width = Math.max(1, Math.round(r.width * dpr));
     canvas.height = Math.max(1, Math.round(r.height * dpr));

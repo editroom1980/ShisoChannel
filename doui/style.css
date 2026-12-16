@@ -1,18 +1,30 @@
-/* 色は EDIT ROOM のホームページと同じ（濃い灰・紙色・赤）。地は無地の1色（iPhone の上のぼやけを防ぐ） */
+/* 見た目は しそチャンNET のアプリに合わせる（1.4）。
+   値の出どころは本体の付属のページの共通の形 sub.css（ヘルプ・規約。アプリの設定の画面と同じ値）。
+   地は深緑の無地の1色。上の帯は本体と同じ sticky の本物の箱（iOS 26 の時計の帯のぼやけを防ぐ。lab 5.06 で実機OKの作り）。
+   画面の高さの固定の箱は使わない（iOS 26 のホーム画面で下が切れる）。 */
+@import url('https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap');
+
 :root {
-  --ink: #2d2d2d;
-  --paper: #f4f0e8;
-  --card: #fffdf8;
-  --line: #d6cdbd;
-  --muted: #625b51;
-  --red: #c8372d;
-  --off: #b3ab9f;
+  color-scheme: only light;
+  --forest: #1e3a28;   /* 地（アプリの深緑） */
+  --paper: #fbf6ea;    /* 札 */
+  --ink: #1f2a24;      /* 札の字 */
+  --ink2: #57524a;     /* 札の小さい字 */
+  --rule: #ebe2d0;     /* 札の中の線 */
+  --hl: #fdf0cf;       /* 囲み */
+  --gold: #c8992a;     /* もどる */
+  --gold2: #e8b84a;    /* 押すボタン・見出しの札 */
+  --shu: #c24a24;      /* 必ず・足りない所 */
+  --green: #2d5c3e;    /* 印 */
+  --on2: rgba(255,255,255,.8);   /* 地の上の小さい字 */
+  --warn: #ffc2b3;     /* 地の上の注意の字 */
+  --sys: -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
 * { box-sizing: border-box; }
 html {
-  background: var(--paper);
+  background: var(--forest);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
@@ -20,74 +32,62 @@ html {
 }
 body {
   margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+  background: var(--forest);
+  color: #fff;
+  font-family: 'Zen Maru Gothic', 'Zen Kaku Gothic New', 'Noto Sans JP', sans-serif;
   font-size: 17px;
   line-height: 1.7;
+  font-weight: 500;
   line-break: strict; /* 小さい「ァ」「っ」や「ー」を行の頭に置かない */
 }
 .nw { white-space: nowrap; }
-/* 時計の帯の下も地と同じ色で塞ぐ */
-body::before {
-  content: "";
-  position: fixed;
-  left: 0; right: 0; top: 0;
-  height: var(--safe-t);
-  background: var(--paper);
-  z-index: 30;
-}
-/* 画面の箱は窓に固定し、中で動かす（時計の帯が不透明の作りで、上のぼやけを防ぐ。キネコマ・トレダカと同じ） */
-#app {
-  position: fixed;
-  inset: 0;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
-  background: var(--paper);
-}
+.jp { word-break: keep-all; overflow-wrap: anywhere; } /* 日本語の文は <wbr> の所だけで折る（app.js の phrase） */
+/* 折る所の印を入れた文は、行をそろえる指定（balance）を外す。WebKit では印と合わさって行が1つ増える（実測：514px の文が 310px の欄で3行） */
+p:has(.jp), li:has(.jp), .chk-txt:has(.jp) { text-wrap: wrap; }
 /* 短い文は行の長さをそろえ、長い文は最後の行を短くしない（行末の余りを作らない） */
 p, li, .chk-txt, .lead, .note, .btn, .contact span, .job span, .missing, h1, h2, h3 { text-wrap: balance; }
 
-/* 上の帯：戻る・題・右の札を1行に */
+/* 上の帯：もどる・題を1行に（本体の .topbar と同じ作り） */
 .bar {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: var(--paper);
-  padding: calc(var(--safe-t) + 8px) 12px 8px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: calc(var(--safe-t) + 56px);
-  border-bottom: 1px solid var(--line);
+  gap: 12px;
+  min-height: calc(56px + var(--safe-t));
+  padding: var(--safe-t) 12px 0;
+  background: var(--forest);
 }
-.bar h1 { flex: 1; margin: 0; font-size: 19px; font-weight: 700; line-height: 1.3; }
-.bar .ver { font-size: 12px; color: var(--muted); }
+.bar h1 { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 900; letter-spacing: .1em; line-height: 1.3; color: #fff; }
+.bar .ver { flex: none; font-size: 13px; font-weight: 700; color: var(--gold2); }
 .back {
   flex: none;
-  min-height: 40px;
-  padding: 0 12px 0 6px;
+  height: 38px;
+  padding: 0 16px;
   border: 0;
-  border-radius: 10px;
-  background: transparent;
+  border-radius: 99px;
+  background: var(--gold);
   color: var(--ink);
   font: inherit;
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: .06em;
+  line-height: 1;
 }
-.back:active { background: #e8e1d4; }
+.back:active { opacity: .75; }
+.back:focus-visible, .btn:focus-visible, .more:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 main {
   max-width: 640px;
   margin: 0 auto;
-  padding: 16px 16px calc(32px + var(--safe-b));
+  padding: 8px 12px calc(32px + var(--safe-b)); /* 左右 12px は本体の付属のページと同じ */
 }
-.lead { margin: 0 0 16px; color: var(--muted); font-size: 16px; }
-h2 { font-size: 22px; line-height: 1.4; margin: 4px 0 12px; }
-h3 { font-size: 17px; margin: 20px 0 8px; }
+.lead { margin: 0 0 16px; color: var(--on2); font-size: 16px; }
+h2 { font-size: 22px; font-weight: 900; line-height: 1.4; margin: 4px 0 12px; }
+h3 { font-size: 17px; font-weight: 900; margin: 20px 0 8px; }
 
-/* ボタン */
+/* ボタン：押して進むのは金、そのほかは札の色 */
 button { font: inherit; color: inherit; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .btn {
   display: block;
@@ -97,27 +97,27 @@ button { font: inherit; color: inherit; touch-action: manipulation; user-select:
   padding: 12px 16px;
   border: 0;
   border-radius: 14px;
-  background: var(--ink);
-  color: #fff;
+  background: var(--gold2);
+  color: var(--ink);
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 900;
   line-height: 1.35;
   text-align: center;
   transition: transform 100ms ease-out, background-color 100ms;
 }
 .btn small { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; opacity: .85; }
 .btn:active { transform: scale(.98); }
-.btn.sub { background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
-.btn.sub:active { background: #ece5d8; }
-.btn:disabled { background: var(--off); color: #fff; box-shadow: none; transform: none; }
-.btn.danger { background: var(--card); color: var(--red); box-shadow: inset 0 0 0 1.5px var(--red); }
+.btn.sub { background: var(--paper); color: var(--ink); font-weight: 700; }
+.btn.sub:active { background: #efe7d6; }
+.btn:disabled, .btn.off { background: rgba(255,255,255,.16); color: rgba(255,255,255,.62); transform: none; }
+.btn.danger { background: #fff; color: var(--shu); box-shadow: inset 0 0 0 1.5px var(--shu); font-weight: 700; }
 .link {
   display: block;
   width: 100%;
   min-height: 48px;
   border: 0;
   background: transparent;
-  color: var(--ink);
+  color: #fff;
   font-size: 16px;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -126,93 +126,143 @@ button { font: inherit; color: inherit; touch-action: manipulation; user-select:
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .row2 .btn { margin: 0; }
 
-/* 入力 */
+/* 入力：打ち込む字は端末の書体（電波の無い所で書体が混ざらないように。PDF も同じ書体） */
 .field { margin: 0 0 14px; }
-.field label, .field .lab { display: block; font-size: 15px; font-weight: 700; margin: 0 0 4px; }
-.field .opt { font-weight: 400; color: var(--muted); font-size: 13px; margin-left: 4px; }
+.field label, .field .lab { display: block; font-size: 15px; font-weight: 700; margin: 0 0 4px; color: #fff; }
+.field .opt { font-weight: 500; color: var(--on2); font-size: 13px; margin-left: 4px; }
 input[type=text], input[type=date], input[type=tel], input[type=email] {
   display: block;
   width: 100%;
   min-height: 52px;
   padding: 10px 12px;
-  border: 1.5px solid var(--line);
+  border: 2px solid transparent;
   border-radius: 10px;
   background: #fff;
   color: var(--ink);
-  font: inherit;
+  font-family: var(--sys);
   font-size: 18px;
   -webkit-appearance: none;
   appearance: none;
 }
-input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(45,45,45,.12); }
+input::placeholder { color: #a39a8b; }
+input:focus { outline: none; border-color: var(--gold2); box-shadow: 0 0 0 3px rgba(232,184,74,.35); }
 
 /* 撮影の内容の表 */
-.job { margin: 0 0 16px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--card); overflow: hidden; }
-.job div { display: flex; gap: 10px; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 16px; }
+.job { margin: 0 0 16px; border-radius: 12px; background: var(--paper); color: var(--ink); overflow: hidden; }
+.job div { display: flex; gap: 10px; padding: 8px 12px; border-top: 1px solid var(--rule); font-size: 16px; }
 .job div:first-child { border-top: 0; }
-.job b { flex: none; width: 7.5em; font-weight: 600; color: var(--muted); font-size: 14px; padding-top: 2px; }
+.job b { flex: none; width: 9em; font-weight: 700; color: var(--ink2); font-size: 14px; padding-top: 2px; }
 .job span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
-/* 印を付ける項目 */
+/* 印を付ける項目（札） */
 .chk {
   display: flex;
   gap: 12px;
   align-items: flex-start;
   margin: 0 0 10px;
   padding: 14px 14px;
-  border: 1.5px solid var(--line);
+  border: 2px solid transparent;
   border-radius: 12px;
-  background: #fff;
+  background: var(--paper);
+  color: var(--ink);
 }
-.chk.on { border-color: var(--ink); }
-.chk input { flex: none; width: 28px; height: 28px; margin: 1px 0 0; accent-color: var(--ink); }
+.chk.on { border-color: var(--gold2); }
+.chk input { flex: none; width: 28px; height: 28px; margin: 1px 0 0; accent-color: var(--green); }
 .chk-txt { flex: 1; min-width: 0; font-size: 17px; line-height: 1.6; }
-.must { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 6px; background: var(--red); color: #fff; font-size: 12px; font-weight: 700; line-height: 1.6; vertical-align: 1px; }
+.must { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 99px; background: var(--shu); color: #fff; font-size: 12px; font-weight: 900; line-height: 1.6; vertical-align: 1px; }
 
-/* 立場の切り替え */
-.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: 0 0 16px; border: 1.5px solid var(--ink); border-radius: 12px; overflow: hidden; }
-.seg button { min-height: 52px; border: 0; background: var(--card); font-size: 16px; font-weight: 600; line-height: 1.3; padding: 6px 8px; }
-.seg button + button { border-left: 1.5px solid var(--ink); }
-.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+/* 書く方の切り替え：選んでいる方が金 */
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin: 0 0 16px; border-radius: 12px; overflow: hidden; }
+.seg button { min-height: 52px; border: 0; background: var(--paper); color: var(--ink); font-size: 16px; font-weight: 700; line-height: 1.3; padding: 6px 8px; }
+.seg button[aria-pressed="true"] { background: var(--gold2); font-weight: 900; }
 
 ul.bul { margin: 0 0 8px; padding-left: 1.2em; }
 ul.bul li { margin: 0 0 6px; font-size: 16px; }
 .contact b { display: block; font-size: 14px; }
-.contact span { display: block; }
-.contact { margin: 8px 0 18px; padding: 10px 12px; border-radius: 10px; background: #ebe4d7; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
+.contact > span { display: block; }
+.contact { margin: 8px 0 18px; padding: 10px 12px; border-radius: 10px; background: var(--hl); color: var(--ink); font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
 
 /* 署名の欄 */
-.sig { position: relative; height: 210px; margin: 0 0 18px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; overflow: hidden; }
+.sig { position: relative; height: 210px; margin: 0 0 18px; border: 2px solid transparent; border-radius: 12px; background: #fff; overflow: hidden; }
 .sig canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-.sig .ph { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; color: #b9b1a4; font-size: 18px; pointer-events: none; }
+.sig .ph { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; color: #b2a998; font-size: 18px; pointer-events: none; }
 .sig .base { position: absolute; left: 18px; right: 18px; bottom: 46px; border-bottom: 1.5px dashed #cfc6b7; pointer-events: none; }
-.sig-head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 6px; }
-.sig-head .lab { font-size: 15px; font-weight: 700; }
-.sig-head .btn { width: auto; min-height: 40px; margin: 0; padding: 6px 16px; font-size: 15px; }
-.missing { margin: -4px 0 12px; color: var(--red); font-size: 15px; font-weight: 600; }
+.missing { margin: -4px 0 12px; color: var(--warn); font-size: 15px; font-weight: 700; }
 
 /* 終わりの画面 */
 .thanks { text-align: center; padding: 12px 0 8px; }
-.thanks .mark { width: 64px; height: 64px; margin: 0 auto 8px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 36px; line-height: 64px; }
-.thanks p { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
-.preview { display: block; width: 100%; margin: 8px 0 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
-.note { font-size: 14px; color: var(--muted); margin: 0 0 12px; }
-.ok { color: #2e6b43; font-weight: 700; }
+.thanks .mark { width: 64px; height: 64px; margin: 0 auto 8px; border-radius: 50%; background: var(--gold2); color: var(--ink); font-size: 36px; font-weight: 900; line-height: 64px; }
+.thanks p { margin: 0 0 4px; font-size: 18px; font-weight: 900; }
+.preview { display: block; width: 100%; margin: 8px 0 16px; border-radius: 8px; background: #fff; }
+.note { font-size: 14px; color: var(--on2); margin: 0 0 12px; }
+.ok { color: var(--gold2); font-weight: 700; }
 
-/* 保存した同意書の一覧 */
-.rec { margin: 0 0 10px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; }
+/* 保存した同意書の一覧（札） */
+.rec { margin: 0 0 10px; border-radius: 12px; background: var(--paper); color: var(--ink); }
 .rec > button { display: block; width: 100%; padding: 12px 14px; border: 0; background: transparent; text-align: left; line-height: 1.5; }
 .rec .t { display: block; font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
-.rec .s { display: block; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.rec .s { display: block; font-size: 14px; color: var(--ink2); overflow-wrap: anywhere; }
 .rec .act { padding: 0 14px 14px; }
-.empty { padding: 24px 0; text-align: center; color: var(--muted); }
+.rec .note { color: var(--ink2); }
+.empty { padding: 24px 0; text-align: center; color: var(--on2); }
 
-#err { position: fixed; left: 8px; right: 8px; bottom: calc(8px + var(--safe-b)); z-index: 50; padding: 10px 12px; border-radius: 10px; background: var(--red); color: #fff; font-size: 14px; }
+#err { position: fixed; left: 8px; right: 8px; bottom: calc(8px + var(--safe-b)); z-index: 50; padding: 10px 12px; border-radius: 10px; background: var(--shu); color: #fff; font-size: 14px; }
 
 @media (hover: hover) and (pointer: fine) {
-  .btn:hover { filter: brightness(1.08); }
-  .btn.sub:hover { background: #f1ebe0; }
+  .btn:hover { filter: brightness(1.05); }
+  .btn.sub:hover { background: #f4ecdc; }
 }
 /* 署名の前に足りない所 */
-.need, .chk.need { border-color: var(--red) !important; }
-.btn.off { background: var(--off); }
+.need, .chk.need { border-color: var(--shu) !important; }
+input.need { box-shadow: 0 0 0 3px rgba(255,194,179,.6); }
+
+/* 署名の画面：iPhone の1画面に、項目・名前・署名・ボタンまで収める */
+main.sign { display: flex; flex-direction: column; min-height: calc(100vh - 56px - var(--safe-t)); min-height: calc(100dvh - 56px - var(--safe-t)); padding-top: 4px; padding-bottom: calc(8px + var(--safe-b)); }
+.jobm { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: var(--paper); color: var(--ink); line-height: 1.45; }
+.jobm b { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.jobm > span { flex: none; font-size: 13px; color: var(--ink2); }
+main.sign .seg { margin-bottom: 8px; }
+main.sign .seg button { min-height: 44px; font-size: 15px; padding: 4px 6px; }
+main.sign .seg small { display: block; font-size: 12px; font-weight: 500; }
+.pre { margin: 0 0 8px; font-size: 14px; line-height: 1.5; color: var(--on2); }
+.sh-pre { margin: 0 0 8px; font-size: 16px; line-height: 1.7; }
+main.sign .chk { padding: 8px 10px; margin-bottom: 5px; gap: 8px; }
+main.sign .chk input { width: 24px; height: 24px; }
+main.sign .chk-txt { font-size: 15px; line-height: 1.5; }
+.more { display: flex; width: 100%; align-items: center; justify-content: space-between; margin: 1px 0 10px; padding: 8px 12px; border: 0; border-radius: 10px; background: rgba(255,255,255,.1); color: #fff; font-size: 14px; font-weight: 700; text-align: left; }
+.more span { font-size: 20px; line-height: 1; color: rgba(255,255,255,.6); }
+.more:active { background: rgba(255,255,255,.18); }
+main.sign .field { margin-bottom: 8px; }
+main.sign .field label { font-size: 13px; margin-bottom: 2px; }
+main.sign .field .opt { font-size: 12px; }
+main.sign input[type=text] { min-height: 44px; padding: 8px 10px; font-size: 17px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.row2.r3 { grid-template-columns: 1fr 1fr 4.2em; }
+.row2.r3s { grid-template-columns: 1.3fr 1fr 4.6em; }
+.row2 .field { min-width: 0; }
+.row2 input::placeholder { font-size: 14px; }
+main.sign .sig { flex: 1 0 124px; height: auto; max-height: 260px; margin-bottom: 10px; }
+main.sign .sig .base { bottom: 28px; }
+main.sign .sig .ph { font-size: 16px; }
+.sig .clr { position: absolute; top: 6px; right: 6px; z-index: 2; min-height: 34px; padding: 0 14px; border: 0; border-radius: 99px; background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1.5px #d8cfbf; font-size: 13px; font-weight: 700; }
+main.sign .missing { margin: 0 0 8px; font-size: 14px; }
+
+/* 「読む」で開く画面：普通のページとして出す（固定の箱にしない）。中身は1枚の札、見出しは金の札 */
+[hidden] { display: none !important; }
+.sheet main { padding-top: 4px; padding-bottom: calc(14px + var(--safe-b)); }
+.card { background: var(--paper); color: var(--ink); border-radius: 12px; padding: 12px 14px 14px; }
+.card h3 { display: inline-block; max-width: 100%; margin: 12px 0 6px; padding: 3px 14px; border-radius: 99px; background: var(--gold2); color: var(--ink); font-size: 13.5px; font-weight: 900; letter-spacing: .1em; line-height: 1.45; }
+.card h3:first-child { margin-top: 0; }
+.sheet .sh-pre { font-size: 15px; line-height: 1.55; margin: 0; }
+.sheet .bul { margin: 0; }
+.sheet .bul li { font-size: 15px; line-height: 1.55; margin: 0 0 3px; text-wrap: wrap; }
+.sheet .contact { margin: 12px 0 0; padding: 8px 12px; font-size: 14px; line-height: 1.5; }
+/* 高さの低い画面（12 mini・13 mini など）：署名の画面の余白を少し詰めて1画面に収める */
+@media (max-height: 830px) {
+  main.sign { padding-bottom: calc(4px + var(--safe-b)); }
+  main.sign .jobm { margin-bottom: 6px; }
+  main.sign .seg { margin-bottom: 6px; }
+  main.sign .chk { padding-top: 6px; padding-bottom: 6px; }
+  main.sign .more { margin-bottom: 8px; }
+  main.sign .sig { flex-basis: 112px; }
+}
