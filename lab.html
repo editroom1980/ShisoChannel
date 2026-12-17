@@ -2783,7 +2783,7 @@ var BG_KEY='shisochan_bg';
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 5.08-lab（起動の説明は金の丸を円で囲む）</div>
+    <div class="ps-version">version 5.09-lab（設定の説明を分かりやすく）</div>
     <div class="ps-badge-slot"><div class="ps-test-badge">試験放送中</div><div class="ps-test-badge ps-onair"><span>ON AIR</span></div></div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -2998,14 +2998,14 @@ var BG_KEY='shisochan_bg';
       <div class="set-hd"><span class="set-sec-ttl">表示と動作</span></div>
 
       <div class="set-row set-row-col">
-        <div class="set-line"><b>文字の大きさ</b><i>番組表などの文字のサイズを変更します</i></div>
+        <div class="set-line"><b>文字の大きさ</b><i>番組表やお知らせの字の大きさを変更します</i></div>
         <div class="set-seg" id="seg-text">
           <button data-v="0">標準</button><button data-v="1">大</button><button data-v="2">特大</button>
         </div>
       </div>
 
       <div class="set-row set-row-col">
-        <div class="set-line"><b>送り・戻しの秒数</b><i>ジャンプする秒数を変更します</i></div>
+        <div class="set-line"><b>送り・戻しの秒数</b><i>送り・戻しで飛ぶ秒数を変更します</i></div>
         <div class="set-seg" id="seg-skip">
           <button data-v="10">10秒</button><button data-v="15">15秒</button><button data-v="30">30秒</button>
         </div>
@@ -3013,7 +3013,7 @@ var BG_KEY='shisochan_bg';
 
       <!-- 指でなぞって切り替える機能そのものが無いテレビ用アプリでは出さない -->
       <div class="set-row" id="row-stopnews">
-        <div class="set-line"><b>お知らせを自動で変えない</b><i>指でなぞると切り替えできます</i></div>
+        <div class="set-line"><b>お知らせを自動で変えない</b><i>お知らせが勝手に次へ進みません</i></div>
         <button class="set-sw" id="opt-news" aria-label="お知らせを自動で変えない"></button>
       </div>
 
@@ -3041,26 +3041,26 @@ var BG_KEY='shisochan_bg';
       </div>
 
       <div class="set-row" id="row-volsave">
-        <div class="set-line"><b>音量を記憶する</b><i>設定した音量を記憶します</i></div>
+        <div class="set-line"><b>音量を記憶する</b><i>次に開いたときも同じ音量で始まります</i></div>
         <button class="set-sw" id="opt-volsave" aria-label="音量を記憶する"></button>
       </div>
 
       <!-- 新番組のお知らせ（通知とアイコンの数字・2026-10-22）。使える端末だけに出す（ntfSupported） -->
       <div class="set-row" id="row-ntf" style="display:none">
-        <div class="set-line"><b>新番組のお知らせ</b><i>通知とアイコンの数字で知らせます</i></div>
+        <div class="set-line"><b>新番組のお知らせ</b><i>新番組が増えると通知と数字で知らせます</i></div>
         <button class="set-sw" id="opt-ntf" aria-label="新番組のお知らせ"></button>
       </div>
 
       <!-- ★lab 4.84（2026-12-02 依頼者「起動時の演出は入れないようにできるようにしろ」）：ダウンロード版の起動の幕の動きと音。
            幕はアプリが出すので、アプリが受け取れる時だけ出す（Android 1.3 から・iPhone は受け口を足した版から）。次に開いた時から効く -->
       <div class="set-row" id="row-intro" style="display:none">
-        <div class="set-line"><b>起動の演出</b><i>アプリを開いた時の動きと音</i></div>
+        <div class="set-line"><b>起動の演出</b><i style="word-break:keep-all">アプリを開いた時の演出を<wbr>入れるか選べます</i></div>
         <button class="set-sw" id="opt-intro" aria-label="起動の演出"></button>
       </div>
       <!-- ★lab 4.84（依頼者「放送開始を入れないようにできるなら」）：ダウンロード版だけ。アプリは押す前でも音つきで流せる。
            ブラウザは押す前に音つきで始められない決まりなので出さない（いつも放送開始の画面） -->
       <div class="set-row" id="row-pskip" style="display:none">
-        <div class="set-line"><b>すぐに放送を始める</b><i>放送開始の画面を出しません</i></div>
+        <div class="set-line"><b>すぐに放送を始める</b><i>アプリを開くとすぐに番組が流れます</i></div>
         <button class="set-sw" id="opt-pskip" aria-label="すぐに放送を始める"></button>
       </div>
     </div>
