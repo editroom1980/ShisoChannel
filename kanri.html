@@ -196,6 +196,10 @@ details summary{cursor:pointer;}
 @media (max-width:700px){
   .brand{font-size:16px;}
   .tabs button{font-size:15px;letter-spacing:0;}
+  /* タブが6つになり、幅390以下で字が2行に折れた（12-19）。狭い画面だけ1行のまま横に滑らせる */
+  .tabs{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;}
+  .tabs::-webkit-scrollbar{display:none;}
+  .tabs button{flex:0 0 auto;padding:0 14px;white-space:nowrap;}
   .who b{display:none;}   /* 狭い画面ではメールを出さない（ヘッダーを必ず1行に） */
   .head3{gap:6px;}
   .prog .f,.spon .f{grid-template-columns:1fr;}
@@ -217,6 +221,7 @@ details summary{cursor:pointer;}
   <button data-tab="spon">スポンサー</button>
   <button data-tab="cm">CM</button>
   <button data-tab="rep">レポート</button>
+  <button data-tab="tst">テスター</button>
   <button data-tab="acct">会計</button>
 </nav>
 <main>
@@ -367,13 +372,30 @@ details summary{cursor:pointer;}
     </div></div>
   </div>
   <div id="report"></div>
-  <!-- ★テスター（Google Play の本番申請・2026-12-19）：毎日開いた台数（tester_daily）とアンケートの集計（enquete）。どちらもログインが要る -->
+</section>
+
+<!-- ══ テスター（Google Play の本番申請・2026-12-19。依頼者「レポートと別でテスターの欄を作って、googleに提出できるように、データを出力できるようにしておけ」）══
+     毎日開いた台数（tester_daily）とアンケートの集計（enquete）。どちらもログインが要る -->
+<section id="tab-tst" class="tab" hidden>
   <div class="card">
     <h2>テ ス タ ー <span class="sub">本番の申請用・ログインが必要</span></h2>
     <div class="cb">
       <div class="row"><button class="g small" id="tst-load" type="button">読み込む</button>
         <label class="note" style="display:flex;align-items:center;gap:4px"><input type="checkbox" id="tst-lab"> lab の試しの答えも入れる</label></div>
       <div id="tst-out" style="margin-top:8px"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>書 き 出 す <span class="sub">Google の申請の答え・控えに使う</span></h2>
+    <div class="cb">
+      <div class="note" style="margin-bottom:8px">先に上の「読み込む」を押してください。書き出すのは、読み込んだ時の数です。</div>
+      <div class="row">
+        <button class="g small" id="tst-csv-day" type="button" disabled>毎日の台数（CSV）</button>
+        <button class="g small" id="tst-csv-ans" type="button" disabled>アンケートの答え（CSV）</button>
+        <button class="g small" id="tst-copy" type="button" disabled>申請用のまとめを写す</button>
+      </div>
+      <pre id="tst-sum" style="margin-top:8px" hidden></pre>
+      <div class="note" id="tst-msg" style="margin-top:4px"></div>
     </div>
   </div>
 </section>
@@ -516,11 +538,15 @@ var curTab='sched';
 function showTab(k){
   curTab=k;
   document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-tab')===k);});
-  ['sched','spon','cm','rep','acct'].forEach(function(t){el('tab-'+t).hidden=(t!==k);});
+  // 狭い画面で帯が滑る時は、選んだタブを帯の真ん中へ寄せる（両隣が見え、右端で切れない）
+  var tb=el('tabs'), on=tb.querySelector('button.on');
+  if(on&&tb.scrollWidth>tb.clientWidth+1) tb.scrollLeft=Math.max(0,on.offsetLeft-(tb.clientWidth-on.offsetWidth)/2);
+  ['sched','spon','cm','rep','tst','acct'].forEach(function(t){el('tab-'+t).hidden=(t!==k);});
   if(k==='cm'&&cmLoadedSig) renderCms();
   lsSet('kanri_tab',k);
   updateBar();
   if(k==='rep'&&ID_TOKEN&&!el('report').innerHTML)pick('today');
+  if(k==='tst'&&ID_TOKEN&&!TST_LAST)tstLoad();
 }
 document.querySelectorAll('#tabs button').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-tab'));});});
 
@@ -1591,7 +1617,7 @@ function fmtSec(s){s=Math.round(s||0);var m=Math.floor(s/60),ss=s%60;if(m>=60){v
 //   ・毎日開いた台数：tester_daily/{日}.devs（テスターのアプリの端末が、その日初めて開いた時に +1）。目標は毎日10台（逆算の段取りの合2）
 //   ・アンケート：enquete/{端末番号}。lab の試しは名前の頭が「lab-」。書いてもらった文は必ず esc() を通して出す
 // ══════════════════════════════════════════════════════════════════════
-var TST_GOAL=10;
+var TST_GOAL=10, TST_LAST=null;   // TST_LAST：読み込んだ時の数（書き出しに使う）
 var TST_Q=[['age','問1 年代'],['ease','問2 使いやすいか'],['wait','問3 番組が始まるまでの待ち時間'],['wait_where','　└ どこで待つか'],
  ['stall','問4 映像が止まった・読み込みが長い'],['stall_when','　└ いつ'],['stall_freq','　└ どのくらい'],['stall_net','　└ その時の通信'],
  ['sound','問5 音が出ない・小さい'],['sound_when','　└ いつ'],['sound_vol','　└ 音量を上げていたか'],
@@ -1611,12 +1637,12 @@ function tstLoad(){
   var withLab=el('tst-lab').checked;
   Promise.all([tstList('tester_daily'),tstList('enquete')]).then(function(r){
     var days={}; r[0].forEach(function(doc){var f=fields(doc);days[doc.name.split('/').pop()]=num(f.devs);});
-    var h='<div class="note">毎日開いた台数（テスターのアプリ。目標 '+TST_GOAL+' 台。届かない日は赤）</div><div class="tbl"><table><tr><th>日</th><th class="num">台数</th></tr>';
+    var h='<div class="note">毎日開いた台数（目標'+TST_GOAL+'台・届かない日は赤）</div><div class="tbl"><table><tr><th>日</th><th class="num">台数</th></tr>';
     var ok14=0;
     // 今日と直近14日（申請の条件は14日続けて）
     for(var i=0;i<15;i++){ var ds=tstDay(i), n=days[ds]||0; if(i<14&&n>=TST_GOAL) ok14++;
       h+='<tr><td>'+esc(ds)+(i===0?'（今日・途中）':'')+'</td><td class="num"'+(n<TST_GOAL?' style="color:var(--red);font-weight:700"':'')+'>'+n+'</td></tr>'; }
-    h+='</table></div><div class="note" style="margin:4px 0 12px">直近14日のうち目標に届いた日：'+ok14+' / 14</div>';
+    h+='</table></div><div class="note" style="margin:4px 0 12px">直近14日で目標に届いた日：'+ok14+'日</div>';
     var docs=r[1].filter(function(doc){ var id=doc.name.split('/').pop(); return withLab||id.indexOf('lab-')!==0; });
     var A=docs.map(function(doc){var f=fields(doc);return {a:tstObj(f.a),dev:tstObj(f.dev),at:f.at||''};});
     h+='<div class="note">アンケートの答え：'+A.length+' 人'+(withLab?'（lab の試しを含む）':'')+'</div>';
@@ -1632,12 +1658,58 @@ function tstLoad(){
           h+='<tr><td style="white-space:pre-wrap">'+esc(v)+'</td><td>'+esc((x.dev.model||'')+'・'+(x.dev.android||''))+'</td></tr>'; });
         h+='</table></div>'; });
       var md={}; A.forEach(function(x){ var k=(x.dev.model||'不明')+'（Android '+(x.dev.android||'?')+'）'; md[k]=(md[k]||0)+1; });
-      h+='<div class="note" style="margin-top:10px">答えた端末：'+Object.keys(md).map(function(k){return esc(k)+' '+md[k];}).join('　')+'</div>';
+      h+='<div class="note" style="margin-top:10px">答えた端末：'+Object.keys(md).map(function(k){return '<span style="white-space:nowrap">'+esc(k)+' '+md[k]+'台</span>';}).join('、')+'</div>';   // 機種ごとに折れないようにする（行末に「14） 1」だけが残った・12-19）
     }
     el('tst-out').innerHTML=h;
+    TST_LAST={days:days,A:A,withLab:withLab,at:new Date()}; tstReady(true);
   }).catch(function(e){ el('tst-out').innerHTML='<div class="note" style="color:var(--red)">読めませんでした：'+esc(e.message)+'（Firestore の規則に tester_daily と enquete を足したかを確かめてください）</div>'; });
 }
 el('tst-load').addEventListener('click',tstLoad);
+// ── 書き出す（2026-12-19）：CSV は Excel・Numbers で開けるように頭に BOM を付ける。文の中の「"」は二重にして欄を守る
+function tstReady(on){ ['tst-csv-day','tst-csv-ans','tst-copy'].forEach(function(id){ el(id).disabled=!on; }); }
+function tstCsvCell(v){ v=String(v==null?'':v); if(/^[=+\-@]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'; }   // 頭が = などの文は式にならないように
+function tstSave(name,rows){
+  var csv='﻿'+rows.map(function(r){return r.map(tstCsvCell).join(',');}).join('\r\n');
+  var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download=name;
+  document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000);
+  el('tst-msg').textContent=name+' を書き出しました（ダウンロードのフォルダ）';
+}
+function tstStamp(){ return tstDay(0); }
+function tstSortedDays(){ return Object.keys(TST_LAST.days).filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d);}).sort(); }
+el('tst-csv-day').addEventListener('click',function(){ if(!TST_LAST) return;
+  var rows=[['日','開いた台数','目標（'+TST_GOAL+'台）に届いたか']];
+  tstSortedDays().forEach(function(d){ var n=TST_LAST.days[d]||0; rows.push([d,n,n>=TST_GOAL?'届いた':'届かない']); });
+  tstSave('しそチャンNET_テスター_毎日の台数_'+tstStamp()+'.csv',rows); });
+el('tst-csv-ans').addEventListener('click',function(){ if(!TST_LAST) return;
+  var Q=TST_Q.concat([['fix','問11 一番直してほしい所'],['free','問12 自由な感想']]);
+  var rows=[['答えた日時','機種','Android'].concat(Q.map(function(q){return q[1].replace(/^　└ /,'└ ');}))];
+  TST_LAST.A.forEach(function(x){ var at=x.at?String(x.at).replace('T',' ').slice(0,16):''; rows.push([at,x.dev.model||'',x.dev.android||''].concat(Q.map(function(q){ return (x.a[q[0]]||'').replace(/｜/g,'・'); }))); });
+  tstSave('しそチャンNET_テスター_アンケート_'+tstStamp()+(TST_LAST.withLab?'_labを含む':'')+'.csv',rows); });
+// 申請用のまとめ：数だけを並べる（評価の言葉は書かない。申請の文は人が書く）
+function tstSummary(){
+  var L=TST_LAST, ds=tstSortedDays(), last14=[]; for(var i=1;i<=14;i++) last14.push(tstDay(i));
+  var n14=last14.map(function(d){return L.days[d]||0;}), ok=n14.filter(function(n){return n>=TST_GOAL;}).length;
+  var sum=n14.reduce(function(a,b){return a+b;},0), mx=Math.max.apply(null,n14), mn=Math.min.apply(null,n14);
+  var t=[];
+  t.push('しそチャンNET テスターの数（'+tstStamp()+' 時点）');
+  t.push('');
+  t.push('■ 毎日開いた台数（昨日までの14日：'+last14[13]+'〜'+last14[0]+'）');
+  t.push('・1日の平均'+(sum/14).toFixed(1)+'台（多い日'+mx+'台・少ない日'+mn+'台）');
+  t.push('・目標の'+TST_GOAL+'台に届いた日：14日のうち'+ok+'日');
+  t.push('・記録のある日：'+(ds.length?ds[0]+'〜'+ds[ds.length-1]+'（'+ds.length+'日）':'なし'));
+  t.push('');
+  t.push('■ アンケート（アプリの中で全12問・答えた人'+L.A.length+'人'+(L.withLab?'・lab の試しを含む':'')+'）');
+  TST_Q.forEach(function(q){ if(q[1].charAt(0)==='　') return; var c={},any=0;
+    L.A.forEach(function(x){ var v=x.a[q[0]]; if(typeof v!=='string'||!v) return; any++; v.split('｜').forEach(function(s){c[s]=(c[s]||0)+1;}); });
+    if(!any) return; t.push('・'+q[1]+'：'+Object.keys(c).sort(function(a,b){return c[b]-c[a];}).map(function(k){return k+' '+c[k]+'人';}).join('、')); });
+  var fx=L.A.map(function(x){return x.a.fix;}).filter(function(v){return typeof v==='string'&&v&&v!=='特になし';});
+  t.push('・問11 一番直してほしい所（書いた人'+fx.length+'人）');
+  fx.forEach(function(v){ t.push('　- '+v.replace(/\s+/g,' ')); });
+  return t.join('\n');
+}
+el('tst-copy').addEventListener('click',function(){ if(!TST_LAST) return; var s=tstSummary(), pre=el('tst-sum'); pre.textContent=s; pre.hidden=false;
+  var done=function(ok){ el('tst-msg').textContent=ok?'まとめを写しました。申請の画面などに貼れます':'写せませんでした。下の文を選んで写してください'; };
+  try{ navigator.clipboard.writeText(s).then(function(){done(true);},function(){done(false);}); }catch(_){ done(false); } });
 function authGet(path){
   return authFetch(DOCBASE+path+'?key='+encodeURIComponent(FIREBASE.apiKey))
     .then(function(r){return r.json().then(function(j){return {ok:r.ok,status:r.status,j:j};});});
