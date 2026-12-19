@@ -367,6 +367,15 @@ details summary{cursor:pointer;}
     </div></div>
   </div>
   <div id="report"></div>
+  <!-- ★テスター（Google Play の本番申請・2026-12-19）：毎日開いた台数（tester_daily）とアンケートの集計（enquete）。どちらもログインが要る -->
+  <div class="card">
+    <h2>テ ス タ ー <span class="sub">本番の申請用・ログインが必要</span></h2>
+    <div class="cb">
+      <div class="row"><button class="g small" id="tst-load" type="button">読み込む</button>
+        <label class="note" style="display:flex;align-items:center;gap:4px"><input type="checkbox" id="tst-lab"> lab の試しの答えも入れる</label></div>
+      <div id="tst-out" style="margin-top:8px"></div>
+    </div>
+  </div>
 </section>
 
 <!-- ══ 会計（将来） ══ -->
@@ -1577,6 +1586,58 @@ el('btnNewSpon').onclick=function(){
 // ══════════════════════════════════════════════════════════════════════
 var TITLES={};
 function fmtSec(s){s=Math.round(s||0);var m=Math.floor(s/60),ss=s%60;if(m>=60){var h=Math.floor(m/60);return h+'時間'+(m%60)+'分';}return m>0?(m+'分'+ss+'秒'):(ss+'秒');}
+// ══════════════════════════════════════════════════════════════════════
+//  テスター（Google Play の本番申請・2026-12-19）
+//   ・毎日開いた台数：tester_daily/{日}.devs（テスターのアプリの端末が、その日初めて開いた時に +1）。目標は毎日10台（逆算の段取りの合2）
+//   ・アンケート：enquete/{端末番号}。lab の試しは名前の頭が「lab-」。書いてもらった文は必ず esc() を通して出す
+// ══════════════════════════════════════════════════════════════════════
+var TST_GOAL=10;
+var TST_Q=[['age','問1 年代'],['ease','問2 使いやすいか'],['wait','問3 番組が始まるまでの待ち時間'],['wait_where','　└ どこで待つか'],
+ ['stall','問4 映像が止まった・読み込みが長い'],['stall_when','　└ いつ'],['stall_freq','　└ どのくらい'],['stall_net','　└ その時の通信'],
+ ['sound','問5 音が出ない・小さい'],['sound_when','　└ いつ'],['sound_vol','　└ 音量を上げていたか'],
+ ['freeze','問6 固まった・勝手に閉じた'],['freeze_when','　└ 何をしていた時か'],['button','問7 動かない・押し間違えたボタン'],['button_which','　└ どれか'],
+ ['text','問8 字が読みにくい所'],['text_where','　└ どこか'],['notice','問9 新番組の通知'],['notice_perm','　└ 通知の許可を出したか'],
+ ['f_text','問10 文字の大きさを変える'],['f_skip','問10 送り・戻しの秒数'],['f_full','問10 全画面'],['f_vol','問10 音量を記憶する'],['f_psskip','問10 すぐに放送を始める'],['f_opinion','問10 ご意見・ご感想を送る']];
+function tstList(col){
+  return authFetch(DOCBASE+col+'?pageSize=300&key='+encodeURIComponent(FIREBASE.apiKey))
+    .then(function(r){return r.json().then(function(j){ if(!r.ok) throw new Error(col+'：HTTP '+r.status); return j.documents||[]; });});
+}
+// 答えと端末の欄は JSON の文字1本で届く。読めない時は空の箱（中の値は文字だけを使う）
+function tstObj(v){ var o={}; try{ var x=(typeof v==='string')?JSON.parse(v):v; if(x&&typeof x==='object'&&!Array.isArray(x)) for(var k in x) if(k!=='__proto__'&&typeof x[k]==='string') o[k]=x[k]; }catch(_){} return o; }
+function tstDay(off){var d=new Date();d.setDate(d.getDate()-off);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function tstLoad(){
+  if(!ID_TOKEN){ el('tst-out').innerHTML='<div class="note">先にログインしてください</div>'; return; }
+  el('tst-out').innerHTML='<div class="note">読み込んでいます…</div>';
+  var withLab=el('tst-lab').checked;
+  Promise.all([tstList('tester_daily'),tstList('enquete')]).then(function(r){
+    var days={}; r[0].forEach(function(doc){var f=fields(doc);days[doc.name.split('/').pop()]=num(f.devs);});
+    var h='<div class="note">毎日開いた台数（テスターのアプリ。目標 '+TST_GOAL+' 台。届かない日は赤）</div><div class="tbl"><table><tr><th>日</th><th class="num">台数</th></tr>';
+    var ok14=0;
+    // 今日と直近14日（申請の条件は14日続けて）
+    for(var i=0;i<15;i++){ var ds=tstDay(i), n=days[ds]||0; if(i<14&&n>=TST_GOAL) ok14++;
+      h+='<tr><td>'+esc(ds)+(i===0?'（今日・途中）':'')+'</td><td class="num"'+(n<TST_GOAL?' style="color:var(--red);font-weight:700"':'')+'>'+n+'</td></tr>'; }
+    h+='</table></div><div class="note" style="margin:4px 0 12px">直近14日のうち目標に届いた日：'+ok14+' / 14</div>';
+    var docs=r[1].filter(function(doc){ var id=doc.name.split('/').pop(); return withLab||id.indexOf('lab-')!==0; });
+    var A=docs.map(function(doc){var f=fields(doc);return {a:tstObj(f.a),dev:tstObj(f.dev),at:f.at||''};});
+    h+='<div class="note">アンケートの答え：'+A.length+' 人'+(withLab?'（lab の試しを含む）':'')+'</div>';
+    if(A.length){
+      h+='<div>';   // 問いの名前を1行目、答えと人数を2行目に置く（表の2列だと問いの列が狭く折れる）
+      TST_Q.forEach(function(q){ var c={},any=0; A.forEach(function(x){ var v=x.a[q[0]]; if(typeof v!=='string'||!v) return; any++; v.split('｜').forEach(function(t){c[t]=(c[t]||0)+1;}); });
+        if(!any) return; var keys=Object.keys(c).sort(function(a,b){return c[b]-c[a];});
+        h+='<div style="padding:7px 2px;border-bottom:1px solid var(--green5)"><div style="font-size:12px;color:var(--text2);font-weight:700">'+esc(q[1])+'</div><div style="font-size:13px'+(q[1].charAt(0)==='　'?';padding-left:2.2em':'')+'">'+keys.map(function(k){return esc(k)+' <b>'+c[k]+'</b>';}).join('　')+'</div></div>'; });
+      h+='</div>';
+      [['fix','問11 一番直してほしい所'],['free','問12 自由な感想']].forEach(function(q){
+        h+='<div class="note" style="margin-top:10px">'+esc(q[1])+'</div><div class="tbl"><table><tr><th>答え</th><th>機種・Android</th></tr>';
+        A.forEach(function(x){ var v=x.a[q[0]]; if(typeof v!=='string'||!v||v==='特になし') return;
+          h+='<tr><td style="white-space:pre-wrap">'+esc(v)+'</td><td>'+esc((x.dev.model||'')+'・'+(x.dev.android||''))+'</td></tr>'; });
+        h+='</table></div>'; });
+      var md={}; A.forEach(function(x){ var k=(x.dev.model||'不明')+'（Android '+(x.dev.android||'?')+'）'; md[k]=(md[k]||0)+1; });
+      h+='<div class="note" style="margin-top:10px">答えた端末：'+Object.keys(md).map(function(k){return esc(k)+' '+md[k];}).join('　')+'</div>';
+    }
+    el('tst-out').innerHTML=h;
+  }).catch(function(e){ el('tst-out').innerHTML='<div class="note" style="color:var(--red)">読めませんでした：'+esc(e.message)+'（Firestore の規則に tester_daily と enquete を足したかを確かめてください）</div>'; });
+}
+el('tst-load').addEventListener('click',tstLoad);
 function authGet(path){
   return authFetch(DOCBASE+path+'?key='+encodeURIComponent(FIREBASE.apiKey))
     .then(function(r){return r.json().then(function(j){return {ok:r.ok,status:r.status,j:j};});});
