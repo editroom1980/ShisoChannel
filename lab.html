@@ -2842,7 +2842,7 @@ var BG_KEY='shisochan_bg';
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 5.10-lab（テスターのアンケート）</div>
+    <div class="ps-version">version 5.11-lab（テスターの印を覚える）</div>
     <div class="ps-badge-slot"><div class="ps-test-badge">試験放送中</div><div class="ps-test-badge ps-onair"><span>ON AIR</span></div></div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -3280,11 +3280,15 @@ var IS_STOREAPP=(function(){
 //   アンケートと毎日開いた台数の数えは、これが true の時だけ動く。製品版に上げる Android の版では名乗りから外す（外し忘れると全員に出る）
 var IS_TESTER=false;
 try{ IS_TESTER=(IS_STOREAPP==='droid')&&/ShisochanTester\//.test(navigator.userAgent); }catch(_){}
-// ★試しの入口（lab だけ・2026-12-19 依頼者「android版のmoto実機で先に試す」）：Android の Chrome で lab.html?tester=1 を開いた時もテスター扱いにする。
+// ★試しの入口（lab だけ・2026-12-19 依頼者「android版のmoto実機で先に試す」）：Android で lab.html?tester=1 を開いた時もテスター扱いにする。
 //   名乗りの印つきのアプリ（1.4.0）を入れなくても、画面・送る・管理アプリの表示まで試せる。&enqreset=1 で、この端末の「答えた」の印と途中の答えを消す（試し直し用）。
-//   本番（index.html）へ移す時は、この3行を移さない
-try{ if(!IS_TESTER&&/\/lab\.html$/.test(location.pathname)&&/Android/.test(navigator.userAgent)&&/[?&]tester=1(&|$)/.test(location.search)){ IS_TESTER=true;
-  if(/[?&]enqreset=1(&|$)/.test(location.search)){ localStorage.removeItem('sc_enq_done'); localStorage.removeItem('sc_enq_ans'); } } }catch(_){}
+//   lab 5.11（2026-12-19 依頼者「印を覚えさせる」）：?tester=1 で開いた端末に印（sc_tester_lab）を残し、ホーム画面のアイコン（lab.html?src=home）から開いても出す。?tester=0 で印を消す
+//   本番（index.html）へ移す時は、この6行を移さない
+try{ if(!IS_TESTER&&/\/lab\.html$/.test(location.pathname)&&/Android/.test(navigator.userAgent)){
+  if(/[?&]tester=1(&|$)/.test(location.search)) localStorage.setItem('sc_tester_lab','1');
+  else if(/[?&]tester=0(&|$)/.test(location.search)) localStorage.removeItem('sc_tester_lab');
+  if(localStorage.getItem('sc_tester_lab')==='1'){ IS_TESTER=true;
+    if(/[?&]enqreset=1(&|$)/.test(location.search)){ localStorage.removeItem('sc_enq_done'); localStorage.removeItem('sc_enq_ans'); } } } }catch(_){}
 // ★ダウンロード版 Android 1.0.1 の「色の係」（2026-11-27 lab 4.73 依頼者「時計などを今の状態で表示させ、画面下の色もちゃんと変えるようにしろ。外のサイトの色もアプリで設定した色にしろ」）
 //   下の帯と外のサイトの枠の色はアプリが開く時に決める（ページからは変えられない）。アプリは起動のたびに URL に
 //   scapp（受け口の名前）と scc（今の色）を付ける。受け口が無い＝古いアプリ（1.0.0）・ブラウザでは何もしない
