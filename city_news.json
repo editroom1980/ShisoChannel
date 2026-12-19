@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-19T16:41:00+09:00",
+ "updated": "2026-12-19T17:11:10+09:00",
  "source": "宍粟市公式サイト／山崎文化会館／市内の小中学校",
  "items": [
   {
@@ -9,16 +9,6 @@
    "date": "12月11日",
    "ts": "2026-12-11T16:29:02+09:00",
    "src": "宍粟市公式サイト"
-  },
-  {
-   "tag": "イベント",
-   "title": "12/19 移動図書館ささゆり号が一宮に",
-   "url": "https://www.city.shiso.lg.jp/soshiki/chikusashiminkyoku/ichinomiyashiminkyoku/ichinomiyasyogaigakushujimusho/ibento/idotosyokan.html",
-   "date": "12月19日",
-   "ts": "2026-12-19T00:00:00+09:00",
-   "src": "宍粟市公式サイト",
-   "when": "2026-12-19",
-   "place": "宍粟市一宮町内"
   },
   {
    "tag": "催し",
@@ -101,6 +91,16 @@
    "place": "一宮南中学校"
   },
   {
+   "tag": "催し",
+   "title": "1/16 S1グランプリ表彰式&HIPPYさんコンサート",
+   "url": "http://www.yamabun.org/s%ef%bc%91%e3%82%b0%e3%83%a9%e3%83%b3%e3%83%97%e3%83%aa%e8%a1%a8%e5%bd%b0%e5%bc%8f%ef%bc%86hippy%e3%81%95%e3%82%93%e3%82%b3%e3%83%b3%e3%82%b5%e3%83%bc%e3%83%88/",
+   "date": "1月16日",
+   "ts": "2027-01-16T00:00:00+09:00",
+   "src": "山崎文化会館",
+   "when": "2027-01-16",
+   "place": "山崎文化会館"
+  },
+  {
    "tag": "くらし",
    "title": "地域公共交通会議",
    "url": "https://www.city.shiso.lg.jp/kurashi/kotsudoro/kokyokotu/13892.html",
@@ -122,13 +122,13 @@
    "n": 13
   },
   "市のカレンダー": {
-   "n": 6
+   "n": 5
   },
   "学校": {
    "n": 2
   },
   "市の新着": {
-   "n": 17
+   "n": 16
   }
  }
 }
