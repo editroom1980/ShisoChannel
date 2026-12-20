@@ -2774,6 +2774,66 @@ var BG_KEY='shisochan_bg';
   }catch(_){}
 })();
 </script>
+<style id="enq-style">
+/* ══ テスターのアンケート（lab 5.10・2026-12-19）。テスターのアプリ（IS_TESTER）の時だけ部品が作られる ══ */
+html.enq-on #tour{visibility:hidden!important;}   /* lab 5.12：お願い・アンケートの間は使い方の案内（重なり順が上）を隠す。閉じると元どおり出る */
+#enq-ov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;
+  font-family:inherit;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+#enq-ov.eq-ask{align-items:center;padding:0 16px;}
+#enq-ov button{font-family:inherit;-webkit-tap-highlight-color:transparent;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;}
+#enq-box{width:100%;max-width:380px;background:var(--paper);color:var(--ink);border-radius:16px;padding:20px 20px 18px;box-sizing:border-box;}
+#enq-box .eb-h{font-size:13px;font-weight:900;color:var(--shu);letter-spacing:.1em;}
+#enq-box .eb-t{font-size:20px;font-weight:900;margin:4px 0 10px;}
+#enq-box .eb-p{font-size:15.5px;line-height:1.65;margin:0 0 8px;}
+#enq-box .eb-p2{font-size:13.5px;line-height:1.6;color:var(--ink2);margin:0 0 16px;}
+#enq-box .eb-b{display:flex;gap:10px;}
+#enq-box .eb-b .eq-back{flex:1;}
+#enq-box .eb-b .eq-s1{flex:2;}
+#enq-sh{width:100%;max-width:520px;height:94%;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);border-radius:18px 18px 0 0;
+  padding:16px 16px calc(12px + env(safe-area-inset-bottom,0px));box-sizing:border-box;}
+#enq-sh .eq-h{display:flex;align-items:center;gap:10px;}
+#enq-sh .eq-h b{font-size:18px;white-space:nowrap;flex-shrink:0;}
+#enq-sh .eq-pg{flex:1;min-width:0;font-size:13px;color:var(--ink2);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#enq-sh .eq-x{border:2px solid var(--rule);background:#fff;border-radius:999px;padding:6px 14px;font-size:14px;color:var(--ink);white-space:nowrap;flex-shrink:0;}
+@media (max-width:359px){ #enq-sh .eq-h{gap:8px;} #enq-sh .eq-h b{font-size:16px;} #enq-sh .eq-pg{font-size:12px;} #enq-sh .eq-x{padding:6px 10px;font-size:13px;} }   /* 幅320など：見出しの行が1行に収まるように詰める */
+#enq-sh .eq-bar{height:6px;border-radius:3px;background:var(--rule);margin:10px 0 4px;overflow:hidden;}
+#enq-sh .eq-bar i{display:block;height:100%;background:var(--wakaba);}
+#enq-sh .eq-body{flex:1;overflow:auto;overscroll-behavior:contain;padding:6px 0 4px;}
+#enq-sh .eq-q{margin:10px 0 18px;}
+#enq-sh .eq-s{font-size:16px;font-weight:700;line-height:1.55;margin-bottom:8px;display:flex;align-items:baseline;}
+#enq-sh .eq-st{flex:1;min-width:0;word-break:auto-phrase;}
+#enq-sh .eq-n{display:inline-block;font-size:13.5px;font-weight:700;line-height:1.5;color:#fff;background:var(--shu);border-radius:4px;padding:0 7px;margin-right:8px;flex:none;}
+#enq-sh .eq-m{display:inline-block;font-size:12.5px;font-weight:700;color:var(--aomi);border:1.5px solid var(--aomi);border-radius:999px;padding:1px 9px;margin:0 0 8px;}
+#enq-sh .eq-c{display:block;width:100%;text-align:left;border:2px solid var(--rule);background:#fff;border-radius:10px;padding:10px 14px;font-size:15.5px;color:var(--ink);margin-bottom:7px;}
+#enq-sh .eq-c.mul{padding-left:42px;position:relative;}
+#enq-sh .eq-c.mul::before{content:'';position:absolute;left:14px;top:50%;width:18px;height:18px;margin-top:-11px;border:2px solid #b9b2a3;border-radius:4px;background:#fff;}
+#enq-sh .eq-c.on{border-color:var(--wakaba);background:#eef5e8;font-weight:700;}
+#enq-sh .eq-c.mul.on::before{background:var(--wakaba);border-color:var(--wakaba);}
+#enq-sh .eq-c.mul.on::after{content:'';position:absolute;left:20px;top:50%;width:6px;height:11px;margin-top:-9px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg);}
+#enq-sh .eq-sub{margin:4px 0 0 6px;padding:2px 0 0 12px;border-left:3px solid var(--wakaba);}
+#enq-sh .eq-ss{margin:8px 0 12px;}
+#enq-sh .eq-s2{font-size:15px;font-weight:700;line-height:1.55;margin-bottom:7px;color:var(--ink);word-break:auto-phrase;}
+#enq-sh .eq-gr{margin:0 0 12px;}
+#enq-sh .eq-gt{font-size:15px;font-weight:700;line-height:1.5;margin-bottom:6px;}
+#enq-sh .eq-gb{display:flex;gap:6px;}
+#enq-sh .eq-g{flex:1;min-width:0;word-break:auto-phrase;border:2px solid var(--rule);background:#fff;border-radius:10px;padding:8px 4px;font-size:13px;line-height:1.35;color:var(--ink);}
+#enq-sh .eq-g.on{border-color:var(--wakaba);background:#eef5e8;font-weight:700;}
+#enq-sh .eq-f{display:block;width:100%;box-sizing:border-box;border:2px solid var(--rule);border-radius:10px;padding:10px 12px;font:inherit;font-size:16px;line-height:1.5;
+  height:96px;resize:none;margin:0 0 8px;background:#fff;color:var(--ink);}
+#enq-sh .eq-none{border:2px solid var(--rule);background:#fff;border-radius:999px;padding:6px 16px;font-size:14px;color:var(--ink);}
+#enq-sh .eq-none.on{border-color:var(--wakaba);background:#eef5e8;font-weight:700;}
+#enq-sh .eq-foot{display:flex;gap:10px;padding-top:8px;border-top:1px solid var(--rule);}
+#enq-ov .eq-back{border:2px solid var(--rule);background:#fff;border-radius:10px;padding:12px 18px;font-size:16px;font-weight:700;color:var(--ink);}
+#enq-ov .eq-s1{flex:1;border:0;border-radius:10px;background:var(--wakaba);color:#fff;font-size:16px;font-weight:700;padding:13px;}
+#enq-ov .eq-s1.off{background:#b9c7b0;}
+#enq-ov button:active{opacity:.7;}
+#enq-sh .eq-note{font-size:13px;color:var(--ink2);text-align:center;margin-top:7px;line-height:1.5;}
+#enq-sh .eq-note.err{color:var(--shu);font-weight:700;}
+#enq-sh .eq-ty{margin:auto 0;text-align:center;padding:0 8px;}
+#enq-sh .eq-ty b{font-size:20px;}
+#enq-sh .eq-ty p{font-size:15.5px;line-height:1.7;margin:12px 0 22px;}
+#enq-sh .eq-ty .eq-s1{width:100%;}
+</style>
 </head>
 <body>
 
@@ -2782,7 +2842,7 @@ var BG_KEY='shisochan_bg';
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 4.11</div>
+    <div class="ps-version">version 4.12</div>
     <div class="ps-badge-slot"><div class="ps-test-badge">試験放送中</div><div class="ps-test-badge ps-onair"><span>ON AIR</span></div></div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -2974,6 +3034,10 @@ var BG_KEY='shisochan_bg';
   </div>
   <div class="set-body">
     <div class="set-sec">
+      <button class="set-link" id="lnk-enq" style="display:none">
+        <span class="set-link-txt"><b>テスターのアンケートに答える</b><i>全12問・3分ほどです。アプリの直しに使います</i></span>
+        <span class="set-link-arw">›</span>
+      </button>
       <button class="set-link set-link-lead" id="lnk-tour">
         <span class="set-link-txt"><b>しそチャンNETの使い方</b><i>アプリの機能を順に説明します</i></span>
         <span class="set-link-arw">›</span>
@@ -3211,6 +3275,11 @@ var IS_STOREAPP=(function(){
   }catch(_){}
   return '';
 })();
+// ★テスターのアプリか（lab 5.10・2026-12-19 依頼者「android版のテスターのアプリにだけ出るようにしろ」）
+//   Google Play のクローズドテストに出す Android 1.4.0 は、名乗りに「ShisochanTester/」を足す。
+//   アンケートと毎日開いた台数の数えは、これが true の時だけ動く。製品版に上げる Android の版では名乗りから外す（外し忘れると全員に出る）
+var IS_TESTER=false;
+try{ IS_TESTER=(IS_STOREAPP==='droid')&&/ShisochanTester\//.test(navigator.userAgent); }catch(_){}
 // ★ダウンロード版 Android 1.0.1 の「色の係」（2026-11-27 lab 4.73 依頼者「時計などを今の状態で表示させ、画面下の色もちゃんと変えるようにしろ。外のサイトの色もアプリで設定した色にしろ」）
 //   下の帯と外のサイトの枠の色はアプリが開く時に決める（ページからは変えられない）。アプリは起動のたびに URL に
 //   scapp（受け口の名前）と scc（今の色）を付ける。受け口が無い＝古いアプリ（1.0.0）・ブラウザでは何もしない
@@ -7225,6 +7294,7 @@ function playHeld(){
   if(_holdTour||_holdWin) return true;
   try{ var sp=document.getElementById('settings-panel'); if(sp&&sp.classList.contains('open')) return true; }catch(_){}
   if(igPanelOpen()) return true;   // ★lab 5.01 Instagram の窓
+  if(document.getElementById('enq-ov')) return true;   // ★lab 5.10 テスターのアンケート（答えている間は裏で流さない）
   return false;
 }
 function holdStart(force){
@@ -11192,6 +11262,211 @@ document.addEventListener('touchstart', function(){}, {passive:true});
       '  復旧'+(function(){try{return sessionStorage.getItem('sc_fix_n')||0;}catch(_){return '-';}})()+'回';
   }
   setInterval(upd,400); setTimeout(upd,300); upd();
+})();
+</script>
+<script>
+// ══ テスターのアンケートと毎日開いた台数（lab 5.10・2026-12-19）══
+// 依頼者「アンケートは次に起動した時にお知らせを出して、（開発に必要な情報をアンケートで必要なだけとるようにしろ）全項目に答えてもらうようにしろ」
+//   ・Google Play の本番申請のため（運営07「審査に通すための逆算の段取り_2026-12-19.md」）。問いは「アンケートと昼のお知らせの段取り」の2-3（12問）
+//   ・動くのは IS_TESTER（Android 1.4.0 のテスターのアプリ）の時だけ。ほかの人には何も出ない・何も送らない
+//   ・開くたびに、送り終えるまで「アンケートのお願い」を出す（使い方の説明が出ている間は待つ）。設定の一番上からも答えられる
+//   ・全部の問いに答えるまで送れない。「ある」と答えた時だけ続きの問いが出て、それも全部答える
+//   ・答えは1問ごとに端末に覚える（途中で閉じても続きから）
+//   ・送り先：本番のページ＝Firestore の enquete/{端末番号}。lab＝enquete/lab-{端末番号}（本番の答えと混ざらない）。手元で開いた時は送らない
+//   ・毎日開いた台数：本番のページで、テスターの端末がその日初めて開いた時に tester_daily/{日}.devs を +1（誰かは残らない）。計測から外した端末は数えない
+//   ・どちらも Firestore の規則に欄を足してから本番へ移すこと（足す前に出すと 403 で送れない）
+(function(){
+if(!IS_TESTER) return;
+var ENQ_VER='2026-12a', K_DONE='sc_enq_done', K_ANS='sc_enq_ans', K_DAY='sc_tester_day';
+var Q=[
+ {t:'使い心地', q:[
+  {id:'age', s:'年代を教えてください', k:'one', o:['10代以下','20代','30代','40代','50代','60代','70代以上']},
+  {id:'ease', s:'アプリは使いやすいですか', k:'one', o:['とても使いやすい','使いやすい','ふつう','使いにくい','とても使いにくい']},
+  {id:'wait', s:'番組が始まるまでの待ち時間は', k:'one', o:['ちょうどよい','少し待つ','長い'],
+   when:'長い', sub:[{id:'wait_where', s:'どこで待ちますか', k:'one', o:['起動の演出','「放送開始」を押した後','映像が出るまで']}]}]},
+ {t:'起きたこと', q:[
+  {id:'stall', s:'映像が止まったり、読み込みが長かったりしたことはありますか', k:'one', o:['ある','ない'], when:'ある', sub:[
+   {id:'stall_when', s:'いつですか', k:'multi', o:['開いてすぐ','番組の切り替わり','見ている途中','全画面にした時']},
+   {id:'stall_freq', s:'どのくらいですか', k:'one', o:['毎回','ときどき','1回だけ']},
+   {id:'stall_net', s:'その時の通信は', k:'one', o:['Wi-Fi','スマホの電波','分からない']}]},
+  {id:'sound', s:'音が出なかったり、小さかったりしたことはありますか', k:'one', o:['ある','ない'], when:'ある', sub:[
+   {id:'sound_when', s:'いつですか', k:'multi', o:['「放送開始」の直後','番組の切り替わり','CMの後','全画面にした時']},
+   {id:'sound_vol', s:'スマホの音量は上げていましたか', k:'one', o:['上げていた','上げていなかった','分からない']}]},
+  {id:'freeze', s:'アプリが固まったり、勝手に閉じたりしたことはありますか', k:'one', o:['ある','ない'], when:'ある', sub:[
+   {id:'freeze_when', s:'何をしていた時ですか', k:'multi', o:['開いた時','見ている途中','設定','お知らせ','戻るボタン']}]},
+  {id:'button', s:'押したのに動かなかったボタンや、押し間違えたボタンはありますか', k:'one', o:['ある','ない'], when:'ある', sub:[
+   {id:'button_which', s:'どれですか', k:'multi', o:['放送開始','再生・一時停止','送り・戻し','音量','全画面','歯車（設定）','お知らせ']}]}]},
+ {t:'見やすさと機能', q:[
+  {id:'text', s:'字が読みにくかった所はありますか', k:'one', o:['ある','ない'], when:'ある', sub:[
+   {id:'text_where', s:'どこですか', k:'multi', o:['放送開始の画面','番組表','お知らせ','設定','説明の文']}]},
+  {id:'notice', s:'新番組の通知は届きましたか', k:'one', o:['届いた','届かなかった','通知を切っている','分からない'], when:'届かなかった', sub:[
+   {id:'notice_perm', s:'通知の許可は出しましたか', k:'one', o:['出した','出していない','分からない']}]},
+  {id:'feat', s:'次の機能を知っていますか', k:'grid', o:['使った','使っていない','知らなかった'],
+   r:[['f_text','文字の大きさを変える'],['f_skip','送り・戻しの秒数を変える'],['f_full','全画面にする'],['f_vol','音量を記憶する'],['f_psskip','すぐに放送を始める'],['f_opinion','ご意見・ご感想を送る']]}]},
+ {t:'最後に', q:[
+  {id:'fix', s:'一番直してほしい所は', k:'text'},
+  {id:'free', s:'自由に感想を書いてください', k:'text'}]}
+];
+var A=nvGet(K_ANS)||{}, pg=0, sending=false, errMsg='';
+var N=0; Q.forEach(function(p){ N+=p.q.length; });
+function h(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function isDone(){ return nvGet(K_DONE)===ENQ_VER; }
+function save(){ nvSet(K_ANS,A); }
+function okOne(x){ var v=A[x.id];
+  if(x.k==='multi') return !!(v&&v.length);
+  if(x.k==='text') return !!(v&&String(v).trim());
+  if(x.k==='grid'){ for(var i=0;i<x.r.length;i++){ if(!A[x.r[i][0]]) return false; } return true; }
+  return !!v; }
+function okQ(x){ if(!okOne(x)) return false; if(x.sub&&A[x.id]===x.when){ for(var i=0;i<x.sub.length;i++){ if(!okOne(x.sub[i])) return false; } } return true; }
+function pageLeft(i){ return Q[i].q.filter(function(x){ return !okQ(x); }).length; }
+function allLeft(){ var n=0; for(var i=0;i<Q.length;i++) n+=pageLeft(i); return n; }
+function findQ(id){ var f=null; Q.forEach(function(p){ p.q.forEach(function(x){ if(x.id===id) f=x; (x.sub||[]).forEach(function(y){ if(y.id===id) f=y; }); (x.r||[]).forEach(function(r){ if(r[0]===id) f={id:r[0],k:'row'}; }); }); }); return f; }   // 表の形の問い（問10）の行も答えの1つとして拾う
+function choiceHtml(x){
+  var html='';
+  x.o.forEach(function(o){ var on=x.k==='multi'?(A[x.id]||[]).indexOf(o)>=0:A[x.id]===o;
+    html+='<button class="eq-c'+(x.k==='multi'?' mul':'')+(on?' on':'')+'" data-q="'+x.id+'" data-o="'+h(o)+'" type="button">'+h(o)+'</button>'; });
+  return html; }
+function qHtml(x,no){
+  var html='<div class="eq-q"><div class="eq-s"><span class="eq-n">問'+no+'</span><span class="eq-st">'+h(x.s)+'</span></div>'+(x.k==='multi'?'<div class="eq-m">いくつでも選べます</div>':'');
+  if(x.k==='text'){
+    html+='<textarea class="eq-f" data-q="'+x.id+'" maxlength="400" placeholder="よかった所・番組のこと、何でも">'+h(A[x.id]&&A[x.id]!=='特になし'?A[x.id]:'')+'</textarea>'
+      +'<button class="eq-none'+(A[x.id]==='特になし'?' on':'')+'" data-q="'+x.id+'" data-none="1" type="button">特になし</button>';
+  } else if(x.k==='grid'){
+    x.r.forEach(function(r){ html+='<div class="eq-gr"><div class="eq-gt">'+h(r[1])+'</div><div class="eq-gb">';
+      x.o.forEach(function(o){ html+='<button class="eq-g'+(A[r[0]]===o?' on':'')+'" data-q="'+r[0]+'" data-o="'+h(o)+'" type="button">'+h(o)+'</button>'; });
+      html+='</div></div>'; });
+  } else html+=choiceHtml(x);
+  if(x.sub&&A[x.id]===x.when){
+    html+='<div class="eq-sub">';
+    x.sub.forEach(function(y){ html+='<div class="eq-ss"><div class="eq-s2">'+h(y.s)+'</div>'+(y.k==='multi'?'<div class="eq-m">いくつでも選べます</div>':'')+choiceHtml(y)+'</div>'; });
+    html+='</div>';
+  }
+  return html+'</div>';
+}
+function render(keepScroll){
+  var sh=document.getElementById('enq-sh'); if(!sh) return;
+  var bd0=sh.querySelector('.eq-body'), st=keepScroll&&bd0?bd0.scrollTop:0;
+  var p=Q[pg], k=0; for(var i=0;i<pg;i++) k+=Q[i].q.length;
+  var html='<div class="eq-h"><b>アンケート</b><span class="eq-pg">'+(pg+1)+' / '+Q.length+'　'+h(p.t)+'</span><button class="eq-x" data-a="close" type="button">あとで</button></div>'
+   +'<div class="eq-bar"><i style="width:'+Math.round((N-allLeft())/N*100)+'%"></i></div><div class="eq-body">';
+  p.q.forEach(function(x,j){ html+=qHtml(x,k+j+1); });
+  var pl=pageLeft(pg), last=pg===Q.length-1, all=allLeft();
+  html+='</div><div class="eq-foot">'+(pg>0?'<button class="eq-back" data-a="back" type="button">戻る</button>':'')
+   +(last?'<button class="eq-s1'+(all||sending?' off':'')+'" data-a="send" type="button">'+(sending?'送っています':'送る')+'</button>'
+         :'<button class="eq-s1'+(pl?' off':'')+'" data-a="next" type="button">次へ</button>')+'</div>'
+   +'<div class="eq-note'+(errMsg?' err':'')+'">'+(errMsg?h(errMsg):(last?(all?'まだ答えていない問いが '+all+' つあります':'全部の問いに答えました。送ってください'):(pl?'この画面の問いに全部答えると進めます':'次の画面へ進めます')))+'</div>';
+  sh.innerHTML=html;
+  if(keepScroll){ var bd=sh.querySelector('.eq-body'); if(bd) bd.scrollTop=st; }
+}
+var _pushed=false;
+// 重ねた画面を出す。もう出ていれば中身だけ入れ替える（履歴を積み直さない＝戻るの段がずれない）
+function show(html){ var o=document.getElementById('enq-ov');
+  if(o){ o.outerHTML=html; return; }
+  document.body.insertAdjacentHTML('beforeend',html); document.documentElement.classList.add('enq-on');
+  try{ holdStart(false); }catch(_){}   // 流れていたら止める（設定・使い方と同じ）
+  try{ history.pushState({enq:1},''); _pushed=true; }catch(_){ _pushed=false; }   // 端末の「戻る」で閉じる（アプリごと閉じない）
+}
+function close(fromPop){ var o=document.getElementById('enq-ov'); if(!o) return; o.remove(); document.documentElement.classList.remove('enq-on');
+  if(!fromPop&&_pushed){ _pushed=false; try{ history.back(); }catch(_){} } else _pushed=false;
+  try{ holdRelease(); }catch(_){}   // 止めたのがこちらなら続きを流す
+}
+window.addEventListener('popstate',function(){ close(true); });
+function ask(){
+  if(isDone()||document.getElementById('enq-ov')) return;
+  _lastAsk=Date.now();
+  show('<div id="enq-ov" class="eq-ask"><div id="enq-box"><div class="eb-h">テスターの皆さまへ</div><div class="eb-t">アンケートのお願い</div><p class="eb-p">アプリをよくするために使います。<br>全'+N+'問・3分ほどです。</p><p class="eb-p2">全部の問いに答えると送れます。<br>答えるまで、開くたびに出ます。</p><div class="eb-b"><button class="eq-back" data-a="close" type="button">あとで</button><button class="eq-s1" data-a="start" type="button">答える</button></div></div></div>');
+}
+function open(){
+  if(isDone()) return; errMsg='';
+  pg=0; for(var i=0;i<Q.length-1;i++){ if(pageLeft(i)){ pg=i; break; } pg=i+1; }   // 途中まで答えた人は、まだ答えていない画面から
+  show('<div id="enq-ov"><div id="enq-sh"></div></div>'); render(false);
+}
+function thanks(){ var sh=document.getElementById('enq-sh'); if(sh) sh.innerHTML='<div class="eq-ty"><b>ありがとうございました</b><p>いただいた答えは、集計して<br>アプリの直しに使います。</p><button class="eq-s1" data-a="close" type="button">とじる</button></div>'; }
+// ── 送り先（本番のページ／lab／手元）──
+function sendBase(){
+  if(_stOnPublicHost()) return 'https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(FIREBASE.projectId)+'/databases/(default)/documents';
+  return window.__ENQ_EP||'';   // 手元：試験の時だけ（Firestore のエミュレータ）。ふだんは空＝送らない
+}
+function commitUrl(base){ return base+':commit'+(_stOnPublicHost()?'?key='+encodeURIComponent(FIREBASE.apiKey):''); }
+function docName(base,path){ var i=base.indexOf('projects/'); return base.slice(i)+'/'+path; }
+function devInfo(){
+  var ua=navigator.userAgent||'', m=ua.match(/Android\s([0-9.]+);\s*([^;)]+)/), app=(ua.match(/ShisochanDroid\/([0-9.]+)/)||[])[1]||'';
+  var c=navigator.connection||{}, ts=['標準','大','特大'][(window.OPTS&&OPTS.text)||0]||'標準';
+  var o={android:m?m[1]:'', model:m?m[2].replace(/\s*Build\/.*$/,'').trim().slice(0,60):'', app:app, screen:screen.width+'x'+screen.height, view:innerWidth+'x'+innerHeight,
+    dpr:String(window.devicePixelRatio||1), text:ts, net:String(c.type||c.effectiveType||'').slice(0,20), page:_stIsProdPage()?'本番':(_stOnPublicHost()?'lab':'手元'), excl:_stExcl?'1':'0'};   // excl＝計測から外した端末（制作側の実機）
+  var f={}; for(var k in o) f[k]=String(o[k]).slice(0,60); return JSON.stringify(f);
+}
+function ansFields(){
+  var f={}; for(var k in A){ if(!findQ(k)) continue; var v=A[k]; f[k]=(Array.isArray(v)?v.join('｜'):String(v)).slice(0,400); } return JSON.stringify(f);
+}
+// 答え（a）と端末の欄（dev）は、それぞれ JSON の文字1本で送る（規則は型と長さだけを見る。欄ごとに見ると Firestore の規則の計算の上限1000に当たる・2026-12-19 実測）
+function send(){
+  var base=sendBase();
+  if(!base){ try{ console.log('[アンケート] 手元で開いているので送らない', JSON.stringify(A)); }catch(_){} nvSet(K_DONE,ENQ_VER); thanks(); hideSetLink(); return; }
+  var id=(_stIsProdPage()?'':'lab-')+_stDevId();
+  var body={writes:[{update:{name:docName(base,'enquete/'+id),fields:{v:{stringValue:ENQ_VER},a:{stringValue:ansFields()},dev:{stringValue:devInfo()}}},
+    currentDocument:{exists:false}, updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}]}]};
+  sending=true; errMsg=''; render(true);
+  fetch(commitUrl(base),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+    .then(function(r){
+      // 409＝この端末の答えはもう届いている（前に送れていて、印だけ残らなかった時）
+      if(r.ok||r.status===409){ nvSet(K_DONE,ENQ_VER); sending=false; thanks(); hideSetLink(); return; }
+      throw new Error('HTTP '+r.status);
+    })
+    .catch(function(e){ sending=false; errMsg='送れませんでした。通信を確かめて、もう一度「送る」を押してください'; render(true); try{ console.log('[アンケート] 送れなかった', String(e)); }catch(_){} });
+}
+// ── 毎日開いた台数（本番のページだけ）──
+function countDay(){
+  var base=sendBase(); if(!base) return;
+  if(_stOnPublicHost()&&(!_stIsProdPage()||_stExcl)) return;   // lab と、計測から外した端末は数えない
+  var day=_stDay(); if(nvGet(K_DAY)===day||countDay._busy) return; countDay._busy=1;
+  var body={writes:[{update:{name:docName(base,'tester_daily/'+day),fields:{d:{stringValue:day}}},updateMask:{fieldPaths:['d']},
+    updateTransforms:[{fieldPath:'devs',increment:{integerValue:'1'}}]}]};
+  fetch(commitUrl(base),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+    .then(function(r){ if(r.ok) nvSet(K_DAY,day); else try{ console.log('[テスターの数え] 送れなかった HTTP '+r.status); }catch(_){} })
+    .catch(function(){}).then(function(){ countDay._busy=0; });
+}
+// ── 設定の入口 ──
+function hideSetLink(){ var l=document.getElementById('lnk-enq'); if(l) l.style.display='none'; }
+(function(){ var l=document.getElementById('lnk-enq'); if(!l) return;
+  if(!isDone()) l.style.display='';
+  l.addEventListener('click',function(){ if(typeof isTapBlocked==='function'&&isTapBlocked()) return; open(); try{ closeSettings(); }catch(_){} });
+})();
+// ── 押した時 ──
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('#enq-ov button'); if(!b) return;
+  e.stopPropagation();
+  var a=b.getAttribute('data-a'), q=b.getAttribute('data-q');
+  if(q){
+    var x=findQ(q); if(b.getAttribute('data-none')){ A[q]='特になし'; }
+    else if(x&&x.k==='multi'){ var o=b.getAttribute('data-o'), v=(A[q]||[]).slice(), i=v.indexOf(o); if(i>=0) v.splice(i,1); else v.push(o); A[q]=v; }
+    else { A[q]=b.getAttribute('data-o');
+      if(x&&x.sub&&A[q]!==x.when) x.sub.forEach(function(y){ delete A[y.id]; }); }   // 「ない」に戻したら続きの答えは消す
+    errMsg=''; save(); render(true); return;
+  }
+  if(a==='close'){ close(); return; }
+  if(a==='start'){ open(); return; }
+  if(a==='back'&&pg>0){ pg--; errMsg=''; render(false); return; }
+  if(a==='next'&&!pageLeft(pg)){ pg++; render(false); return; }
+  if(a==='send'&&!allLeft()&&!sending){ send(); }
+},true);
+document.addEventListener('input',function(e){ var t=e.target; if(!(t.matches&&t.matches('#enq-sh textarea'))) return;
+  var q=t.getAttribute('data-q'); A[q]=t.value; save();
+  // 書いた分だけ印と下の案内を直す（書いている欄は作り直さない＝打っている途中で欄が消えない）
+  var nb=t.parentNode.querySelector('.eq-none'); if(nb) nb.classList.remove('on');
+  var last=pg===Q.length-1, all=allLeft(), s=document.querySelector('#enq-sh .eq-s1'), n=document.querySelector('#enq-sh .eq-note'), bar=document.querySelector('#enq-sh .eq-bar i');
+  if(s) s.classList.toggle('off', last?!!all:!!pageLeft(pg));
+  if(n&&!errMsg) n.textContent=last?(all?'まだ答えていない問いが '+all+' つあります':'全部の問いに答えました。送ってください'):(pageLeft(pg)?'この画面の問いに全部答えると進めます':'次の画面へ進めます');
+  if(bar) bar.style.width=Math.round((N-all)/N*100)+'%';
+});
+// ── 開いた時に出す（使い方の説明が出ている間は待つ）。アプリが裏から戻った時も、前に出してから6時間たっていれば出す ──
+var _lastAsk=0;
+function tourOn(){ try{ var e=tourEls(); return !!(e.w&&e.w.classList.contains('on')); }catch(_){ return false; } }
+// lab 5.12（2026-12-19 依頼者「放送開始画面のところにアンケートが出てない」）：使い方の案内が閉じるのを待たず、放送開始の画面の上にすぐ出す。出ている間は案内を隠す（html.enq-on）
+function askWhenFree(){ if(isDone()) return; ask(); }
+setTimeout(function(){ countDay(); askWhenFree(); },1500);
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState!=='visible') return; countDay(); if(!isDone()&&Date.now()-_lastAsk>6*3600e3) askWhenFree(); });
+window.ENQ={Q:Q,A:A,open:open,ask:ask,left:allLeft,page:function(i){pg=i;render(false);},set:function(k,v){A[k]=v;save();render(true);},done:isDone,_send:send,_count:countDay};
 })();
 </script>
 </body>
