@@ -2843,7 +2843,7 @@ html.enq-on #tour{visibility:hidden!important;}   /* lab 5.12：お願い・ア�
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 5.13-lab（使い方の1枚目も円で囲む）</div>
+    <div class="ps-version">version 5.14-lab（使い方の試しの入口）</div>
     <div class="ps-badge-slot"><div class="ps-test-badge">試験放送中</div><div class="ps-test-badge ps-onair"><span>ON AIR</span></div></div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -3361,6 +3361,11 @@ function escHtml(t){
 //  ・文章は短く。折り返しても語の途中で切れないようCSS側で指定済み
 // ══════════════════════════════════════════════
 var TOUR_KEY='shisochan_tour';
+// ★試しの入口（lab だけ・lab 5.14・2026-12-20 依頼者「A 試しの入口を足す」）：lab.html?tour=1 で開くと、この端末の「使い方を見た」の印を消し、
+//   Safari のままでも、ホーム画面から初めて開いた時と同じく「使い方を見ますか？」を出す（実機の iPhone で使い方の1枚目を確かめるため）。
+//   その時は起動画面の1枚だけの説明（PS_TIP）を出さない＝二重に出さない。本番（index.html）へ移す時は、この3行と _tourForce を見る2か所を移さない
+var _tourForce=false;
+try{ if(/\/lab\.html$/.test(location.pathname)&&/[?&]tour=1(&|$)/.test(location.search)){ localStorage.removeItem(TOUR_KEY); _tourForce=true; } }catch(_){}
 var TOUR=[
   {id:'ps-btn', ring:'#ps-btn .ps-go-c', under:'ps-hint', t:'放送開始', d:'いま放送中の番組を再生します。', power:1},   // ★lab 5.13（2026-12-20 依頼者「使い方の説明がでるところ、放送開始を囲む枠が四角のままだった」）：起動画面の1枚だけの説明（PS_TIP・lab 5.08）と同じく、金の丸を円で囲み、窓は案内の文より下へ。5.08 では PS_TIP だけ直し、初回の使い方の1枚目（この段）が残っていた
   {id:'sponsor-img',    t:'スポンサー広告', d:'地元企業からの広告です。',
@@ -3787,7 +3792,7 @@ function tourAskIfFirst(){
   if(seen) return;
   // ★ブラウザで見ている間は出さない。先に「ホーム画面への登録」を案内し、
   //   ホーム画面のアイコンから開いた時に使い方の説明が始まる（2026-08-12指示）
-  try{ if(!regHome()) return; }catch(_){}
+  try{ if(!regHome()&&!_tourForce) return; }catch(_){}   // ★lab 5.14：?tour=1 の時だけ Safari でも尋ねる
   _tourMode=1;
   tourCenter('しそチャンNETの使い方',['アプリの使い方の説明を見ますか？'],'見る','スキップ');
 }
@@ -4247,7 +4252,7 @@ function psNewRender(){
 function psTipInit(){
   try{ _psTipOn = !localStorage.getItem(FIRST_KEY); }catch(_){ _psTipOn=false; }
   // ホーム画面から開いた人には「使い方」そのものが始まる（tourAskIfFirst）。二重に出さない
-  try{ if(regHome()) _psTipOn=false; }catch(_){}
+  try{ if(regHome()||_tourForce) _psTipOn=false; }catch(_){}   // ★lab 5.14：?tour=1 の時も二重に出さない
   psTipSync();
 }
 function psTipHide(){
