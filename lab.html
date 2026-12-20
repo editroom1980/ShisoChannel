@@ -2843,7 +2843,7 @@ html.enq-on #tour{visibility:hidden!important;}   /* lab 5.12：お願い・ア�
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 5.14-lab（使い方の試しの入口）</div>
+    <div class="ps-version">version 5.15-lab（使い方の切り替わり）</div>
     <div class="ps-badge-slot"><div class="ps-test-badge">試験放送中</div><div class="ps-test-badge ps-onair"><span>ON AIR</span></div></div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -3641,7 +3641,7 @@ function tourGo(pos){
 // 最初の1枚：放送開始ボタン
 function tourShowPower(){
   var e=tourEls();
-  _tourMode=2; _tourPos=-1; _tourFixes=0;
+  _tourMode=2; _tourPos=-1; _tourFixes=0; _tourLeave=false;
   tourPoint(0,'');
   tourWatch(); tourSyncStart();
   // 準備がまだなら、その間だけ「次へ」を押せなくする（本物のボタンと同じ振るまい）
@@ -3676,6 +3676,7 @@ function tourObserveClear(){ try{ if(_tourRO) _tourRO.disconnect(); }catch(_){} 
 // 対象の寸法が変わっていたら枠を作り直す。何も変わっていなければ何もしない（冪等）
 function tourFollow(){
   if(_tourMode!==2 && _tourMode!==3) return false;
+  if(_tourMode===2 && _tourLeave) return false;   // ★lab 5.15
   var i=(_tourMode===2)?0:_tourSeq[_tourPos];
   if(i===undefined || !TOUR[i]) return false;
   var el=document.getElementById(TOUR[i].id); if(!el) return false;
@@ -3700,6 +3701,7 @@ function tourSyncStart(){
 //   寸法が変わった瞬間に合わせ直す。やることは見張りと同じなので、二重に効いても何も壊れない。
 //   スマホ・タブレットは現状のままにするためTV/パソコンだけに付ける（2026-08-15指示）
 var _tourRO=null;
+var _tourLeave=false;   // ★lab 5.15：1枚目で「次へ」を押した後＝起動の画面が消えるので、1枚目を描き直さない（切り替わる間は何も出さない）
 function tourObserve(el){
   try{
     if(!document.documentElement.classList.contains('tvpc')) return;
@@ -3728,6 +3730,7 @@ function tourWatch(){
 }
 function tourRedraw(){
   if(_tourMode!==2 && _tourMode!==3) return;
+  if(_tourMode===2 && _tourLeave) return;   // ★lab 5.15
   var noScroll = (++_tourFixes > 8);
   if(_tourMode===2) tourPoint(0,'',noScroll);
   else if(_tourPos>=0 && _tourSeq[_tourPos]!==undefined){
@@ -3742,11 +3745,19 @@ function tourNext(){
     holdStart(true);   // 使い方のあいだは止めておき、閉じたら流す（2026-11-26 指示）
     try{ powerOn(); }catch(_){}
     e.next.disabled=true;                      // 画面が出るまでの二重押しを止める
-    setTimeout(function(){
+    // ★lab 5.15（2026-12-20 依頼者「次の画面に一瞬残った」「画面の表示に合わせればいいだけだろ」「切り替わるのに時間がかかるなら、その間は何も出すな」）：
+    //   以前は 0.7秒待ってから2枚目を描いていた。その間に起動の画面が消え、大きさの見張りが1枚目を番組の画面の上へ描き直していた（実測：約0.1〜0.76秒）。
+    //   今は1枚目の描き直しを止め（_tourLeave。切り替わる間は何も出ない）、起動の画面が消えた最初の書き替えで2枚目を描く。組み上がり後の測り直し（0.8秒後・見張り）は今までどおり
+    _tourLeave=true;
+    var t0=Date.now();
+    (function wait(){
       if(_tourMode!==2) return;
+      var ps=document.getElementById('power-screen');
+      var gone=!ps || getComputedStyle(ps).display==='none';
+      if(!gone && Date.now()-t0<1500){ requestAnimationFrame(wait); return; }   // 消えなくても1.5秒で進める（止まらないように）
       tourBuildSeq(); tourGo(0);
       setTimeout(function(){ if(_tourMode===3 && _tourPos===0) tourGo(0); },800); // 組み上がり後に測り直す
-    }, 700);
+    })();
     return;
   }
   if(_tourMode===3){ tourGo(_tourPos+1); return; }
