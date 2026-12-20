@@ -89,6 +89,7 @@ button:disabled{opacity:.4;cursor:default;}
 #vaultBox .vh,#cmVaultBox .vh{font-size:13px;font-weight:700;padding:8px 10px;border-bottom:1px solid var(--border);color:var(--forest);}
 #vaultBox .vi,#cmVaultBox .vi{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 10px;border-top:1px solid var(--border);}
 #vaultBox .vi:first-of-type,#cmVaultBox .vi:first-of-type{border-top:0;}
+#vaultBox .vbtns{display:flex;flex-direction:column;gap:6px;}   /* 足す・消すは縦に積む（横に並べると題が細くなり、幅320で折れが増えた。2026-12-20） */
 #vaultBox .vt,#cmVaultBox .vt{font-size:14px;font-weight:700;line-height:1.3;}
 #vaultBox .vm,#cmVaultBox .vm{font-size:11px;color:var(--text3);margin-top:2px;display:flex;gap:6px;flex-wrap:wrap;}
 #vaultBox .vm .tag,#cmVaultBox .vm .tag{border:1px solid var(--border);border-radius:3px;padding:0 4px;}
@@ -682,11 +683,12 @@ function loadSchedule(){
     var d=fields(doc);
     sched={airStart:d.airStart,airEnd:d.airEnd,cycle:(d.cycle||[]).map(function(p){return {ytId:p.ytId||'',title:p.title||'',cat:p.cat||'',sec:plen(p),_stored:plen(p),expiresAt:p.expiresAt||null,telop:p.telop||'',vid:p.vid||'',_open:false};})};
     schedLoadedSig=schedSig(sched);
+    ONAIR_SAVED.sched=sched.cycle.map(function(p){return p.vid;}).filter(Boolean);   // 保存されている番組表の動画（消すの判定に使う）
     LOADED_KEYS=sched.cycle.map(progKeyK);   // 読み込んだ時の番組＝これに無い番組が「新番組」
     applyLens();   // すでに読んだ長さがあれば入れる（読み直しの時）
     el('schedInfo').textContent='更新 '+jst(doc.updateTime);
     LOADED_UT['broadcast/schedule']=doc.updateTime||'';
-    renderSched();
+    renderSched(); if(!el('vaultBox').hidden&&!VUP.busy) renderVault();   // 保管庫の一覧の札と「消す」を読み直した中身に合わせる（2026-12-20 検品）
   }).catch(function(e){el('schedStatus').className='status bad';el('schedStatus').textContent='番組表が読めません：'+e.message;});
 }
 function readSchedFromForm(){
@@ -831,12 +833,42 @@ function renderVault(){
   else if(!VAULT.list) h+='<div class="vmsg">読み込み中…</div>';
   else if(!VAULT.list.length) h+='<div class="vmsg">動画保管庫に動画がまだありません</div>';
   else VAULT.list.forEach(function(v,i){
-    var used=sched.cycle.some(function(p){return p.vid===v.vid;});
+    var oa=vaultOnAir(v.vid);
     h+='<div class="vi"><div><div class="vt">'+esc(v.title)+'</div><div class="vm"><span>'+esc(lenText(v.sec))+'</span><span>'+esc(v.added||'')+' に入れた</span>'
-      +(used?'<span class="tag">番組表に入っています</span>':'')+'</div></div><button class="g small" data-vi="'+i+'">足す</button></div>';
+      +(oa.sched?'<span class="tag">番組表に入っています</span>':'')+(oa.cm?'<span class="tag">CMに入っています</span>':'')+'</div></div>'
+      +'<div class="vbtns"><button class="g small" data-vi="'+i+'">足す</button>'
+      +(vaultCanDel(v.vid)?'<button class="danger small" data-vd="'+i+'">消す</button>':'')+'</div></div>';
   });
   var L=el('vaultList'); L.innerHTML=h;
   L.querySelectorAll('[data-vi]').forEach(function(btn){ btn.onclick=function(){ vaultAdd(VAULT.list[+btn.getAttribute('data-vi')]); }; });
+  L.querySelectorAll('[data-vd]').forEach(function(btn){ btn.onclick=function(){ vaultDelete(VAULT.list[+btn.getAttribute('data-vd')],btn); }; });
+}
+// ══ 動画保管庫の動画を消す（2026-12-20 依頼者「動画保管庫の動画を消す項目がない」「放送の欄にある間は削除できないようにしろよ」）══
+// 放送の欄（番組表・CM）に入っている間は「消す」を出さない。編集中の欄と、保存されている中身の両方で見る。
+// 受付係も消す前に保存されている番組表とCMを読み直して断る（二重の守り）。消すと動画のファイル一式と目録の1行が消え、元に戻せない
+var ONAIR_SAVED={sched:[],cm:[]};
+function vaultOnAir(vid){
+  return {sched:sched.cycle.some(function(p){return p.vid===vid;})||ONAIR_SAVED.sched.indexOf(vid)>=0,
+          cm:(cmSt.list||[]).some(function(c){return c.vid===vid;})||ONAIR_SAVED.cm.indexOf(vid)>=0};
+}
+// 消せるのは：ログイン中・番組表とCMを読み終えている・どちらにも入っていない
+function vaultCanDel(vid){ var oa=vaultOnAir(vid); return !!ID_TOKEN&&!!schedLoadedSig&&!!cmLoadedSig&&!oa.sched&&!oa.cm; }
+function vaultDelete(v,btn){
+  if(!v) return;
+  // 押した時に放送の欄へ入った・ログインが切れた等で消せなくなっていたら、理由を出して描き直す（何も起きないボタンにしない）
+  if(!vaultCanDel(v.vid)){ var oa=vaultOnAir(v.vid);
+    toast('✖ 消せません：'+(oa.sched?'番組表に入っています':(oa.cm?'CMに入っています':(!ID_TOKEN?'ログインしてください':'番組表とCMを読み込み中です'))));
+    renderVault(); return; }
+  if(!confirm('「'+v.title+'」を動画保管庫から消します。\n元に戻せません。消しますか？')) return;
+  btn.disabled=true; btn.textContent='消しています…';
+  var midway=true;   // 受付係が答えを返さなかった（通信の失敗・受付係の失敗）＝途中まで消えたかもしれない
+  authFetch(VAPI+'/vault/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({vid:v.vid})})
+  .then(function(r){ midway=r.status>=500; return r.json().catch(function(){return {};}).then(function(x){ if(!r.ok) throw new Error(x.error||('HTTP '+r.status)); return x; }); })
+  .then(function(){
+    // 「戻す」の控えに消した動画が入っていたら捨てる（戻すと、ファイルの無い動画が放送の欄に戻るため。2026-12-20 検品）
+    try{ var pv=JSON.parse(lsGet('kanri_sched_prev')||'null'); if(pv&&(pv.cycle||[]).some(function(p){return p.vid===v.vid;})){ lsSet('kanri_sched_prev',null); el('btnUndo').disabled=true; } }catch(_){}
+    toast('✔ 「'+v.title+'」を消しました'); return loadVault(); })
+  .catch(function(e){ toast('✖ 消せません：'+e.message+(midway?'。途中まで消えた可能性があります。もう一度「消す」を押してください':'')); btn.disabled=false; btn.textContent='消す'; });
 }
 function vaultProg(v){ return {ytId:'',title:v.title,cat:'',expiresAt:null,telop:'',vid:v.vid,_open:true}; }
 function vaultAdd(v){
@@ -1013,7 +1045,12 @@ el('btnUndo').onclick=function(){
   var d;try{d=JSON.parse(prev);}catch(_){return;}
   if(validSchedule(d)){toast('戻す内容の形が不正です');return;}
   if(!confirm('直前の書き込み前の番組表（'+d.cycle.length+'本）に戻しますか？'))return;
-  writeDoc('broadcast/schedule',d).then(function(){lsSet('kanri_sched_prev',null);toast('✔ 戻しました');loadSchedule();}).catch(function(e){toast('✖ 戻せません：'+e.message);});
+  // ★消した動画を放送の欄に戻さない（2026-12-20 検品）：目録を読み直し、戻す中身の動画が全部あるときだけ戻す。読めなければ戻さない
+  loadVault().then(function(){
+    if(VAULT.err||!VAULT.list){ toast('✖ 動画保管庫の目録が読めないので戻しません'); return Promise.reject(null); }
+    var gone=(d.cycle||[]).filter(function(p){return p.vid&&!vaultFind(p.vid);});
+    if(gone.length){ toast('✖ 戻せません：動画保管庫から消した動画が入っています（'+(gone[0].title||gone[0].vid)+'）'); return Promise.reject(null); }
+  }).then(function(){ return writeDoc('broadcast/schedule',d); }).then(function(){lsSet('kanri_sched_prev',null);toast('✔ 戻しました');loadSchedule();}).catch(function(e){ if(e) toast('✖ 戻せません：'+e.message); });   // null＝上で理由を出して止めた
 };
 // ★読み込んだ時の更新時刻（点検 K-02・2026-12-05）。書く時に「読み込んだ時から誰も書いていない時だけ」の条件を付ける。
 //   2つの端末・開きっぱなしの古い画面から書くと、あとから書いた方が相手の変更を黙って消していた。
@@ -1100,8 +1137,9 @@ function loadCms(){
       el('cmInfo').textContent='版 '+cmSt.v+'　更新 '+jst(doc.updateTime); LOADED_UT['broadcast/cms']=doc.updateTime||''; }
     else{ LOADED_UT['broadcast/cms']=(cmSt._why===404?'NONE':''); cmSt={v:0,list:[],gapPick:CMPLAN.GAP_PICK,gapRun:CMPLAN.GAP_RUN,_why:cmSt._why}; el('cmInfo').textContent=(cmSt._why===403?'Firestoreの規則に cms が足されていません（読めない）':'まだ設定がありません'); }
     cmLoadedSig=cmExists?cmSig():JSON.stringify([[],CMPLAN.GAP_PICK,CMPLAN.GAP_RUN]);
+    ONAIR_SAVED.cm=(cmSt.list||[]).map(function(c){return c.vid;}).filter(Boolean);   // 保存されているCMの動画（消すの判定に使う）
     el('cmGapPick').value=cmSt.gapPick; el('cmGapRun').value=cmSt.gapRun;
-    renderCms();
+    renderCms(); if(!el('vaultBox').hidden&&!VUP.busy) renderVault();   // 保管庫の一覧の札と「消す」を読み直した中身に合わせる（2026-12-20 検品）
   }).catch(function(e){el('cmStatus').className='status bad';el('cmStatus').textContent='設定が読めません：'+e.message;});
 }
 function readCmFromForm(){
@@ -1926,6 +1964,14 @@ function selfTest(){
   t('新番組＝読み込んだ時に無かった番組（YouTube無しは動画保管庫の名前で見分ける）',_ns.length===2&&_ns[0].title==='Y'&&_ns[1].title==='B'&&progKeyK(_ns[0])==='own~y');
   t('お知らせの題名：2本以上は「ほか○本」',ntfTitle(_ns)==='Y ほか1本'&&ntfTitle([{title:'A'}])==='A'&&ntfTitle([])==='');
   LOADED_KEYS=null; t('読み込み前は新番組なし',newProgs({cycle:[{ytId:'a',title:'A'}]}).length===0); LOADED_KEYS=_lk;
+  // ★動画保管庫の動画を消す（2026-12-20）：放送の欄に入っている間は「消す」を出さない
+  var _vs=[sched,cmSt,ONAIR_SAVED,ID_TOKEN,schedLoadedSig,cmLoadedSig];
+  sched={airStart:6,airEnd:24,cycle:[{vid:'a'}]}; cmSt={v:0,list:[{vid:'c'}]}; ONAIR_SAVED={sched:['s'],cm:['m']}; ID_TOKEN='x'; schedLoadedSig='1'; cmLoadedSig='1';
+  t('消す：番組表の編集欄・保存した番組表・CMの欄・保存したCMに入っている動画は消せない',!vaultCanDel('a')&&!vaultCanDel('s')&&!vaultCanDel('c')&&!vaultCanDel('m'));
+  t('消す：どこにも入っていない動画だけ消せる',vaultCanDel('z')===true);
+  ID_TOKEN=''; t('消す：ログインしていなければ出さない',!vaultCanDel('z')); ID_TOKEN='x';
+  cmLoadedSig=''; t('消す：CMを読み終える前は出さない',!vaultCanDel('z'));
+  sched=_vs[0]; cmSt=_vs[1]; ONAIR_SAVED=_vs[2]; ID_TOKEN=_vs[3]; schedLoadedSig=_vs[4]; cmLoadedSig=_vs[5];
   t('入れる題名：拡張子と「しそチャンNET用」を外す',vaultTitleFromName('押忍！潜入！エンジョイ君‼︎「さいこ編」 しそチャンNET用.mp4')==='押忍！潜入！エンジョイ君‼︎「さいこ編」'&&vaultTitleFromName('赤西渓谷.MOV')==='赤西渓谷'&&vaultTitleFromName('a.b.mp4')==='a.b');
   t('YouTube無し＋動画保管庫の動画は通る',validSchedule({airStart:6,airEnd:24,cycle:[{ytId:'',title:'x',cat:'c',sec:60,vid:'enjoy_midoen'}]})==='');
   t('YouTubeも動画保管庫も無ければ落ちる',validSchedule({airStart:6,airEnd:24,cycle:[{ytId:'',title:'x',cat:'c',sec:60,vid:''}]})!=='');
