@@ -108,6 +108,8 @@ h1{font-size:27px;font-weight:900;line-height:1.4;margin-bottom:10px;}
   // 自分の機種の欄だけを残す（パソコンなどは両方）
   if (isIos) $('cardDroid').hidden = true;
   if (isDroid) $('cardIos').hidden = true;
+  // Android で開いた時の案内（2026-12-20 依頼者「直した後の見本の文でいい」。iPhone 版の公開で「12月中ごろ」が古くなったため）
+  if (isDroid) $('leadPre').innerHTML = 'Android版は<span class="nb">準備中です。</span><span class="nb">それまでは、</span><span class="nb">Web版で見られます。</span>';
 
   function go(url, store){
     $('goingTitle').textContent = store + ' を';
@@ -140,7 +142,7 @@ h1{font-size:27px;font-weight:900;line-height:1.4;margin-bottom:10px;}
         if (isIos || !isDroid) showLive();
       });
     }
-    if (st.dateText) $('dateText').textContent = st.dateText;
+    if (st.dateText && $('dateText')) $('dateText').textContent = st.dateText;   // Android の案内には日付の札が無い
     var droidLive = st.android === true;
     if (iosUrl) setBtn($('btnIos'), iosUrl, 'App Store で入れる');
     if (droidLive) setBtn($('btnDroid'), PLAY, 'Google Play で入れる');
