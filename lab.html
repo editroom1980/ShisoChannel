@@ -2843,7 +2843,7 @@ html.enq-on #tour{visibility:hidden!important;}   /* lab 5.12：お願い・ア�
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 5.15-lab（使い方の切り替わり）</div>
+    <div class="ps-version">version 5.16-lab（アンケートの始めの合図）</div>
     <div class="ps-badge-slot"><div class="ps-test-badge">試験放送中</div><div class="ps-test-badge ps-onair"><span>ON AIR</span></div></div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -11304,6 +11304,17 @@ document.addEventListener('touchstart', function(){}, {passive:true});
 (function(){
 if(!IS_TESTER) return;
 var ENQ_VER='2026-12a', K_DONE='sc_enq_done', K_ANS='sc_enq_ans', K_DAY='sc_tester_day';
+// ★lab 5.16（2026-12-20 依頼者「インスタとかで案内を出した後にアンケートを出すようにしろ」）：始めの合図 enquete_start.json が true の時だけ、お願いと設定の入口を出す。
+//   本番のページは "index"、lab は "lab" の値を見る。読めない時（通信切れ）は、前に読めた値を使う（初めてなら出さない）。毎日開いた台数の数えは合図と関係なく今までどおり
+var K_GO='sc_enq_go', _enqGo=nvGet(K_GO)===true, _enqT=false;
+function goLoad(then){
+  try{
+    fetch('/enquete_start.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){
+      if(j&&typeof j==='object'){ _enqGo=(j[/\/lab\.html$/.test(location.pathname)?'lab':'index']===true); nvSet(K_GO,_enqGo); }
+      if(then) then();
+    },function(){ if(then) then(); });
+  }catch(_){ if(then) then(); }
+}
 var Q=[
  {t:'使い心地', q:[
   {id:'age', s:'年代を教えてください', k:'one', o:['10代以下','20代','30代','40代','50代','60代','70代以上']},
@@ -11454,8 +11465,9 @@ function countDay(){
 }
 // ── 設定の入口 ──
 function hideSetLink(){ var l=document.getElementById('lnk-enq'); if(l) l.style.display='none'; }
+function syncSetLink(){ var l=document.getElementById('lnk-enq'); if(l) l.style.display=(_enqGo&&!isDone())?'':'none'; }   // ★lab 5.16 合図が true の時だけ入口を出す
 (function(){ var l=document.getElementById('lnk-enq'); if(!l) return;
-  if(!isDone()) l.style.display='';
+  syncSetLink();
   l.addEventListener('click',function(){ if(typeof isTapBlocked==='function'&&isTapBlocked()) return; open(); try{ closeSettings(); }catch(_){} });
 })();
 // ── 押した時 ──
@@ -11489,9 +11501,12 @@ document.addEventListener('input',function(e){ var t=e.target; if(!(t.matches&&t
 var _lastAsk=0;
 function tourOn(){ try{ var e=tourEls(); return !!(e.w&&e.w.classList.contains('on')); }catch(_){ return false; } }
 // lab 5.12（2026-12-19 依頼者「放送開始画面のところにアンケートが出てない」）：使い方の案内が閉じるのを待たず、放送開始の画面の上にすぐ出す。出ている間は案内を隠す（html.enq-on）
-function askWhenFree(){ if(isDone()) return; ask(); }
-setTimeout(function(){ countDay(); askWhenFree(); },1500);
-document.addEventListener('visibilitychange',function(){ if(document.visibilityState!=='visible') return; countDay(); if(!isDone()&&Date.now()-_lastAsk>6*3600e3) askWhenFree(); });
+function askWhenFree(){ if(isDone()||!_enqGo) return; ask(); }   // ★lab 5.16 合図が true でなければ出さない
+// ★lab 5.16 合図を読み終えた時と、開いて1.5秒たった時の、遅い方で出す（合図の読み込みが遅くても取りこぼさない）
+var _goDone=false;   // 合図を一度読み終えた（読めなかった時も含む）印。2つのうち後に来た方だけが出す＝1回だけ出る
+goLoad(function(){ _goDone=true; syncSetLink(); if(_enqT) askWhenFree(); });
+setTimeout(function(){ _enqT=true; countDay(); if(_goDone) askWhenFree(); },1500);
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState!=='visible') return; countDay(); goLoad(function(){ syncSetLink(); if(!isDone()&&Date.now()-_lastAsk>6*3600e3) askWhenFree(); }); });   // ★lab 5.16 裏から戻った時も合図を読み直す
 window.ENQ={Q:Q,A:A,open:open,ask:ask,left:allLeft,page:function(i){pg=i;render(false);},set:function(k,v){A[k]=v;save();render(true);},done:isDone,_send:send,_count:countDay};
 })();
 </script>
