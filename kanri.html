@@ -184,6 +184,39 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 .bar-f{background:var(--green2);height:100%;border-radius:3px;min-width:2px;}
 .bar-v{font-size:11px;color:var(--text3);width:28px;}
 button.rg.on{background:var(--gold);color:#1e2a22;border-color:var(--gold);}
+/* ── 投稿（2026-12-24）：投稿ページ（toukou.html）から届いた写真・意見・修正の依頼 ── */
+.pf{display:flex;gap:6px;}
+.pf button{flex:1 1 auto;padding:0 5px;min-height:44px;font-size:13px;white-space:nowrap;}
+.pf button b{font-weight:900;margin-left:4px;font-variant-numeric:tabular-nums;}
+@media (max-width:350px){.pf{gap:4px;}.pf button{font-size:12px;padding:0 3px;}.pf button b{margin-left:3px;}}   /* 件数が3桁でも1行に収める */
+.pi{border-top:1px solid var(--border);padding:12px;}
+.pi:first-child{border-top:0;}
+.pi .ph{display:flex;align-items:center;gap:6px;margin-bottom:6px;}
+.pi .pk{border-radius:3px;padding:1px 7px;font-size:12px;font-weight:700;white-space:nowrap;background:var(--green5);color:var(--forest);}
+.pi.opinion .pk{background:#fff7e0;color:#7a5200;}
+.pi.fix .pk{background:#fdf0f0;color:var(--red);}
+.pi .pg{border:1px solid var(--border);border-radius:3px;padding:0 6px;font-size:12px;color:var(--text2);min-width:0;overflow-wrap:anywhere;}
+.pi .pd{margin-left:auto;font-size:12px;color:var(--text2);white-space:nowrap;font-variant-numeric:tabular-nums;}
+.pi .pb{font-size:15px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;text-wrap:pretty;}
+.pi .pf2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 8px;margin-top:9px;}
+.pi .pf2.one{grid-template-columns:1fr;}
+.pi .pimg{position:relative;display:block;aspect-ratio:4/3;background:#dfe7e1;border-radius:6px;overflow:hidden;color:var(--text2);text-decoration:none;}
+.pi .pimg img{display:block;width:100%;height:100%;object-fit:cover;}
+.pi .one .pimg img{object-fit:contain;}
+.pi .pimg .pn{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:13px;}
+.pi .pimg.v::before{content:'';position:absolute;z-index:1;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(20,40,28,.78);}
+.pi .pimg.v::after{content:'';position:absolute;z-index:1;left:50%;top:50%;margin:-10px 0 0 -6px;border:10px solid transparent;border-left:17px solid #fff;border-right:0;}
+.pi .ps{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;margin-top:4px;border:1px solid var(--border);border-radius:6px;color:var(--forest);font-size:13px;font-weight:700;text-decoration:none;}
+.pi .ps small{font-weight:400;font-size:12px;color:var(--text2);}
+.pi .pdl{display:flex;align-items:flex-end;gap:8px;margin-top:9px;}
+.pi .pdl dl{flex:1;min-width:0;margin-top:0;}
+.pi .pdl button{min-height:44px;min-width:72px;}
+@media (max-width:350px){.pi .pdl button{min-width:52px;}.pi dl{column-gap:8px;}}
+.pi .po{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;min-height:44px;border-radius:6px;background:var(--green2);color:#fff;font-weight:700;font-size:14px;text-decoration:none;}
+.pi .po small{font-weight:400;font-size:12px;color:var(--green4);}
+.pi dl{display:grid;grid-template-columns:fit-content(40%) 1fr;gap:3px 12px;margin-top:9px;font-size:13px;line-height:1.5;}
+.pi dt{min-width:64px;color:var(--text2);font-size:12px;line-height:1.65;overflow-wrap:anywhere;}
+.pi dd{overflow-wrap:anywhere;}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--forest);color:#fff;padding:9px 14px;border-radius:6px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;width:max-content;max-width:92vw;z-index:20;}
 #toast.show{opacity:1;}
 .steps{counter-reset:s;padding-left:0;list-style:none;}
@@ -222,6 +255,7 @@ details summary{cursor:pointer;}
   <button data-tab="spon">スポンサー</button>
   <button data-tab="cm">CM</button>
   <button data-tab="rep">レポート</button>
+  <button data-tab="post">投稿</button>
   <button data-tab="tst">テスター</button>
   <button data-tab="acct">会計</button>
 </nav>
@@ -375,6 +409,18 @@ details summary{cursor:pointer;}
   <div id="report"></div>
 </section>
 
+<!-- ══ 投稿（写真・意見・修正の依頼） ══ -->
+<section id="tab-post" class="tab" hidden>
+  <div class="card">
+    <h2>届 い た 投 稿 <span class="sub" id="pstInfo">ログインが必要</span></h2>
+    <div class="cb">
+      <div class="pf" id="pstF"></div>
+      <div class="status bad" id="pstMsg" hidden></div>
+    </div>
+    <div id="pstList"></div>
+  </div>
+</section>
+
 <!-- ══ テスター（Google Play の本番申請・2026-12-19。依頼者「レポートと別でテスターの欄を作って、googleに提出できるように、データを出力できるようにしておけ」）══
      毎日開いた台数（tester_daily）とアンケートの集計（enquete）。どちらもログインが要る -->
 <section id="tab-tst" class="tab" hidden>
@@ -478,6 +524,8 @@ function setWho(){
   el('btnWrite').disabled=!(ID_TOKEN&&schedOK);
   el('btnSponWrite').disabled=!(ID_TOKEN&&sponOK);
   try{ checkCm(); }catch(_){}
+  if(!ID_TOKEN||PST.who!==EMAIL) pstClear();   // ログアウト・人が替わった時は、どのタブに居ても投稿の中身（名前・連絡先）を捨てる
+  if(curTab==='post') pstLoad();
 }
 function saveAuth(){ if(el('keep').checked)lsSet('kanri_auth',JSON.stringify({r:REFRESH,e:EMAIL})); else lsSet('kanri_auth',null); }
 function logout(){ID_TOKEN='';REFRESH='';lsSet('kanri_auth',null);setWho();el('authstat').textContent='ログアウトしました';el('authstat').className='note';}
@@ -542,12 +590,13 @@ function showTab(k){
   // 狭い画面で帯が滑る時は、選んだタブを帯の真ん中へ寄せる（両隣が見え、右端で切れない）
   var tb=el('tabs'), on=tb.querySelector('button.on');
   if(on&&tb.scrollWidth>tb.clientWidth+1) tb.scrollLeft=Math.max(0,on.offsetLeft-(tb.clientWidth-on.offsetWidth)/2);
-  ['sched','spon','cm','rep','tst','acct'].forEach(function(t){el('tab-'+t).hidden=(t!==k);});
+  ['sched','spon','cm','rep','post','tst','acct'].forEach(function(t){el('tab-'+t).hidden=(t!==k);});
   if(k==='cm'&&cmLoadedSig) renderCms();
   lsSet('kanri_tab',k);
   updateBar();
   if(k==='rep'&&ID_TOKEN&&!el('report').innerHTML)pick('today');
   if(k==='tst'&&ID_TOKEN&&!TST_LAST)tstLoad();
+  if(k==='post')pstLoad();
 }
 document.querySelectorAll('#tabs button').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-tab'));});});
 
@@ -1921,6 +1970,97 @@ function render(kind,days,list,devices){
 }
 
 // ══════════════════════════════════════════════════════════════════════
+//  投稿（2026-12-24 依頼者「管理アプリで、投稿写真とか意見などを読めるようにしろ」「作り替えろ」）
+//   ・視聴者は投稿ページ（toukou.html）から送る。届き先は受付係（worker/src/toukou.js）の、外から見られない置き場
+//   ・ここは、管理者のログインの証明書を付けて読むだけ。写真と動画は、1時間だけ開ける署名つきの住所で見る
+//   ・お名前・ご連絡先が入るので、この端末にも写しを残さない（ログアウトすると画面からも消す）
+// ══════════════════════════════════════════════════════════════════════
+var PST={forms:null,f:'all',busy:false,seq:0,t0:0,who:'',gone:{}};
+function pstClear(){ PST.forms=null; PST.busy=false; PST.seq++; PST.who=ID_TOKEN?EMAIL:''; el('pstList').innerHTML=''; el('pstMsg').hidden=true; el('pstInfo').textContent='ログインが必要'; }   // seq を進める＝待っている返事も捨てる
+var PST_K={post:'動画・写真',opinion:'ご意見',fix:'修正の依頼'};
+var PST_L=[['all','すべて'],['post','動画・写真'],['opinion','意見'],['fix','修正']];
+// 書かれた文の中から、押してよい住所（http・https）を全部取り出す（10個まで）。「https://」を書き忘れた住所は足す
+function pstLinks(v){
+  var o=[];
+  String(v||'').replace(/,(?=\s|$|https?:)/gi,' ').split(/[\s<>"'、。，「」（）]+/).forEach(function(w){
+    var m=w.match(/https?:\/\/[\x21-\x7e]+/i), x=m?m[0]:(/^([a-z0-9-]+\.)+[a-z]{2,}\/[\x21-\x7e]+$/i.test(w)?'https://'+w:'');
+    x=x.replace(/[.,;:!?)\]]+$/,''); if(!x) return;
+    try{ var u=new URL(x); if((u.protocol==='https:'||u.protocol==='http:')&&!u.username&&!u.password&&u.hostname.indexOf('.')>0&&o.indexOf(u.href)<0) o.push(u.href); }catch(_){}
+  });
+  return o.slice(0,10);
+}
+function pstDate(iso){ var d=new Date(iso); if(isNaN(d)) return ''; var y=d.getFullYear(); return (y!==new Date().getFullYear()?y+'/':'')+jst(iso); }
+function pstRows(it){
+  var f=it.f||{}, r=[], add=function(t,v){ if(v) r.push([t,String(v)]); };
+  if(it.k==='fix'){ add('番組名',f.prog); add('何分ごろ',f.min); }
+  if(it.k==='post'){ add('場所・催し',f.place); var m=String(f.date||'').match(/^(\d{4})-(\d{2})-(\d{2})$/); add('撮影した日',m?m[1]+'/'+(+m[2])+'/'+(+m[3]):f.date); }
+  add('お名前',f.name); add('ご連絡先',f.contact); if(it.k==='post') add('番組で使う','同意あり'); return r;
+}
+function pstFileOk(u){ return typeof u==='string'&&u.indexOf(VAPI+'/toukou/file?')===0; }
+function pstItemHtml(it){
+  var f=it.f||{}, F=(Array.isArray(it.files)?it.files:[]).filter(function(x){return pstFileOk(x.url);}), rows=pstRows(it), one=F.length===1;
+  return '<article class="pi '+esc(it.k)+'"><div class="ph"><span class="pk">'+esc(PST_K[it.k])+'</span>'+(f.about?'<span class="pg">'+esc(f.about)+'</span>':'')+'<time class="pd">'+esc(pstDate(it.at))+'</time></div>'
+    +'<div class="pb">'+esc(f.text)+'</div>'
+    +(F.length?'<div class="pf2'+(one?' one':'')+'">'+F.map(function(x,i){ var v=x.t==='v', mb=num(x.size)/1048576, nm=(v?'動画':'写真')+(one?'':' '+(i+1));
+      return '<div><a class="pimg'+(v?' v':'')+'" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+nm+'を大きく見る">'+(pstFileOk(x.thumb)?'<img src="'+esc(one&&!v?x.url:x.thumb)+'" alt="'+nm+'" loading="lazy" referrerpolicy="no-referrer">':'<span class="pn">'+nm+'</span>')+'</a>'
+        +'<a class="ps" href="'+esc(x.url)+'&amp;dl=1" rel="noopener noreferrer">保存<small>'+(mb<1?'1MB未満':Math.round(mb)+'MB')+'</small></a></div>'; }).join('')+'</div>':'')
+    +pstLinks(f.text).map(function(u){ return '<a class="po" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">書かれた住所を開く<small>'+esc(new URL(u).hostname.replace(/^www\./,''))+'</small></a>'; }).join('')
+    +'<div class="pdl"><dl>'+rows.map(function(r){return '<dt>'+esc(r[0])+'</dt><dd>'+esc(r[1])+'</dd>';}).join('')+'</dl><button type="button" class="g small" data-pdel="'+esc(it.id)+'">消す</button></div></article>';
+}
+// 届いた一覧から、いま消した物を除く（消す前に頼んだ返事が後から着いても、戻って見えない）
+function pstNorm(x){ x.total=x.total||{}; x.items=x.items.filter(function(i){ if(!PST.gone[i.id]) return true; x.total[i.k]=Math.max(0,num(x.total[i.k])-1); return false; }); return x; }
+function pstRender(){
+  var F=PST.forms, n={all:0,post:0,opinion:0,fix:0};
+  if(F){ ['post','opinion','fix'].forEach(function(k){ n[k]=num((F.total||{})[k]); n.all+=n[k]; }); }
+  el('pstF').innerHTML=PST_L.map(function(l){ return '<button type="button" class="g rg'+(PST.f===l[0]?' on':'')+'" data-pf="'+l[0]+'"'+(F?'':' disabled')+'>'+l[1]+'<b>'+(F?n[l[0]]:'－')+'</b></button>'; }).join('');
+  el('pstF').querySelectorAll('button').forEach(function(b){ b.onclick=function(){ PST.f=b.getAttribute('data-pf'); pstRender(); }; });
+  if(!F){ el('pstList').innerHTML=''; return; }
+  var gb=function(b){ return (b/1073741824).toFixed(1)+'GB'; }, full=num(F.used)>num(F.box)*.7; if(full){ el('pstMsg').textContent='投稿の置き場が、もうすぐいっぱいです（'+gb(num(F.used))+'／'+gb(num(F.box))+'）。いっぱいになると新しい動画・写真を受け取れません。保存した投稿から消してください。'; el('pstMsg').hidden=false; } else if(!PST.err) el('pstMsg').hidden=true;
+  var L=F.items.filter(function(o){ return PST_K[o.k]&&(PST.f==='all'||o.k===PST.f); });
+  el('pstList').innerHTML=(L.length?L.map(pstItemHtml).join(''):'<div class="pi note">'+(n[PST.f]?'この種類は、まだ下に続きがあります。':'まだ届いていません。')+'</div>')
+    +(F.next!=null?'<div class="pi"><button type="button" class="g" id="pstMore" style="width:100%">続きを読む（あと'+Math.max(0,n.all-F.items.length)+'件）</button></div>':'');
+  if(el('pstMore')) el('pstMore').onclick=pstMore;
+  el('pstList').querySelectorAll('[data-pdel]').forEach(function(b){ b.onclick=function(){ pstDelete(b.getAttribute('data-pdel'),b); }; });
+}
+// 開いたまま1時間近くたつと写真の住所が切れるので、画面に戻った時に読み直す
+document.addEventListener('visibilitychange',function(){ if(!document.hidden&&curTab==='post'&&PST.forms&&Date.now()-PST.t0>50*60e3) pstLoad(); });
+var PST_WAIT=30000;   // 返事を待つのは30秒まで
+function pstCall(path,opts){
+  var c=new AbortController(), tm=setTimeout(function(){ c.abort(); },PST_WAIT); opts=Object.assign({signal:c.signal},opts||{});
+  return authFetch(VAPI+'/toukou/'+path,opts).catch(function(e){ throw e instanceof TypeError||e.name==='AbortError'?e:new Error('auth'); })
+  .then(function(r){ if(r.status===401||r.status===403) throw new Error('auth'); if(!r.ok) throw new Error('read'); return r.json(); }).then(function(x){ clearTimeout(tm); return x; },function(e){ clearTimeout(tm); throw e; });
+}
+function pstFetch(from){ return pstCall('list?o='+(from||0)).then(function(x){ if(!x||!Array.isArray(x.items)) throw new Error('read'); return pstNorm(x); }); }
+function pstWhy(e){ return e.message==='auth'?'管理者のログインを確かめられませんでした。ログアウトして、入り直してください。':e.message==='read'?'投稿を読めませんでした。少し待って、もう一度「投稿」を押してください。':'通信できませんでした。電波を確かめて、もう一度「投稿」を押してください。'; }
+function pstMore(){
+  var b=el('pstMore'), F=PST.forms, q=PST.seq; b.disabled=true; b.textContent='読んでいます…';
+  pstFetch(F.next).then(function(x){ if(q!==PST.seq) return; var have={}; F.items.forEach(function(i){ have[i.id]=1; }); F.items=F.items.concat(x.items.filter(function(i){ return !have[i.id]; })); F.total=x.total; F.next=x.next; pstRender(); })
+  .catch(function(e){ if(q!==PST.seq) return; if(e.message==='auth'){ pstClear(); pstRender(); el('pstInfo').textContent='読めませんでした'; el('pstMsg').textContent='✖ '+pstWhy(e); el('pstMsg').hidden=false; } else { toast('✖ 続きを読めませんでした。もう一度押してください'); pstRender(); } });
+}
+function pstDelete(id,btn){
+  var it=PST.forms&&PST.forms.items.filter(function(i){return i.id===id;})[0]; if(!it) return;
+  var n=(it.files||[]).length, t=String((it.f||{}).text||'').replace(/\s+/g,' ').slice(0,30);
+  if(!confirm('この'+PST_K[it.k]+'を消します。\n「'+t+'」'+(n?'\n写真・動画'+n+'個も一緒に消えます。':'')+'\n元に戻せません。消しますか？')) return;
+  btn.disabled=true; btn.textContent='消しています…';
+  pstCall('delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id})})
+  .then(function(){ toast('✔ 消しました'); PST.gone[id]=1; var F=PST.forms; if(!F||PST.who!==EMAIL) return;
+    var n0=F.items.length; pstNorm(F); if(F.next!=null) F.next=Math.max(0,F.next-(n0-F.items.length)); F.used=Math.max(0,num(F.used)-(it.files||[]).reduce(function(a,f){return a+num(f.size);},0)); pstRender(); })
+  .catch(function(e){ toast('✖ 消せませんでした。'+(e.message==='auth'?'ログインし直してください':'もう一度「消す」を押してください')); btn.disabled=false; btn.textContent='消す'; });
+}
+function pstLoad(){
+  if(!ID_TOKEN){ pstClear(); pstRender(); el('pstList').innerHTML='<div class="pi note">'+(REFRESH?'ログインを確かめています…':'右上の「ログイン」から入ると読めます。')+'</div>'; return; }
+  if(PST.busy&&Date.now()-PST.t0<5000) return;   // 続けて押した分は1回にまとめる。5秒たっても返事が無ければ、押し直しで読み直す
+  var q=++PST.seq; PST.busy=true; PST.t0=Date.now(); PST.who=EMAIL; PST.err=false; el('pstMsg').hidden=true; el('pstInfo').textContent='読み込み中…'; pstRender();
+  if(!PST.forms) el('pstList').innerHTML='<div class="pi note">読み込んでいます…</div>';
+  pstFetch().then(function(f){ if(q!==PST.seq) return; PST.busy=false; PST.forms=f; el('pstInfo').textContent='新しい順・'+jst(new Date().toISOString())+' 時点'; pstRender(); })
+  .catch(function(e){ if(q!==PST.seq) return; PST.busy=false;
+    var au=e.message==='auth'; if(au){ pstClear(); pstRender(); }   // 管理者と確かめられない時は、前に読んだ中身も出さない
+    if(!PST.forms) el('pstList').innerHTML='';
+    el('pstInfo').textContent=PST.forms?'前に読んだ内容です':'読めませんでした';
+    PST.err=true; el('pstMsg').textContent='✖ '+pstWhy(e); el('pstMsg').hidden=false; });
+}
+
+// ══════════════════════════════════════════════════════════════════════
 //  自己検査（?selftest=1）：形の検査・順番・期間・IDの取り出しを、わざと壊した入力で確かめる
 // ══════════════════════════════════════════════════════════════════════
 function selfTest(){
@@ -2066,6 +2206,14 @@ function selfTest(){
   var _k3b=el('report').textContent.replace(/\s+/g,'');
   t('アクティブ端末：過去の日は devs の7台・devs の無い日は今までの1台と「少なく出ています」',/^サマリー[^]*?7アクティブ端末/.test(_k3a)&&_k3a.indexOf('少なく出ています')<0&&/1アクティブ端末/.test(_k3b)&&_k3b.indexOf('少なく出ています')>=0);
   el('report').innerHTML=_rp;
+  // ★投稿（2026-12-24）：誰でも書ける欄。命令・危ない住所を通さない・ドライブの絵の住所・知らない質問も出す
+  var _j=function(v){return pstLinks(v).join('|');};
+  t('投稿：押せる住所は http・https だけ（javascript・data・名前入りは断る）',_j('javascript:alert(1)')===''&&_j('data:text/html,x')===''&&_j('https://a:b@evil.jp/')===''&&_j('ここです https://86.gigafile.nu/1224-abc 期限7日')==='https://86.gigafile.nu/1224-abc');
+  t('投稿：住所が2つ以上（, ・空白・改行・読点）でも全部取り出し、https:// の無い住所には足す',_j('https://a.jp/1, https://b.jp/2')==='https://a.jp/1|https://b.jp/2'&&_j('https://a.jp/1,https://b.jp/2')==='https://a.jp/1|https://b.jp/2'&&_j('https://a.jp/1\nhttps://b.jp/2、https://a.jp/1')==='https://a.jp/1|https://b.jp/2'&&_j('86.gigafile.nu/1224-abc')==='https://86.gigafile.nu/1224-abc'&&_j('まだありません')==='');
+  t('投稿：絵と保存の住所は、受付係の投稿の置き場だけ（ほかの住所は出さない）',pstFileOk(VAPI+'/toukou/file?id=1')&&!pstFileOk('https://evil.jp/toukou/file?')&&!pstFileOk('javascript:1')&&pstItemHtml({k:'post',id:'x',at:'2026-12-01T00:00:00Z',f:{text:'<img src=x onerror=1>'},files:[{t:'p',url:'javascript:1'}]}).indexOf('<img')<0);
+  var _x='<img src=x data-xss=1>"\'>', _pd=document.createElement('div');
+  _pd.innerHTML=pstItemHtml({k:'post',id:_x,at:_x,f:{text:_x+' https://x.jp/<img src=x data-xss=1>',place:_x,name:'',contact:_x,date:_x},files:[{t:'p',size:5,url:VAPI+'/toukou/file?id='+_x,thumb:VAPI+'/toukou/file?'+_x}]});
+  t('投稿：文に命令を仕込まれても画面に入らない・空の欄は出さない',_pd.querySelectorAll('[data-xss]').length===0&&_pd.querySelector('.pb').textContent.indexOf(_x)===0&&_pd.textContent.indexOf('お名前')<0&&_pd.querySelectorAll('.pimg').length===1);
   el('selftest').hidden=false;el('selftestOut').textContent=out.join('\n')+'\n\n'+(ng?('★ 不合格 '+ng+' 件'):'◯ 自己検査：全部合格（'+out.length+'項目）');
   return ng===0;
 }

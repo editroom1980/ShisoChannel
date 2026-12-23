@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<!-- 視聴者の投稿ページ（2026-12-24）：動画・写真、ご意見、修正の依頼。Googleフォーム3つの代わり。
+     開き方：toukou.html?k=post ／ ?k=opinion ／ ?k=fix（アプリの中の窓で開く時は &w=1 を付ける＝「もどる」を出さない）
+     送り先は受付係（vault.shisochan.net/toukou/…）。置き場は外から見られない専用の所。読むのは管理アプリの「投稿」 -->
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1e3a28">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1e3a28">
+<meta name="color-scheme" content="only light">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<title>投稿・ご意見 | しそチャンNET</title>
+<link rel="stylesheet" href="sub.css?v=4.10">
+<style>
+[hidden]{display:none!important;}
+body{touch-action:manipulation;}
+.wrap{max-width:520px;}
+/* 種類の切り替え */
+.seg{display:flex;gap:4px;padding:4px;margin:2px 0 14px;border-radius:99px;background:rgba(0,0,0,.24);}
+.seg button{flex:1 1 0;min-width:0;min-height:44px;border:0;border-radius:99px;background:none;color:rgba(255,255,255,.82);font-family:inherit;font-weight:700;font-size:14px;line-height:1.2;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.seg button[aria-pressed=true]{background:var(--gold2);color:var(--ink);font-weight:900;box-shadow:0 1px 3px rgba(0,0,0,.25);}
+.seg button:focus-visible{outline:3px solid #fff;outline-offset:-3px;}
+.head{padding:0 2px 12px;}
+fieldset{border:0;min-width:0;}
+fieldset:disabled{opacity:.6;}
+fieldset:disabled .x,fieldset:disabled .add{display:none;}
+.p{display:inline-block;}   /* 文の区切り。ここでだけ折れる */
+/* 動画・写真を選ぶ */
+.pick{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:148px;border-radius:12px;background:var(--hl);box-shadow:inset 0 0 0 2px var(--gold2);color:var(--ink);text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.pick svg{width:46px;height:46px;color:#8a6410;}
+.pick b{font-size:18px;font-weight:900;letter-spacing:.04em;line-height:1.3;}
+.pick small{font-size:13px;line-height:1.5;color:var(--ink2);}
+.pick:active,.add:active{background:#f8e3ae;}
+input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer;}
+.pick:focus-within,.add:focus-within{outline:3px solid #1f6b52;outline-offset:2px;}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.it,.add{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#e9e2d2;}
+.it img{display:block;width:100%;height:100%;object-fit:cover;}
+.it .vd{position:absolute;left:6px;bottom:6px;display:flex;align-items:center;gap:4px;padding:2px 7px;border-radius:99px;background:rgba(20,30,24,.78);color:#fff;font-size:12px;font-weight:700;line-height:1.5;font-variant-numeric:tabular-nums;}
+.it .vd::before{content:'';border:4px solid transparent;border-left:7px solid #fff;border-right:0;}
+.it .ld{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:var(--ink2);}
+.it .x{position:absolute;top:0;right:0;width:44px;height:44px;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.it .x::before{content:'';position:absolute;top:5px;right:5px;width:26px;height:26px;border-radius:50%;background:rgba(20,30,24,.78);}
+.it .x::after{content:'';position:absolute;top:12px;right:12px;width:12px;height:12px;background:linear-gradient(45deg,transparent 43%,#fff 43% 57%,transparent 57%),linear-gradient(-45deg,transparent 43%,#fff 43% 57%,transparent 57%);}
+.it.ok .x{display:none;}
+.add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--hl);box-shadow:inset 0 0 0 2px var(--gold2);font-size:13px;font-weight:700;cursor:pointer;}
+.add i{font:900 26px/1 'Zen Maru Gothic',sans-serif;color:#8a6410;}
+.cnt{margin-top:8px;font-size:13px;color:var(--ink2);line-height:1.6;}
+/* 書く欄 */
+.f{margin-top:16px;}
+.f:first-child{margin-top:0;}
+.f>label,.f>.lb{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:15px;font-weight:700;line-height:1.45;}
+.rq{flex:none;padding:1px 8px;border-radius:99px;background:var(--shu);color:#fff;font-size:12px;font-weight:700;line-height:1.5;}
+.op{flex:none;font-size:12px;font-weight:500;color:var(--ink2);}
+.f input:not([type=checkbox]),.f textarea{display:block;width:100%;min-height:48px;padding:11px 12px;border:1.5px solid #b9ae97;border-radius:10px;background:#fff;color:var(--ink);font-family:inherit;font-weight:500;font-size:16px;line-height:1.6;-webkit-appearance:none;appearance:none;}
+.f input:not([type=checkbox]){height:50px;}
+.f textarea{min-height:132px;resize:none;field-sizing:content;max-height:50vh;}
+.f input[type=date]{text-align:left;}
+.f input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0;}
+.f input[type=date]::-webkit-datetime-edit,.f input[type=date]::-webkit-datetime-edit-fields-wrapper{padding:0;}
+.f input::placeholder,.f textarea::placeholder{color:#7b7467;opacity:1;}
+.f input:focus,.f textarea:focus{outline:3px solid rgba(31,107,82,.35);border-color:#1f6b52;}
+.f.ng input:not([type=checkbox]),.f.ng textarea,.ng .pick{border-color:var(--shu);box-shadow:inset 0 0 0 1px var(--shu);}
+.er{margin-top:6px;font-size:13px;font-weight:700;line-height:1.55;color:#a83a18;}
+.ch{display:flex;gap:8px;}
+.ch button{flex:1;min-height:48px;border:1.5px solid #b9ae97;border-radius:10px;background:#fff;color:var(--ink);font-family:inherit;font-weight:700;font-size:15px;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.ch button[aria-pressed=true]{background:#1f6b52;border-color:#1f6b52;color:#fff;}
+.ag{display:flex;align-items:flex-start;gap:12px;min-height:48px;padding:12px;border-radius:10px;background:var(--hl);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.ag input{flex:none;width:28px;height:28px;margin:0;border:2px solid #8a7f68;border-radius:7px;background:#fff;-webkit-appearance:none;appearance:none;cursor:pointer;}
+.ag input:checked{border-color:#1f6b52;background:#1f6b52 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.6 4.6L19 7.4' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/24px no-repeat;}
+.ag input:focus-visible{outline:3px solid rgba(31,107,82,.35);outline-offset:1px;}
+.ag b{display:block;font-size:15px;line-height:1.7;}
+.ag i{font-style:normal;}
+.ag span span{display:block;font-weight:500;font-size:13px;line-height:1.6;color:var(--ink2);}
+.f.ng .ag{box-shadow:inset 0 0 0 2px var(--shu);}
+/* 送る */
+.go{display:block;width:100%;min-height:58px;margin-top:12px;border:0;border-radius:99px;background:var(--gold2);color:var(--ink);font-family:inherit;font-weight:900;font-size:18px;line-height:1.2;letter-spacing:.08em;cursor:pointer;box-shadow:0 3px 0 #9c7418;-webkit-tap-highlight-color:transparent;}
+.go:active{transform:translateY(2px);box-shadow:0 1px 0 #9c7418;}
+.go:focus-visible{outline:3px solid #fff;outline-offset:3px;}
+.go.sub{background:none;color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.6);font-size:16px;min-height:50px;}
+.say{margin-top:14px;font-size:13px;line-height:1.7;color:rgba(255,255,255,.78);text-align:center;}
+.say a{color:#fff;text-underline-offset:3px;}
+.bar{height:12px;border-radius:99px;background:#e2d8c3;overflow:hidden;}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:#1f6b52;transition:width .25s linear;}
+.pg{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px;font-weight:700;font-variant-numeric:tabular-nums;}
+.big{padding:26px 14px 22px;text-align:center;}
+.big svg{width:64px;height:64px;}
+.big strong{display:block;margin:10px 0 6px;font-size:22px;font-weight:900;letter-spacing:.06em;}
+.big .grid{margin-top:16px;grid-template-columns:repeat(auto-fit,72px);justify-content:center;}
+@media (max-width:350px){.seg button{font-size:13px;}.pick b{font-size:17px;}}
+@media (min-width:760px){.wrap{max-width:520px;}.head{max-width:none;}}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none;}}
+</style>
+<script>
+/* ダウンロード版（iPhone）の中で開いた時だけ：上下の帯を緑にしてもらう（ほかの付属のページと同じ） */
+(function(){ function t(){ try{ if(/ShisochanApp\//.test(navigator.userAgent)&&window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.scTheme) webkit.messageHandlers.scTheme.postMessage('#1e3a28'); }catch(_){} }
+  t(); window.addEventListener('pageshow',t); })();
+</script>
+</head>
+<body>
+<div class="topbar">
+  <button class="back-btn" id="back" onclick="goBack()">◀ もどる</button>
+  <span class="topbar-ttl">投稿・ご意見</span>
+</div>
+<div class="wrap">
+
+<div id="form">
+<div class="seg" id="seg">
+  <button type="button" data-k="post">動画・写真</button>
+  <button type="button" data-k="opinion">ご意見</button>
+  <button type="button" data-k="fix">修正の依頼</button>
+</div>
+<div class="head"><h1 id="h1"></h1><p class="lead" id="lead"></p></div>
+
+<fieldset id="fs">
+<section class="card" data-for="post" id="f-files">
+  <label class="pick" id="pick"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 15a4 4 0 0 1 4-4h6l3-5h12l3 5h6a4 4 0 0 1 4 4v22a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><circle cx="24" cy="25" r="8.5"/></svg>
+    <b>動画・写真を選ぶ</b><small>10個まで・動画は合わせて500MBまで</small>
+    <input type="file" id="file" accept="image/*,video/*" multiple aria-label="動画・写真を選ぶ"></label>
+  <div class="grid" id="grid" hidden></div>
+  <div class="cnt" id="cnt" hidden></div>
+  <div class="er" id="e-files" hidden></div>
+</section>
+
+<section class="card">
+  <div class="f" data-for="opinion" id="f-about"><div class="lb">どの内容についてですか<span class="rq">必須</span></div>
+    <div class="ch" id="about"><button type="button">番組</button><button type="button">アプリ</button><button type="button">その他</button></div><div class="er" hidden></div></div>
+  <div class="f" data-for="fix" id="f-prog"><label for="prog">番組名<span class="rq">必須</span></label><input id="prog" maxlength="100" autocomplete="off"><div class="er" hidden></div></div>
+  <div class="f" data-for="fix" id="f-min"><label for="min">動画の何分ごろですか<span class="rq">必須</span></label><input id="min" maxlength="50" autocomplete="off" placeholder="例：3分20秒ごろ"><div class="er" hidden></div></div>
+  <div class="f" id="f-text"><label for="text"><span id="l-text"></span><span class="rq">必須</span></label><textarea id="text" maxlength="2000"></textarea><div class="er" hidden></div></div>
+  <div class="f" data-for="post" id="f-place"><label for="place">撮影した場所・イベント名<span class="rq">必須</span></label><input id="place" maxlength="100" autocomplete="off"><div class="er" hidden></div></div>
+  <div class="f" data-for="post" id="f-date"><label for="date">撮影した日<span class="op">任意</span></label><input id="date" type="date"></div>
+  <div class="f"><label for="name"><span id="l-name"></span><span class="op">任意</span></label><input id="name" maxlength="50" autocomplete="name"></div>
+  <div class="f"><label for="contact">ご連絡先<span class="op">任意</span></label><input id="contact" maxlength="200" autocomplete="email" placeholder="メールか電話番号"></div>
+  <div class="f" data-for="post" id="f-agree"><label class="ag"><input type="checkbox" id="agree"><span><b>番組で使うことに同意します</b><span><i class="p">自分で撮ったものに限ります。</i><i class="p">人が写っていれば、</i><i class="p">了解を得てください。</i></span></span></label><div class="er" hidden></div></div>
+</section>
+</fieldset>
+
+<section class="card" id="prog-card" hidden aria-live="polite"><div class="pg"><span id="pt"></span><span id="pp"></span></div><div class="bar"><i id="pb"></i></div><div class="cnt"><span class="p">送り終わるまで、</span><span class="p">この画面を開いたままにしてください。</span></div></section>
+<section class="card" id="ng-card" hidden role="alert"><div class="er" id="ng" style="margin:0;font-size:15px"></div></section>
+<button type="button" class="go" id="go">送る</button>
+<p class="say"><span class="p">お名前とご連絡先は、</span><span class="p">お返事と番組づくりだけに使います。</span><br><a href="terms.html">ご利用にあたって</a>　<a href="privacy.html">プライバシーポリシー</a></p>
+</div>
+
+<div id="done" hidden>
+  <section class="card big" id="dn" tabindex="-1" style="outline:none"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1f6b52"/><path d="M19 33l9 9 18-19" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <strong>届きました</strong><div id="dm"></div><div class="grid" id="dg"></div></section>
+  <button type="button" class="go" id="again">続けて送る</button>
+  <button type="button" class="go sub" id="home" onclick="goBack()">しそチャンNETにもどる</button>
+</div>
+
+</div>
+<script src="sub.js?v=4.10"></script>
+<script>
+var API='https://vault.shisochan.net/toukou';
+var LIM={n:10,total:500*1048576,photo:15*1048576,edge:3840};   // 受付係（worker/src/toukou.js の TK）と同じ数
+var K={
+  post:{h:'動画・写真を投稿する',l:'宍粟市の景色や行事、｜身近な出来事を｜募集しています。',t:'どんな動画・写真ですか',ph:'例：最上山の紅葉です',n:'お名前（ペンネームでも可）',d:'ありがとうございます。<br>番組づくりの参考にします。'},
+  opinion:{h:'ご意見・ご感想を送る',l:'番組やアプリについてお聞かせください。',t:'ご意見・ご感想',ph:'',n:'お名前',d:'ありがとうございます。<br>大切に読ませていただきます。'},
+  fix:{h:'動画の修正を依頼する',l:'内容の誤りや、｜写り込みを消してほしい時など。',t:'修正してほしい内容',ph:'例：車の番号を隠してほしい',n:'お名前',d:'ありがとうございます。<br>確認して対応します。'}
+};
+function ph(t){ return String(t).split('｜').map(function(x){ return '<span class="p">'+x.replace(/[&<>"]/g,function(c){return '&#'+c.charCodeAt(0)+';';})+'</span>'; }).join(''); }
+var el=function(i){return document.getElementById(i);}, Q=new URLSearchParams(location.search);
+var kind='post', about='', items=[], seq=0, busy=false, up=null, TX=['prog','min','text','place','date','name','contact'];
+
+function setKind(k){
+  kind=Object.prototype.hasOwnProperty.call(K,k)?k:'post'; var c=K[kind];
+  el('seg').querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed',b.dataset.k===kind); });
+  document.querySelectorAll('[data-for]').forEach(function(e){ e.hidden=e.dataset.for!==kind; });
+  el('h1').textContent=c.h; el('lead').innerHTML=ph(c.l); el('l-text').textContent=c.t; el('l-name').textContent=c.n; el('text').placeholder=c.ph;
+  document.querySelectorAll('.ng').forEach(function(e){ mark(e,''); }); el('ng-card').hidden=true;
+  var f=document.querySelectorAll('#fs section:last-child .f'), first=true; f.forEach(function(e){ e.style.marginTop=(!e.hidden&&first)?'0':''; if(!e.hidden) first=false; });
+}
+function mark(f,msg){ f.classList.toggle('ng',!!msg); var e=f.querySelector('.er'); if(e){ e.hidden=!msg; e.innerHTML=ph(msg); } }
+// 書きかけは、この画面を閉じるまで覚えておく（写真を選ぶ間に読み直されても消えない）
+function keep(){ try{ var o={a:about}; TX.forEach(function(i){ o[i]=el(i).value; }); sessionStorage.setItem('toukou',JSON.stringify(o)); }catch(_){} }
+function back(){ try{ var o=JSON.parse(sessionStorage.getItem('toukou')||'{}'); TX.forEach(function(i){ if(o[i]) el(i).value=o[i]; }); if(o.a) setAbout(o.a); }catch(_){} }
+function setAbout(v){ about=v; el('about').querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed',b.textContent===v); }); }
+
+// ── 動画・写真 ──
+function isVideo(f){ return /^video\//.test(f.type)||/\.(mp4|mov|m4v|3gp)$/i.test(f.name); }
+function shrink(src,w,h,edge,q){
+  var s=Math.min(1,edge/Math.max(w,h)), c=document.createElement('canvas'); c.width=Math.max(1,Math.round(w*s)); c.height=Math.max(1,Math.round(h*s));
+  var x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(src,0,0,c.width,c.height);
+  return new Promise(function(ok,ng){ c.toBlob(function(b){ c.width=c.height=0; b?ok(b):ng(new Error('絵にできない')); },'image/jpeg',q); });
+}
+// 写真は長い辺3840までの JPEG にそろえる（送る量を減らす。写真に入っている撮影場所の記録もここで外れる）
+function readPhoto(it){
+  return new Promise(function(ok,ng){ var g=new Image(), u=URL.createObjectURL(it.file);
+    g.onload=function(){ if(!g.naturalWidth){ URL.revokeObjectURL(u); return ng(); }
+      shrink(g,g.naturalWidth,g.naturalHeight,LIM.edge,.92).then(function(b){ if(b.size>LIM.photo) throw 0; it.blob=b; return shrink(g,g.naturalWidth,g.naturalHeight,640,.8); }).then(function(b){ it.thumb=b; ok(); },ng).then(function(){ URL.revokeObjectURL(u); }); };
+    g.onerror=function(){ URL.revokeObjectURL(u); ng(); }; g.src=u; });
+}
+// 頭の印で、受け取れる動画（MP4・MOV）かを見る（受付係の tkSniff と同じ決まり。送り終えてから断らないように、選んだ時に見る）
+function headOk(f){ return f.slice(0,16).arrayBuffer().then(function(b){ var s=String.fromCharCode.apply(null,new Uint8Array(b).slice(4,12)); return s.slice(0,4)==='ftyp'&&!/^(hei|hev|mif|msf|avi|jp2|crx|M4A|M4B|F4)/.test(s.slice(4)); },function(){ return false; }); }
+function flat(v){ try{ var c=document.createElement('canvas'); c.width=c.height=16; var x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,16,16); x.drawImage(v,0,0,16,16); var d=x.getImageData(0,0,16,16).data,a=255,b=0; for(var i=0;i<d.length;i++) if(i%4!==3){ if(d[i]<a)a=d[i]; if(d[i]>b)b=d[i]; } return b-a<8; }catch(_){ return false; } }
+// 動画はそのまま送る。小さい絵と長さだけ読む（読めなくても送れる）。音は出さない
+function readVideo(it){
+  it.blob=it.file;
+  return new Promise(function(ok){ var v=document.createElement('video'), u=URL.createObjectURL(it.file), end=false;
+    function fin(){ if(end) return; end=true; clearTimeout(tm); v.removeAttribute('src'); v.load(); URL.revokeObjectURL(u); ok(); }
+    var tm=setTimeout(fin,7000); v.muted=true; v.defaultMuted=true; v.playsInline=true; v.preload='auto';
+    v.onloadedmetadata=function(){ if(isFinite(v.duration)) it.sec=Math.round(v.duration); v.currentTime=Math.min(.5,(v.duration||1)/2); };
+    v.onseeked=function(){ if(!v.videoWidth) return fin(); var n=0; (function go(){ if(end) return; if(flat(v)){ if(++n>12) return fin(); return setTimeout(go,250); } shrink(v,v.videoWidth,v.videoHeight,640,.8).then(function(b){ it.thumb=b; },function(){}).then(fin); })(); };
+    v.onerror=fin; v.src=u; v.load(); });
+}
+var chain=Promise.resolve(), lost=[];   // lost：この回に選んで、読めずに外した物の名前
+function addFiles(list){
+  var over=false, big=false; lost=[];
+  Array.prototype.forEach.call(list,function(f){
+    if(items.length>=LIM.n){ over=true; return; }
+    var v=isVideo(f), sum=items.reduce(function(a,i){return a+(i.v?i.file.size:0);},0);
+    if(v&&sum+f.size>LIM.total){ big=true; return; }
+    if(items.some(function(i){ return i.file.name===f.name&&i.file.size===f.size&&i.file.lastModified===f.lastModified; })) return;   // 同じ物を2回選んだ
+    var it={id:++seq,file:f,v:v,st:'read'}; items.push(it);
+    chain=chain.then(function(){ if(items.indexOf(it)<0) return; return (v?headOk(f).then(function(y){ if(!y) throw 0; return readVideo(it); }):readPhoto(it)).then(function(){ it.st='ok'; if(it.thumb) it.url=URL.createObjectURL(it.thumb); },function(){ it.st='bad'; }).then(function(){
+      if(it.st==='bad'){ items=items.filter(function(x){return x!==it;}); draw(); lost.push('「'+f.name.slice(0,40)+'」'); mark(el('f-files'),lost.join('')+'は、｜'+(v?'受け取れない形の動画です。｜スマホで撮った動画（MP4・MOV）を｜選んでください。':'読めませんでした。｜別の写真を選んでください。')); return; } draw(); }); });
+  });
+  draw();
+  mark(el('f-files'),big?'動画は合わせて500MBまでです。｜大きい動画は、｜ギガファイル便などの住所を｜下の説明に書いてください。':over?'一度に送れるのは10個までです。｜残りは、｜送り終えてから続けて送れます。':'');
+}
+function mmss(s){ return Math.floor(s/60)+':'+('0'+s%60).slice(-2); }
+function tile(it,x){ return '<div class="it'+(x?'':' ok')+'">'+(it.url?'<img src="'+it.url+'" alt="">':'<div class="ld">'+(it.st==='read'?'読み込み中':'動画')+'</div>')+(it.v&&it.st==='ok'?'<span class="vd">'+(it.sec!=null?mmss(it.sec):'動画')+'</span>':'')+(x?'<button type="button" class="x" data-x="'+it.id+'" aria-label="この'+(it.v?'動画':'写真')+'を外す"></button>':'')+'</div>'; }
+function draw(){
+  var g=el('grid'), n=items.length, inp=el('file'); el('pick').hidden=!!n; g.hidden=!n;
+  g.innerHTML=items.map(function(i){ return tile(i,true); }).join('')+(n&&n<LIM.n?'<label class="add"><i>＋</i>追加</label>':'');
+  (g.querySelector('.add')||el('pick')).appendChild(inp);   // 選ぶ部品は1つだけ。場所を移して使う
+  g.querySelectorAll('[data-x]').forEach(function(b){ b.onclick=function(){ items=items.filter(function(i){ if(i.id===+b.dataset.x){ if(i.url) URL.revokeObjectURL(i.url); return false; } return true; }); mark(el('f-files'),''); draw(); }; });
+  var p=items.filter(function(i){return !i.v;}).length, v=n-p, sz=items.reduce(function(a,i){return a+(i.v?i.file.size:(i.blob?i.blob.size:0));},0);
+  el('cnt').hidden=!n; el('cnt').innerHTML=ph([p?'写真'+p+'枚':'',v?'動画'+v+'本':''].filter(Boolean).join('・')+'（約'+(sz>=1048576?Math.round(sz/1048576)+'MB':'1MB未満')+'）'+(sz>50*1048576?'。｜Wi-Fi のある所で送るのが｜おすすめです。':''));
+}
+
+// ── 送る ──
+function check(){
+  var bad=null; function c(id,msg){ var f=el('f-'+id); mark(f,msg); if(msg&&!bad) bad=f; }
+  var T=el('text').value.trim();
+  if(kind==='post') c('files',items.length||/https?:\/\/|gigafile/i.test(T)?'':'写真か動画を選んでください。');
+  if(kind==='opinion') c('about',about?'':'どれか1つを選んでください。');
+  if(kind==='fix'){ c('prog',el('prog').value.trim()?'':'番組名を書いてください。'); c('min',el('min').value.trim()?'':'何分ごろかを書いてください。'); }
+  c('text',T?'':(kind==='post'?'どんな動画・写真かを書いてください。':'内容を書いてください。'));
+  if(kind==='post'){ c('place',el('place').value.trim()?'':'撮影した場所か｜イベント名を書いてください。'); c('agree',el('agree').checked?'':'同意の欄に印を付けてください。'); }
+  if(bad){ bad.scrollIntoView({block:'center',behavior:'smooth'}); var i=bad.querySelector('input:not([type=file]),textarea'); if(i) i.focus({preventScroll:true}); }
+  return !bad;
+}
+function hex(){ var a=crypto.getRandomValues(new Uint8Array(16)), s=''; a.forEach(function(x){ s+=('0'+x.toString(16)).slice(-2); }); return s; }
+// 1回の送り。戻り値：{s:返事の番号, j:中身}。通信が切れたら断る（やり直しは呼ぶ側）
+function xhr(m,path,body,type,prog){
+  return new Promise(function(ok,ng){ var x=new XMLHttpRequest(), last=Date.now(), w; x.open(m,API+path); if(type) x.setRequestHeader('Content-Type',type);
+    if(x.upload) x.upload.onprogress=function(e){ last=Date.now(); if(prog) prog(e.loaded); };
+    function fin(f,v){ clearInterval(w); f(v); }
+    w=setInterval(function(){ if(Date.now()-last>45000) x.abort(); },3000);   // 45秒まったく進まなければ切れたとみなす
+    x.onload=function(){ var j={}; try{ j=JSON.parse(x.responseText); }catch(_){} fin(ok,{s:x.status,j:j}); };
+    x.onerror=x.onabort=function(){ fin(ng,new Error('net')); }; x.send(body); });
+}
+function again(fn,t){ t=t||1; return fn().then(function(r){ if(r.s>=500&&r.s!==503&&r.s!==507) throw new Error('net'); return r; }).catch(function(e){ if(t>=4||e.message!=='net') throw e; return new Promise(function(o){ setTimeout(o,[0,1000,3000,6000][t]); }).then(function(){ return again(fn,t+1); }); }); }
+function say(t,r){ el('pt').textContent=t; el('pp').textContent=Math.floor(r*100)+'%'; el('pb').style.width=(r*100)+'%'; }
+var WHY={429:'今日の受け付けの回数を超えました。｜明日、もう一度送ってください。',507:'ただいま、受け取りの場所が｜いっぱいです。｜日をあけて、｜もう一度送ってください。',413:'大きすぎて送れません。｜動画を減らして、｜もう一度送ってください。',415:'写真か動画として読めない物が｜入っています。｜選び直してください。'};
+function send(){
+  if(busy||!check()) return; busy=true; el('ng-card').hidden=true; el('fs').disabled=true; el('seg').querySelectorAll('button').forEach(function(b){b.disabled=true;}); el('go').hidden=true; el('prog-card').hidden=false; say('準備しています',0);
+  el('prog-card').scrollIntoView({block:'center',behavior:'smooth'});
+  var lock=null; try{ navigator.wakeLock.request('screen').then(function(l){ lock=l; if(!busy) l.release(); },function(){}); }catch(_){}
+  var use=[], total=0;
+  chain.then(function(){
+    if(kind==='post'&&lost.length&&!lost.told){ lost.told=true; throw new Error('lost'); }   // 読めずに外した物がある：黙って抜かず、一度止まって知らせる。もう一度押せば残りを送る
+    use=kind==='post'?items.slice():[]; total=use.reduce(function(a,i){return a+i.blob.size;},0);
+    if(kind==='post'&&!use.length&&!/https?:\/\/|gigafile/i.test(el('text').value)) throw new Error('nofile');
+    if(total>LIM.total) throw new Error('413');
+    var f={}; (kind==='post'?['text','place','date','name','contact']:kind==='fix'?['prog','min','text','name','contact']:['text','name','contact']).forEach(function(i){ f[i]=el(i).value.trim(); }); if(kind==='opinion') f.about=about;
+    var b={k:kind,f:f,agree:kind==='post'?el('agree').checked:undefined,files:use.map(function(i){return {t:i.v?'v':'p',size:i.blob.size};})}, sig=JSON.stringify(b)+use.map(function(i){return i.id;}).join();
+    if(!up||up.sig!==sig) up={sig:sig,rid:hex(),parts:use.map(function(){return [];}),th:{}};   // 中身が同じなら、送り終えた分の続きから
+    b.rid=up.rid; return again(function(){ return xhr('POST','/start',JSON.stringify(b),'application/json'); });
+  }).then(function(r){
+    if(r.s!==200) throw new Error(String(r.s)); if(r.j.done) return;
+    var ps=r.j.partSize, jobs=[], sent=0;
+    use.forEach(function(it,i){ for(var n=0;n<r.j.files[i].parts;n++) jobs.push([it,i,n]); });
+    function label(i){ return use.length>1?use.length+'個のうち'+(i+1)+'個目':'送っています'; }
+    function step(){
+      var j=jobs.shift(); if(!j) return; var it=j[0], i=j[1], n=j[2], blob=it.blob.slice(n*ps,Math.min(it.blob.size,(n+1)*ps)), base=sent;
+      if(up.parts[i][n]){ sent+=blob.size; say(label(i),.98*sent/total); return step(); }
+      say(label(i),.98*base/total);
+      return (n===0&&it.thumb&&!up.th[i]?xhr('PUT','/thumb?rid='+up.rid+'&f='+i,it.thumb).then(function(){ up.th[i]=1; },function(){}):Promise.resolve())
+      .then(function(){ return again(function(){ return xhr('PUT','/part?rid='+up.rid+'&f='+i+'&n='+(n+1),blob,null,function(l){ say(label(i),.98*(base+Math.min(l,blob.size))/total); }); }); })
+      .then(function(r){ if(r.s!==200) throw new Error(String(r.s)); up.parts[i][n]=r.j; sent=base+blob.size; return step(); });
+    }
+    return Promise.resolve(step()).then(function(){ say('仕上げています',.99); return again(function(){ return xhr('POST','/done',JSON.stringify({rid:up.rid,parts:up.parts}),'application/json'); }); }).then(function(r){ if(!r.j.done) throw new Error(String(r.s)); });
+  }).then(function(){ say('届きました',1); finish(use); },function(e){
+    var m=e&&e.message; if(m!=='net') up=null;   // 断られた時は、次は初めから
+    if(m==='lost'){ el('f-files').scrollIntoView({block:'center',behavior:'smooth'}); }
+    if(m==='nofile') mark(el('f-files'),'写真か動画を選んでください。');
+    el('ng').innerHTML=ph(WHY[m]||(m==='net'?'通信が切れて、送れませんでした。｜電波のよい所で、｜「もう一度送る」を押してください。':m==='nofile'?'写真か動画を選んでください。':m==='lost'?lost.join('')+'が｜読めなかったので、｜まだ送っていません。｜残りだけでよければ、｜「もう一度送る」を押してください。':'送れませんでした。｜少し待って、｜「もう一度送る」を押してください。')); el('ng-card').hidden=false; el('go').textContent='もう一度送る';
+  }).then(function(){ busy=false; if(lock) lock.release(); el('fs').disabled=false; el('seg').querySelectorAll('button').forEach(function(b){b.disabled=false;}); el('prog-card').hidden=true; el('go').hidden=false; });
+}
+function finish(use){
+  el('dm').innerHTML=K[kind].d; el('dg').innerHTML=use.map(function(i){return tile(i,false);}).join(''); el('dg').hidden=!use.length;
+  el('form').hidden=true; el('done').hidden=false; scrollTo(0,0); el('dn').focus({preventScroll:true});
+  up=null; items=[]; draw(); ['text','prog','min','place','date'].forEach(function(i){ el(i).value=''; }); setAbout(''); el('agree').checked=false; el('go').textContent='送る'; keep();   // お名前と連絡先は、続けて送る時のために残す
+}
+
+el('seg').querySelectorAll('button').forEach(function(b){ b.onclick=function(){ setKind(b.dataset.k); }; });
+el('about').querySelectorAll('button').forEach(function(b){ b.onclick=function(){ setAbout(b.textContent); mark(el('f-about'),''); keep(); }; });
+el('file').onchange=function(){ var l=Array.prototype.slice.call(this.files); this.value=''; if(l.length) addFiles(l); };
+TX.forEach(function(i){ el(i).addEventListener('input',function(){ var f=this.closest('.f'); if(f.classList.contains('ng')) mark(f,''); keep(); }); });
+el('agree').onchange=function(){ if(this.checked) mark(el('f-agree'),''); };
+el('go').onclick=send;
+el('again').onclick=function(){ el('done').hidden=true; el('form').hidden=false; scrollTo(0,0); };
+window.addEventListener('beforeunload',function(e){ if(busy){ e.preventDefault(); e.returnValue=''; } });
+if(Q.get('w')==='1'){ el('back').hidden=true; el('home').hidden=true; }
+back(); setKind(Q.get('k')); draw();
+</script>
+</body>
+</html>
