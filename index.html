@@ -2786,6 +2786,7 @@ html.enq-on #tour{visibility:hidden!important;}   /* lab 5.12：お願い・ア�
 #enq-box .eb-t{font-size:20px;font-weight:900;margin:4px 0 10px;}
 #enq-box .eb-p{font-size:15.5px;line-height:1.65;margin:0 0 8px;}
 #enq-box .eb-p2{font-size:13.5px;line-height:1.6;color:var(--ink2);margin:0 0 16px;}
+#enq-box .eb-nb{display:inline-block;}   /* lab 5.17（2026-12-20 依頼者の文に入れ替え）：言葉のまとまりの途中で折らない。折れる時はまとまりの間で折れる */
 #enq-box .eb-b{display:flex;gap:10px;}
 #enq-box .eb-b .eq-back{flex:1;}
 #enq-box .eb-b .eq-s1{flex:2;}
@@ -2842,7 +2843,7 @@ html.enq-on #tour{visibility:hidden!important;}   /* lab 5.12：お願い・ア�
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 4.13</div>
+    <div class="ps-version">version 4.14</div>
     <div class="ps-badge-slot"><div class="ps-test-badge">試験放送中</div><div class="ps-test-badge ps-onair"><span>ON AIR</span></div></div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -3785,10 +3786,14 @@ function tourStart(){
 function tourAskIfFirst(){
   var seen=null;
   try{ seen=localStorage.getItem(TOUR_KEY); }catch(_){}
-  if(seen) return;
+  // ★lab 5.20（2026-12-24 依頼者「検証版を直す」）：使い方をもう見た人（前から使っている人）にも、お知らせの許可の窓を1回だけ出す
+  if(seen){ try{ if(ntfOnceLeft()) ntfFirstAsk(); }catch(_){} return; }
   // ★ブラウザで見ている間は出さない。先に「ホーム画面への登録」を案内し、
   //   ホーム画面のアイコンから開いた時に使い方の説明が始まる（2026-08-12指示）
   try{ if(!regHome()) return; }catch(_){}
+  // ★lab 5.19（2026-12-21 依頼者「デフォルトで通知をオンにするようにしておけ」「初めて起動した時のアプリの説明の前に出せ」「そうしないと被るだろうが」）：
+  //   ダウンロード版は、使い方の問いの前に端末の通知の許可の窓を出し、答え終わってから問いを出す（重ねない）
+  if(!tourAskIfFirst._nf){ tourAskIfFirst._nf=true; var w=null; try{ w=ntfFirstAsk(); }catch(_){} if(w){ w.then(function(){ tourAskIfFirst(); }); return; } }
   _tourMode=1;
   tourCenter('しそチャンNETの使い方',['アプリの使い方の説明を見ますか？'],'見る','スキップ');
 }
@@ -7896,6 +7901,7 @@ function loadRemoteSchedule(){
       var sig=schedSig(d);
       if(sig!==appliedSig){ applySchedule(d); appliedSig=sig; } // 変わった時だけ差し替え（無駄な再生切替を防ぐ）
       busy=false; fails=0;
+      window._schedOkAt=Date.now(); try{ if(IS_STOREAPP) ntfBadgeSync(); }catch(_){}   // ★lab 5.18 最新の番組表で数えた数をアプリへ（変わっていない時も）
     })
     .catch(function(e){
       console.warn('[番組表] 取得失敗('+e.message+') 試行'+attempt+'/'+MAX);
@@ -10036,7 +10042,7 @@ function ntfEnable(){
     return _ntfAppToken(P).then(function(tok){
       try{ console.log('[お知らせ] 端末の番号をもらった（'+String(tok).length+'文字）'); }catch(_){}
       return _ntfAppSend(tok);
-    }).then(function(){ nvSet('sc_ntf_on',true); return 'ok'; });
+    }).then(function(){ nvSet('sc_ntf_on',true); try{ ntfBadgeSync(); }catch(_){} return 'ok'; });   // ★lab 5.18 入れた直後に数をそろえる
   }).catch(function(e){ try{ console.warn('[お知らせ] '+((e&&e.message)||e)); }catch(_){} return 'error'; });
   if(!ntfSupported()) return Promise.resolve('unsupported');
   var pr=null; try{ pr=Notification.requestPermission(); }catch(_){}
@@ -10051,9 +10057,46 @@ function ntfEnable(){
       .then(function(){ nvSet('sc_ntf_on',true); ntfBadgeSync(); return 'ok'; });
   }).catch(function(e){ try{ console.warn('[お知らせ]',e); }catch(_){} return 'error'; });
 }
+// ★lab 5.19 ダウンロード版は、お知らせを最初から入にする。入・切をまだ一度も選んでいない時だけ動く（設定で自分で切にした人は切のまま）
+//   端末の許可がまだ＝許可の窓を出し、許可なら入。許可済み＝窓なしで入。許可しない（denied）＝何もしない（もう聞かない）
+//   答え終わるまで window._ntfFirstBusy を立て、使い方の問い・アンケートのお願いを待たせる（重ねない）
+//   ★lab 5.20 前から使っている人へは1回だけ：窓を出したら sc_ntf_first を残し、答えずに閉じられても次からは出さない
+function ntfOnceLeft(){   // 前から使っている人に、まだ窓を出していない（入・切も選んでいない）
+  if(!_ntfApp()||ntfFirstAsk._p||nvGet('sc_ntf_first')===true) return false;
+  var v=nvGet('sc_ntf_on'); if(v===true||v===false) return false;
+  try{ return !!localStorage.getItem(TOUR_KEY); }catch(_){ return false; }
+}
+function ntfFirstAsk(){
+  if(ntfFirstAsk._p) return ntfFirstAsk._p;
+  var P=_ntfApp(); if(!P) return null;
+  var v=nvGet('sc_ntf_on'); if(v===true||v===false) return null;
+  window._ntfFirstBusy=true;
+  // 番号をもらう・受付係へ預けるのは裏で続ける（電波が弱いと20秒かかる。使い方の問いとアンケートはこれを待たない）
+  function keep(){
+    _ntfAppToken(P).then(function(tok){ return _ntfAppSend(tok); })
+      .then(function(){ nvSet('sc_ntf_on',true); try{ ntfBadgeSync(); }catch(_){} try{ renderOpts(); }catch(_){} })
+      .catch(function(e){ try{ console.warn('[お知らせ] '+((e&&e.message)||e)); }catch(_){} });   // 失敗したら印は空のまま＝次に開いた時に窓なしでやり直す
+  }
+  ntfFirstAsk._p=P.checkPermissions().then(function(st){
+    var r=st&&st.receive;
+    // 断った人には聞かない：denied（iPhone・Android）と prompt-with-rationale（Android 13以上で一度「許可しない」を押した人）
+    if(!r||r==='denied'||r==='prompt-with-rationale') return;
+    nvSet('sc_ntf_asked',true);   // 1本見終わった時の案内はもう出さない
+    if(r==='granted'){ keep(); return; }   // 許可済み＝窓を出さない
+    nvSet('sc_ntf_first',true);   // ★lab 5.20 窓を出した印
+    return P.requestPermissions().then(function(st2){ if(st2&&st2.receive==='granted') keep(); });   // 窓に答えたら、ここで待ちを下ろす
+  }).catch(function(){}).then(function(){
+    window._ntfFirstBusy=false;
+    try{ renderOpts(); }catch(_){}
+    var f=window._ntfFirstAfter||[]; window._ntfFirstAfter=[];
+    for(var i=0;i<f.length;i++){ try{ f[i](); }catch(_){} }
+  });
+  return ntfFirstAsk._p;
+}
 // 受け取りを止める（宛先も受付係から消す）
 function ntfDisable(){
   nvSet('sc_ntf_on',false);
+  try{ appBadge(0); }catch(_){}   // ★lab 5.18 ダウンロード版のアイコンの数字・音なしの通知も消す
   if(_ntfApp()){
     var w=_ntfAppWay(), tok=nvGet(w.key); nvSet(w.key,'');
     if(!tok) return Promise.resolve();
@@ -10069,9 +10112,37 @@ function ntfDisable(){
     });
   }).catch(function(){});
 }
+// ★lab 5.18（2026-12-21 依頼者「通知は最初の一回だけ、見てない場合は見てない番組の数をバッジで表示しろ」「iPhone版もちゃんと見てない番組の数字が表示されるようにしろ」）
+//   ダウンロード版の中の画面には navigator.setAppBadge が無いので、アプリへ数を渡す。
+//   iPhone：scBadge（アプリがアイコンの数字に書く）。Android：ShisoNative.setBadge（音なしの通知「まだ見ていない新番組が○本あります」を置く・0なら消す。丸はその通知がある間だけ）
+//   受付係にも同じ数を知らせる（/push/badge）。次の新番組の通知は「この数＋1」を載せて届く。新番組のお知らせを切っている時は0（何も出さない）
+var _abSent=null, _abT=0;
+// 数を渡すのは、この表示の間に番組表を最新で取れた後だけ（控えの古い番組表の数で、届いたばかりの通知を消さないため。検品の指摘 2026-12-21）
+// 裏から戻った時は、先に番組表を取り直し、取れた所（tryFetch）で数をそろえる。通信が無ければ何もしない＝届いた通知と数字はそのまま
+document.addEventListener('visibilitychange',function(){
+  if(!IS_STOREAPP) return;
+  if(document.visibilityState==='hidden'){ window._schedOkAt=0; return; }
+  try{ if(window._schedRefetch) window._schedRefetch(); }catch(_){}
+});
+function appBadge(n){
+  if(!IS_STOREAPP) return;
+  var on=ntfOn(), v=on?Math.max(0,Math.min(99,n|0)):0;
+  if(on&&!window._schedOkAt) return;   // 最新の番組表で数えるまで待つ（お知らせを切った時の0は待たない）
+  try{ if(IS_STOREAPP==='ios'&&window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.scBadge) webkit.messageHandlers.scBadge.postMessage(v); }catch(_){}
+  try{ if(IS_STOREAPP==='droid'&&window.ShisoNative&&typeof ShisoNative.setBadge==='function') ShisoNative.setBadge(v); }catch(_){}
+  if(!on||!_ntfApp()) return;
+  clearTimeout(_abT);
+  _abT=setTimeout(function(){
+    var w=_ntfAppWay(), tok=nvGet(w.key);
+    if(!tok||_abSent===v+'|'+tok) return;   // 同じ数をくり返し送らない
+    fetch(NTF.api+'/push/badge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:IS_STOREAPP==='droid'?'fcm':'apns',token:tok,n:v})})
+      .then(function(r){ if(r.ok) _abSent=v+'|'+tok; }).catch(function(){});
+  },1500);
+}
 // アイコンの数字を「まだ見ていない新番組の数」に合わせる。受け皿にも同じ数を渡す（次の知らせでそこから1つ増やす）
 function ntfBadgeSync(){
   var n=NEWIDS.length;
+  try{ appBadge(n); }catch(_){}   // ★lab 5.18 ダウンロード版のアイコン
   try{ if(navigator.setAppBadge){ (n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(function(){}); } }catch(_){}
   if(ntfOn()){ try{ caches.open('sc-ntf').then(function(c){ return c.put('/__badge',new Response(String(n))); }).catch(function(){}); }catch(_){} }
 }
@@ -10115,8 +10186,12 @@ function ntfTakeProg(){
       // 端末の設定で通知が切られていたら、こちらの印も消す
       if(!st||st.receive!=='granted'){ if(nvGet('sc_ntf_on')===true){ nvSet('sc_ntf_on',false); try{ renderOpts(); }catch(_){} } return; }
       // 受け取る設定の時は、開くたびに番号を確かめる（Apple の勧め：番号は変わることがある）。変わった時だけ預け直す
-      if(nvGet('sc_ntf_on')!==true) return;
-      _ntfAppToken(P).then(function(tok){ if(tok&&tok!==nvGet(_ntfAppWay().key)) return _ntfAppSend(tok); })
+      if(nvGet('sc_ntf_on')!==true){
+        // ★lab 5.19 許可済みなのに入・切をまだ選んでいない人は、窓なしで入にする（初めて開いた時は使い方の問いの前で行うのでここでは待つ）
+        var s0=null; try{ s0=localStorage.getItem(TOUR_KEY); }catch(_){} if(s0){ try{ ntfFirstAsk(); }catch(_){} }
+        return;
+      }
+      _ntfAppToken(P).then(function(tok){ if(tok&&tok!==nvGet(_ntfAppWay().key)) return _ntfAppSend(tok).then(function(){ try{ ntfBadgeSync(); }catch(_){} }); })   // ★lab 5.18 新しい宛先にも今の数を
         .catch(function(e){ try{ console.warn('[お知らせ] '+((e&&e.message)||e)); }catch(_){} });
     }).catch(function(){});
   }catch(_){}
@@ -11289,6 +11364,17 @@ document.addEventListener('touchstart', function(){}, {passive:true});
 (function(){
 if(!IS_TESTER) return;
 var ENQ_VER='2026-12a', K_DONE='sc_enq_done', K_ANS='sc_enq_ans', K_DAY='sc_tester_day';
+// ★lab 5.16（2026-12-20 依頼者「インスタとかで案内を出した後にアンケートを出すようにしろ」）：始めの合図 enquete_start.json が true の時だけ、お願いと設定の入口を出す。
+//   本番のページは "index"、lab は "lab" の値を見る。読めない時（通信切れ）は、前に読めた値を使う（初めてなら出さない）。毎日開いた台数の数えは合図と関係なく今までどおり
+var K_GO='sc_enq_go', _enqGo=nvGet(K_GO)===true, _enqT=false;
+function goLoad(then){
+  try{
+    fetch('/enquete_start.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){
+      if(j&&typeof j==='object'){ _enqGo=(j[/\/lab\.html$/.test(location.pathname)?'lab':'index']===true); nvSet(K_GO,_enqGo); }
+      if(then) then();
+    },function(){ if(then) then(); });
+  }catch(_){ if(then) then(); }
+}
 var Q=[
  {t:'使い心地', q:[
   {id:'age', s:'年代を教えてください', k:'one', o:['10代以下','20代','30代','40代','50代','60代','70代以上']},
@@ -11385,7 +11471,7 @@ window.addEventListener('popstate',function(){ close(true); });
 function ask(){
   if(isDone()||document.getElementById('enq-ov')) return;
   _lastAsk=Date.now();
-  show('<div id="enq-ov" class="eq-ask"><div id="enq-box"><div class="eb-h">テスターの皆さまへ</div><div class="eb-t">アンケートのお願い</div><p class="eb-p">アプリをよくするために使います。<br>全'+N+'問・3分ほどです。</p><p class="eb-p2">全部の問いに答えると送れます。<br>答えるまで、開くたびに出ます。</p><div class="eb-b"><button class="eq-back" data-a="close" type="button">あとで</button><button class="eq-s1" data-a="start" type="button">答える</button></div></div></div>');
+  show('<div id="enq-ov" class="eq-ask"><div id="enq-box"><div class="eb-h">テスターの皆さまへ</div><div class="eb-t">アンケートのお願い</div><p class="eb-p"><span class="eb-nb">アプリを改善するために</span><span class="eb-nb">参考にさせていただきます。</span><br><span class="eb-nb">全'+N+'問・3分ほど</span><span class="eb-nb">お時間をください。</span></p><p class="eb-p2"><span class="eb-nb">ダウンロード版を</span><span class="eb-nb">Googleストアに置くため、</span><br><span class="eb-nb">ご協力をどうぞ</span><span class="eb-nb">よろしくお願いいたします。</span></p><div class="eb-b"><button class="eq-back" data-a="close" type="button">あとで</button><button class="eq-s1" data-a="start" type="button">答える</button></div></div></div>');
 }
 function open(){
   if(isDone()) return; errMsg='';
@@ -11439,8 +11525,9 @@ function countDay(){
 }
 // ── 設定の入口 ──
 function hideSetLink(){ var l=document.getElementById('lnk-enq'); if(l) l.style.display='none'; }
+function syncSetLink(){ var l=document.getElementById('lnk-enq'); if(l) l.style.display=(_enqGo&&!isDone())?'':'none'; }   // ★lab 5.16 合図が true の時だけ入口を出す
 (function(){ var l=document.getElementById('lnk-enq'); if(!l) return;
-  if(!isDone()) l.style.display='';
+  syncSetLink();
   l.addEventListener('click',function(){ if(typeof isTapBlocked==='function'&&isTapBlocked()) return; open(); try{ closeSettings(); }catch(_){} });
 })();
 // ── 押した時 ──
@@ -11473,10 +11560,15 @@ document.addEventListener('input',function(e){ var t=e.target; if(!(t.matches&&t
 // ── 開いた時に出す（使い方の説明が出ている間は待つ）。アプリが裏から戻った時も、前に出してから6時間たっていれば出す ──
 var _lastAsk=0;
 function tourOn(){ try{ var e=tourEls(); return !!(e.w&&e.w.classList.contains('on')); }catch(_){ return false; } }
-// lab 5.12（2026-12-19 依頼者「放送開始画面のところにアンケートが出てない」）：使い方の案内が閉じるのを待たず、放送開始の画面の上にすぐ出す。出ている間は案内を隠す（html.enq-on）
-function askWhenFree(){ if(isDone()) return; ask(); }
-setTimeout(function(){ countDay(); askWhenFree(); },1500);
-document.addEventListener('visibilitychange',function(){ if(document.visibilityState!=='visible') return; countDay(); if(!isDone()&&Date.now()-_lastAsk>6*3600e3) askWhenFree(); });
+// lab 5.12（2026-12-19 依頼者「放送開始画面のところにアンケートが出てない」）：放送開始の画面の上に出す。出ている間は案内を隠す（html.enq-on）
+// ★lab 5.19（2026-12-21 依頼者「そうしないと被るだろうが」）：初めての人は、通知の許可の窓と使い方（問い・説明）が済んでから出す
+function askWhenFree(){ if(isDone()||!_enqGo) return; if(window._ntfFirstBusy){ (window._ntfFirstAfter=window._ntfFirstAfter||[]).push(askWhenFree); return; } if(tourBusy()){ setTimeout(askWhenFree,1000); return; } ask(); }   // ★lab 5.16 合図が true でなければ出さない。★lab 5.19 通知の許可の窓と、使い方（問い・説明の最中）が済むまで待つ（重ねない）
+function tourBusy(){ try{ if(typeof _tourMode!=='undefined'&&_tourMode!==0) return true; if(regHome()&&!localStorage.getItem(TOUR_KEY)) return true; }catch(_){} return false; }   // 使い方の問いにまだ答えていない間も待つ
+// ★lab 5.16 合図を読み終えた時と、開いて1.5秒たった時の、遅い方で出す（合図の読み込みが遅くても取りこぼさない）
+var _goDone=false;   // 合図を一度読み終えた（読めなかった時も含む）印。2つのうち後に来た方だけが出す＝1回だけ出る
+goLoad(function(){ _goDone=true; syncSetLink(); if(_enqT) askWhenFree(); });
+setTimeout(function(){ _enqT=true; countDay(); if(_goDone) askWhenFree(); },1500);
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState!=='visible') return; countDay(); goLoad(function(){ syncSetLink(); if(!isDone()&&Date.now()-_lastAsk>6*3600e3) askWhenFree(); }); });   // ★lab 5.16 裏から戻った時も合図を読み直す
 window.ENQ={Q:Q,A:A,open:open,ask:ask,left:allLeft,page:function(i){pg=i;render(false);},set:function(k,v){A[k]=v;save();render(true);},done:isDone,_send:send,_count:countDay};
 })();
 </script>
