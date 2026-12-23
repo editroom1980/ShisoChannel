@@ -2844,7 +2844,7 @@ html.enq-on #tour{visibility:hidden!important;}   /* lab 5.12：お願い・ア�
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 5.19-lab（お知らせを最初から入）</div>
+    <div class="ps-version">version 5.20-lab（お知らせの窓を使用中の人にも）</div>
     <div class="ps-badge-slot"><div class="ps-test-badge">試験放送中</div><div class="ps-test-badge ps-onair"><span>ON AIR</span></div></div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -3801,7 +3801,8 @@ function tourStart(){
 function tourAskIfFirst(){
   var seen=null;
   try{ seen=localStorage.getItem(TOUR_KEY); }catch(_){}
-  if(seen) return;
+  // ★lab 5.20（2026-12-24 依頼者「検証版を直す」）：使い方をもう見た人（前から使っている人）にも、お知らせの許可の窓を1回だけ出す
+  if(seen){ try{ if(ntfOnceLeft()) ntfFirstAsk(); }catch(_){} return; }
   // ★ブラウザで見ている間は出さない。先に「ホーム画面への登録」を案内し、
   //   ホーム画面のアイコンから開いた時に使い方の説明が始まる（2026-08-12指示）
   try{ if(!regHome()&&!_tourForce) return; }catch(_){}   // ★lab 5.14：?tour=1 の時だけ Safari でも尋ねる
@@ -10074,6 +10075,12 @@ function ntfEnable(){
 // ★lab 5.19 ダウンロード版は、お知らせを最初から入にする。入・切をまだ一度も選んでいない時だけ動く（設定で自分で切にした人は切のまま）
 //   端末の許可がまだ＝許可の窓を出し、許可なら入。許可済み＝窓なしで入。許可しない（denied）＝何もしない（もう聞かない）
 //   答え終わるまで window._ntfFirstBusy を立て、使い方の問い・アンケートのお願いを待たせる（重ねない）
+//   ★lab 5.20 前から使っている人へは1回だけ：窓を出したら sc_ntf_first を残し、答えずに閉じられても次からは出さない
+function ntfOnceLeft(){   // 前から使っている人に、まだ窓を出していない（入・切も選んでいない）
+  if(!_ntfApp()||ntfFirstAsk._p||nvGet('sc_ntf_first')===true) return false;
+  var v=nvGet('sc_ntf_on'); if(v===true||v===false) return false;
+  try{ return !!localStorage.getItem(TOUR_KEY); }catch(_){ return false; }
+}
 function ntfFirstAsk(){
   if(ntfFirstAsk._p) return ntfFirstAsk._p;
   var P=_ntfApp(); if(!P) return null;
@@ -10091,6 +10098,7 @@ function ntfFirstAsk(){
     if(!r||r==='denied'||r==='prompt-with-rationale') return;
     nvSet('sc_ntf_asked',true);   // 1本見終わった時の案内はもう出さない
     if(r==='granted'){ keep(); return; }   // 許可済み＝窓を出さない
+    nvSet('sc_ntf_first',true);   // ★lab 5.20 窓を出した印
     return P.requestPermissions().then(function(st2){ if(st2&&st2.receive==='granted') keep(); });   // 窓に答えたら、ここで待ちを下ろす
   }).catch(function(){}).then(function(){
     window._ntfFirstBusy=false;
