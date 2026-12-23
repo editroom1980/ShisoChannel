@@ -2844,7 +2844,7 @@ html.enq-on #tour{visibility:hidden!important;}   /* lab 5.12：お願い・ア�
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 5.20-lab（お知らせの窓を使用中の人にも）</div>
+    <div class="ps-version">version 5.21-lab（投稿を自前のページに）</div>
     <div class="ps-badge-slot"><div class="ps-test-badge">試験放送中</div><div class="ps-test-badge ps-onair"><span>ON AIR</span></div></div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -5638,7 +5638,7 @@ function setResumeFlag(){
 //   窓はページの上に重なるだけでページは移らない＝続きを流す印（setResumeFlag）は付けない。
 //   窓の裏で音が鳴り続けないよう番組を止め、閉じたら見ていた時だけ続きを流す（アプリが裏に回る時と同じ処理）
 // ・開けなかった時は今までどおりページごと移る（Safari が開く）
-function appOpenOutside(url){
+function appOpenOutside(url,alt){   // alt＝窓を開けなかった時に、同じ画面で移る住所（無ければ url）
   // ★ダウンロード版 Android 1.0.1：アプリが設定の色の枠で開く（lab 4.73）。開くとページは裏に回り、閉じると続きが流れる（今までの裏に回る処理のまま）
   try{ if(SC_DROID&&url&&/^https?:\/\//.test(url)){ location.href=SC_DROID.scheme+'://open?u='+encodeURIComponent(url); return true; } }catch(_){}
   var B=null; try{ B=(IS_STOREAPP==='ios'&&window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Browser)||null; }catch(_){}
@@ -5650,7 +5650,7 @@ function appOpenOutside(url){
   _holdWin=true; _holdWinAt=Date.now(); holdStart(false);   // 窓のあいだは止める（読み込み中の番組も流れ出さない）
   if(!appOpenOutside._on){ appOpenOutside._on=1;
     try{ B.addListener('browserFinished',function(){ appOpenOutside._busy=0; _holdWin=false; holdRelease(); }); }catch(_){} }
-  try{ B.open({url:url}).catch(function(){ appOpenOutside._busy=0; _holdWin=false; _holdPlay=false; setResumeFlag(); location.href=url; }); }catch(_){ appOpenOutside._busy=0; _holdWin=false; _holdPlay=false; return false; }
+  try{ B.open({url:url}).catch(function(){ appOpenOutside._busy=0; _holdWin=false; _holdPlay=false; setResumeFlag(); if(alt){ try{ sessionStorage.setItem('shiso_fromSet','1'); }catch(_){} } location.href=alt||url; }); }catch(_){ appOpenOutside._busy=0; _holdWin=false; _holdPlay=false; return false; }
   return true;
 }
 // ・全画面のあいだだけ、アプリ側で時計の帯・ホームバーの所を確保するのをやめて黒にしてもらう（AppDelegate.swift の MainViewController）。
@@ -7213,25 +7213,25 @@ function resetAllSettings(){
   applyOpts(); renderOpts(); appIntroSync();
 }
 
-// ══ 投稿・お問い合わせ（Googleフォーム）══
+// ══ 投稿・お問い合わせ（自前の投稿ページ toukou.html）══
 //  URLが未設定の項目は「準備中」と表示し、押しても何も起きないようにする。
 //  開き方はスポンサーバナーと同じ「同じタブで移動」＝戻るとページが復元され再生が続く。
+//  ★lab 5.21（2026-12-24 依頼者「その方がメリットが多いなら作り替えろ」「公開しろ」）：Googleフォーム3つから替えた。
+//    &w=1（投稿ページの「もどる」を出さない）を付けるのは、窓の側に閉じる手段がある時だけ＝テレビのアプリ（リモコンの戻る）とダウンロード版の窓（完了）。
+//    パソコンの窓は閉じるボタンが無い（2026-08-18 に廃止）ので付けない＝「もどる」で窓が閉じる。住所は https から書く（Android のアプリはそれしか開かない）
 var FORMS={
-  post:    'https://docs.google.com/forms/d/e/1FAIpQLSePXMWaOUI_N1Qe5qJfNoslJcaRCT4vnc_62APeq2k-PPVARQ/viewform', // 動画・写真投稿
-  opinion: 'https://docs.google.com/forms/d/e/1FAIpQLSckm_LxlppJ4OGf_lRss9SLuucTiTLreLWFjSaP87-eYDMvfw/viewform', // ご意見・ご感想
-  fix:     'https://docs.google.com/forms/d/e/1FAIpQLScVXMxAw07pBjwFwhUYBZrkY7IRZlkvYX8-IyOvaiUTqHWotA/viewform'  // 動画の修正を依頼する
+  post:    'https://shisochan.net/toukou.html?k=post',    // 動画・写真投稿
+  opinion: 'https://shisochan.net/toukou.html?k=opinion', // ご意見・ご感想
+  fix:     'https://shisochan.net/toukou.html?k=fix'      // 動画の修正を依頼する
 };
 function openForm(key){
   if(isTapBlocked()) return;
   var url=FORMS[key];
   if(!url) return;                       // 準備中は何もしない
-  if(isTvPcMode() && canEmbed(url)){
-    // Googleフォームは埋め込み用の形（embedded=true）でだけ窓に入れられる（ヘッダー実測で確認済み）
-    var eu=url+(url.indexOf('?')>=0?'&':'?')+'embedded=true';
-    if(openSiteViewer(eu)) return;
-  }
-  if(appOpenOutside(url)) return;   // ダウンロード版はアプリの中の窓で開く
+  if(isTvPcMode() && canEmbed(url) && openSiteViewer(url+(IS_TVAPP?'&w=1':''))) return;
+  if(appOpenOutside(url+'&w=1',url)) return;   // ダウンロード版はアプリの中の窓で開く（窓を開けなかった時は「もどる」の出る住所で移る）
   setResumeFlag();
+  try{ sessionStorage.setItem('shiso_fromSet','1'); }catch(_){}   // 使い方・規約と同じ：「もどる」で設定の画面に戻す（C-1）
   location.href=url;
 }
 function renderForms(){
@@ -10951,7 +10951,7 @@ function init(){
     try{
       if(sessionStorage.getItem('shiso_resume')==='1') _resume=true;
       sessionStorage.removeItem('shiso_resume');
-      if(sessionStorage.getItem('shiso_fromSet')==='1') _reSet=true;   // ★lab 4.99：設定から移って読み直しで戻った＝放送を始めた後で設定を開き直す（C-1）
+      if(sessionStorage.getItem('shiso_fromSet')==='1'){ _reSet=true; window._fromSetBack=true; }   // ★lab 4.99：設定から移って読み直しで戻った＝放送を始めた後で設定を開き直す（C-1）
       sessionStorage.removeItem('shiso_fromSet');
     }catch(_){}
     // ★lab 4.84：ダウンロード版で「すぐに放送を始める」を選んだ人は、放送開始の画面を出さずに始める
@@ -11577,7 +11577,8 @@ var _lastAsk=0;
 function tourOn(){ try{ var e=tourEls(); return !!(e.w&&e.w.classList.contains('on')); }catch(_){ return false; } }
 // lab 5.12（2026-12-19 依頼者「放送開始画面のところにアンケートが出てない」）：放送開始の画面の上に出す。出ている間は案内を隠す（html.enq-on）
 // ★lab 5.19（2026-12-21 依頼者「そうしないと被るだろうが」）：初めての人は、通知の許可の窓と使い方（問い・説明）が済んでから出す
-function askWhenFree(){ if(isDone()||!_enqGo) return; if(window._ntfFirstBusy){ (window._ntfFirstAfter=window._ntfFirstAfter||[]).push(askWhenFree); return; } if(tourBusy()){ setTimeout(askWhenFree,1000); return; } ask(); }   // ★lab 5.16 合図が true でなければ出さない。★lab 5.19 通知の許可の窓と、使い方（問い・説明の最中）が済むまで待つ（重ねない）
+function askWhenFree(){ if(isDone()||!_enqGo) return; if(window._fromSetBack){ window._fromSetBack=false; _lastAsk=Date.now(); return; }   // ★lab 5.21 投稿・使い方・規約から読み直しで戻った時は、開いた時ではないので出さない
+  if(window._ntfFirstBusy){ (window._ntfFirstAfter=window._ntfFirstAfter||[]).push(askWhenFree); return; } if(tourBusy()){ setTimeout(askWhenFree,1000); return; } ask(); }   // ★lab 5.16 合図が true でなければ出さない。★lab 5.19 通知の許可の窓と、使い方（問い・説明の最中）が済むまで待つ（重ねない）
 function tourBusy(){ try{ if(typeof _tourMode!=='undefined'&&_tourMode!==0) return true; if(regHome()&&!localStorage.getItem(TOUR_KEY)) return true; }catch(_){} return false; }   // 使い方の問いにまだ答えていない間も待つ
 // ★lab 5.16 合図を読み終えた時と、開いて1.5秒たった時の、遅い方で出す（合図の読み込みが遅くても取りこぼさない）
 var _goDone=false;   // 合図を一度読み終えた（読めなかった時も含む）印。2つのうち後に来た方だけが出す＝1回だけ出る
