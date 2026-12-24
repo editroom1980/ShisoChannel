@@ -89,7 +89,13 @@ button:disabled{opacity:.4;cursor:default;}
 #vaultBox .vh,#cmVaultBox .vh{font-size:13px;font-weight:700;padding:8px 10px;border-bottom:1px solid var(--border);color:var(--forest);}
 #vaultBox .vi,#cmVaultBox .vi{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 10px;border-top:1px solid var(--border);}
 #vaultBox .vi:first-of-type,#cmVaultBox .vi:first-of-type{border-top:0;}
-#vaultBox .vbtns{display:flex;flex-direction:column;gap:6px;}   /* 足す・消すは縦に積む（横に並べると題が細くなり、幅320で折れが増えた。2026-12-20） */
+/* 題は幅いっぱい。その下に、左＝長さと日付・右＝ボタン。入りきらない時はボタンが次の行へ（横に並べると題が細くなって折れる。2026-12-24） */
+#vaultList .vi{display:flex;flex-wrap:wrap;gap:6px 8px;}
+#vaultList .vi>div:first-child{display:contents;}
+#vaultList .vi .vt{flex:0 0 100%;}
+#vaultList .vi .vt,#vaultBox .vjobs .vj b,#vaultBox .vup.rep .vt{word-break:keep-all;overflow-wrap:anywhere;}
+#vaultList .vi .vm{flex:1 1 0;min-width:130px;margin-top:0;}
+#vaultList .vbtns{display:flex;gap:6px;margin-left:auto;}
 #vaultBox .vt,#cmVaultBox .vt{font-size:14px;font-weight:700;line-height:1.3;}
 #vaultBox .vm,#cmVaultBox .vm{font-size:11px;color:var(--text3);margin-top:2px;display:flex;gap:6px;flex-wrap:wrap;}
 #vaultBox .vm .tag,#cmVaultBox .vm .tag{border:1px solid var(--border);border-radius:3px;padding:0 4px;}
@@ -101,6 +107,9 @@ button:disabled{opacity:.4;cursor:default;}
 #vaultBox .vprog{font-size:13px;color:var(--forest);font-weight:700;}
 #vaultBox .vjobs .vj{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-top:1px solid var(--border);font-size:13px;}
 #vaultBox .vjobs .vj b{font-weight:700;}
+#vaultBox .vjobs .vn{padding:0 10px 8px;font-size:12px;line-height:1.6;color:var(--text2);}
+#vaultBox .vup.rep{background:#fff8e6;}
+.vph{display:inline-block;}   /* 言葉の切れ目でだけ折る */
 #vaultBox .vjobs .st{white-space:nowrap;font-weight:700;}
 #vaultBox .vjobs .st.wait{color:#7a5200;} #vaultBox .vjobs .st.ng{color:var(--red);} #vaultBox .vjobs .st.ok{color:var(--green2);}
 #schedEnd b{color:var(--text);}
@@ -482,6 +491,8 @@ var DOCBASE='https://firestore.googleapis.com/v1/projects/'+FIREBASE.projectId+'
 var ID_TOKEN='', REFRESH='', EMAIL='';
 function el(id){return document.getElementById(id);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+// 題を「…」のまとまりで折る（そのままだと、行の終わりに「 だけが残る。2026-12-24）
+function ttlHtml(t){ var a=(String(t==null?'':t).match(/[「『（(]*[^「『（(」』）)]+[」』）)]*|[「『（(」』）)]+/g)||[]); if(a.length>1&&a[a.length-1].trim().length<3) a.push(a.splice(-2).join('')); return a.map(function(x){return '<span class="vph">'+esc(x)+'</span>';}).join(''); }
 var _toastT=null;
 function toast(msg){var t=el('toast');t.textContent=msg;t.classList.add('show');clearTimeout(_toastT);_toastT=setTimeout(function(){t.classList.remove('show');},2600);}
 function pad(n){return('0'+n).slice(-2);}
@@ -759,9 +770,16 @@ function readSchedFromForm(){
 var VAULT={list:null,err:''};
 function loadVault(){
   return fetch(VBASE+'catalog.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
-  .then(function(c){ VAULT={list:(c&&c.videos)||[],err:''}; },function(e){ VAULT={list:null,err:e.message||'読めない'}; })
+  .then(function(c){ VAULT={list:(c&&c.videos)||[],err:''};
+    // 差し替えで長さが変わった動画は、覚えている長さを捨てて読み直す。CMは長さを入れ直す（どちらも、反映を押すまで放送は変わらない）
+    VAULT.list.forEach(function(v){ if(!v.rev||!(v.sec>0)) return; var L=LEN['own:'+v.vid]; if(L&&L.sec>0&&Math.abs(L.sec-v.sec)>=0.05) delete LEN['own:'+v.vid]; });
+    if(cmLenOff().length){ readCmFromForm(); cmLenSync(); renderCms(); }
+  },function(e){ VAULT={list:null,err:e.message||'読めない'}; })
   .then(function(){ if(!el('vaultBox').hidden) renderVault(); try{ if(sched.cycle.length){ readSchedFromForm(); renderSched(); } }catch(_){} });
 }
+// 差し替えた動画と長さが違うCM／その長さを入れ直す（目録とCMの設定は、どちらが先に届いてもよい）
+function cmLenOff(){ return (cmSt.list||[]).filter(function(c){ var v=vaultFind(c.vid); return v&&v.rev&&v.sec>0&&Math.abs((+c.sec||0)-v.sec)>=0.05; }); }
+function cmLenSync(){ cmLenOff().forEach(function(c){ c.sec=vaultFind(c.vid).sec; }); }
 function vaultFind(vid){ return (VAULT.list||[]).filter(function(v){return v.vid===vid;})[0]||null; }
 // 編集欄の「動画保管庫の動画」：目録から選ぶ。目録に無い名前が入っていれば、その名前も選択肢に残す（消さない）
 function vaultSelect(cur){
@@ -775,11 +793,34 @@ function vaultSelect(cur){
 // ══ 動画保管庫に入れる（2026-10-22）══
 // 元の動画を受付係（vault.shisochan.net）へ50MBずつ送る → GitHub の自動処理が変換して動画保管庫に置き、目録に足す
 var VAPI='https://vault.shisochan.net';
-var VUP={busy:false,msg:'',jobs:null,timer:null};
+var VUP={busy:false,msg:'',jobs:null,timer:null,rep:null};   // rep：差し替える先（目録の1件）
+// ══ 番組の差し替え（2026-12-24 依頼者「すでにある番組を差し替えられる機能をつけろ　今の作りだと上げ直すしかなく、毎回未視聴の通知がいってしまう」）══
+// 動画の番号を変えずに中身だけを入れ替える。変換が終わると受付係が切り替える（それまでは今の動画が流れる）。番号が同じなので「新」の印も通知も出ない
+function vaultRepBusy(vid){ return (VUP.jobs||[]).some(function(j){ return j.rep===vid&&/queued|converting/.test(j.state); }); }
+function vaultRepOff(){ if(!VUP.busy&&VUP.rep){ VUP.rep=null; VUP.msg=''; } }   // 閉じた時・「動画保管庫に入れる」を押した時は、普通の入れる欄に戻す（新しい番組を、放送中の番組へ送らない）
+function vaultRepStart(v){
+  if(!v) return;
+  if(!ID_TOKEN){ try{ showLogin(); }catch(_){} toast('差し替えるには、先にログインしてください'); return; }
+  if(VUP.busy){ toast('いま送っている動画が終わってからお願いします'); return; }
+  if(vaultRepBusy(v.vid)){ toast('この動画は、いま差し替えの変換中です'); return; }
+  VUP.rep=v; VUP.msg=''; var b=el('vaultBox'); if(b.hidden) el('btnVault').onclick(); else renderVault();
+  el('vaultUp').scrollIntoView({block:'center'});
+}
+// 差し替えで長さが変わった番組（保存されている番組表の長さと1秒以上違う）
+function vaultRepLen(j){
+  if(!j.rep||j.state!=='done'||!(j.sec>0)) return '';
+  var p=sched.cycle.filter(function(p){return p.vid===j.rep&&p._stored>0&&Math.abs(p._stored-j.sec)>=1;})[0];
+  var c0=CM_SEC[j.rep]; if(!p&&c0>0&&Math.abs(c0-j.sec)>=0.05) return '<div class="vn"><span class="vph">長さが '+esc(lenText(c0))+' から '+esc(lenText(j.sec))+' に</span><span class="vph">変わりました。</span><span class="vph">「CM」の欄で</span><span class="vph">「アプリに反映する」を</span><span class="vph">押してください。</span></div>';
+  return p?'<div class="vn"><span class="vph">長さが '+esc(lenText(p._stored))+' から '+esc(lenText(j.sec))+' に</span><span class="vph">変わりました。</span><span class="vph">下の「この内容で放送する」を</span><span class="vph">押すと、番組表の時刻が合います。</span></div>':'';
+}
 // 題名の初期値：ファイル名から拡張子と、書き出しの印「しそチャンNET用」を外す
 function vaultTitleFromName(n){ return String(n||'').replace(/\.[A-Za-z0-9]{2,5}$/,'').replace(/[\s　]*しそチャンNET用$/,'').trim(); }
 function vaultUpHtml(){
   if(!ID_TOKEN) return '<div class="vup"><div class="note">新しい動画を入れるには、ログインしてください。</div></div>';
+  if(VUP.rep) return '<div class="vup rep"><div class="vt">'+ttlHtml('「'+VUP.rep.title+'」の動画を差し替える')+'</div>'
+    +'<div class="row"><input type="file" id="vFile" accept="video/*,.mp4,.mov,.m4v"></div>'
+    +'<div class="row"><button class="gold small" id="vGo">差し替える</button><button class="g small" id="vCancel">やめる</button><span class="vprog" id="vProg"></span></div>'
+    +'<div class="note"><span class="vph">動画だけが入れ替わります。</span><span class="vph">通知と「新」の印は出ません。</span><span class="vph">変換が終わると自動で切り替わり、</span><span class="vph">それまでは今の動画が流れます。</span><span class="vph">送っている間は、</span><span class="vph">この画面を閉じないでください。</span></div></div>';
   return '<div class="vup"><div class="vt">新しい動画を入れる</div>'
     +'<div class="row"><input type="file" id="vFile" accept="video/*,.mp4,.mov,.m4v"></div>'
     +'<div><label class="l">題名（ファイル名から入ります。直せます）</label><input type="text" id="vTitle"></div>'
@@ -803,14 +844,14 @@ function vaultJobsHtml(){
   var cw=cronWarnHtml();
   if(!js.length) return cw;
   return cw+'<div class="vjobs"><div class="vh">入れた動画の進み具合</div>'+js.map(function(j){ var s=VST[j.state]||[j.state,'wait'];
-    return '<div class="vj"><b>'+esc(j.title)+'</b><span class="st '+s[1]+'">'+esc(s[0])+(j.state==='failed'&&j.msg?'（'+esc(j.msg.slice(0,60))+'）':'')+'</span></div>'; }).join('')+'</div>';
+    return '<div class="vj"><b>'+ttlHtml((j.rep?'差し替え：':'')+j.title)+'</b><span class="st '+s[1]+'">'+esc(s[0])+(j.state==='failed'&&j.msg?'（'+esc(j.msg.slice(0,60))+'）':'')+'</span></div>'+vaultRepLen(j); }).join('')+'</div>';
 }
 function loadVaultJobs(){
   if(!ID_TOKEN) return Promise.resolve();
   return authFetch(VAPI+'/jobs',{cache:'no-store'}).then(function(r){return r.json();}).then(function(x){
-    var before=(VUP.jobs||[]).filter(function(j){return j.state==='done';}).length;
-    VUP.jobs=x.jobs||[]; VUP.cron=x.cron||null; var after=VUP.jobs.filter(function(j){return j.state==='done';}).length;
-    if(after>before&&VUP.jobs!==null) loadVault(); else if(!el('vaultBox').hidden) renderVault();
+    var dn=function(){ return (VUP.jobs||[]).filter(function(j){return j.state==='done';}).map(function(j){return j.vid;}); }, before=dn();
+    VUP.jobs=x.jobs||[]; VUP.cron=x.cron||null; var fresh=dn().some(function(v){return before.indexOf(v)<0;});   // 数でなく番号で見る（受付係は新しい20件だけを返すので、20件を超えると数は増えない）
+    if(fresh) loadVault(); else if(!el('vaultBox').hidden) renderVault();
     // 変換待ち・変換中がある間は、開いている時だけ30秒ごとに見に行く
     clearTimeout(VUP.timer);
     if(!el('vaultBox').hidden&&VUP.jobs.some(function(j){return /uploading|queued|converting/.test(j.state);})) VUP.timer=setTimeout(loadVaultJobs,30000);
@@ -826,15 +867,16 @@ function vaultKick(){
   .then(function(r){ return r.status===204?'ok':('http-'+r.status); },function(){ return 'net'; });
 }
 function vaultUpload(){
-  var f=el('vFile').files[0], title=el('vTitle').value.trim();
+  var rep=VUP.rep, f=el('vFile').files[0], title=rep?rep.title:el('vTitle').value.trim();
   if(!f){ toast('動画のファイルを選んでください'); return; }
   if(!title){ toast('題名を入れてください'); return; }
   if(!ID_TOKEN){ toast('ログインしてください'); return; }
+  if(rep&&!confirm('「'+rep.title+'」の動画を、選んだファイル「'+f.name+'」に差し替えます。\n今の動画に戻すには、元のファイルでもう一度差し替えます。よろしいですか？')) return;
   VUP.busy=true; VUP.msg='受付中…'; renderVault();
   var vid='', ps=0, n=0, parts=[];
   function prog(t){ VUP.msg=t; var e=el('vProg'); if(e) e.textContent=t; }
   function body(r){ return r.json().then(function(j){ if(!r.ok) throw new Error(j.error||('HTTP '+r.status)); return j; }); }
-  authFetch(VAPI+'/up/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:title,filename:f.name,size:f.size,type:f.type})}).then(body)
+  authFetch(VAPI+'/up/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:title,filename:f.name,size:f.size,type:f.type,rep:rep?rep.vid:undefined})}).then(body)
   .then(function(j){ vid=j.vid; ps=j.partSize; n=j.parts;
     var i=0;
     function next(){
@@ -850,9 +892,9 @@ function vaultUpload(){
   .then(function(){ prog('仕上げています…'); return authFetch(VAPI+'/up/done',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({vid:vid,parts:parts})}).then(body); })
   .then(function(){ return vaultKick(); })
   .then(function(k){
-    VUP.busy=false;
+    VUP.busy=false; VUP.rep=null;
     VUP.msg=k==='ok'?'✔ 送り終わりました。変換を始めました':'✔ 送り終わりました。変換は見回りで始まります。GitHub の都合で、始まるまで最大1日ほどかかることがあります';
-    toast('✔ 送り終わりました。変換が終わると一覧に出ます'); renderVault(); loadVaultJobs(); })
+    toast(rep?'✔ 送り終わりました。変換が終わると切り替わります':'✔ 送り終わりました。変換が終わると一覧に出ます'); renderVault(); loadVaultJobs(); })
   .catch(function(e){
     VUP.busy=false; VUP.msg='✖ 送れませんでした：'+e.message; renderVault();
     if(vid) authFetch(VAPI+'/up/abort',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({vid:vid})}).then(loadVaultJobs).catch(function(){});
@@ -864,13 +906,15 @@ window.addEventListener('beforeunload',function(e){ if(VUP.busy){ e.preventDefau
 //   「選んでも何も変わらない」になる（2026-10-22 実機で指摘）。送っている間の状態は欄の中身だけ書き換える
 function renderVaultUp(){
   var u=el('vaultUp'); if(!u) return;
-  var want=ID_TOKEN?'in':'out';
+  if(!ID_TOKEN&&!VUP.busy) VUP.rep=null;
+  var want=ID_TOKEN?(VUP.rep?'rep:'+VUP.rep.vid:'in'):'out';
   if(u.getAttribute('data-k')!==want){
     u.setAttribute('data-k',want); u.innerHTML=vaultUpHtml();
-    if(el('vFile')) el('vFile').onchange=function(){ var f=el('vFile').files[0]; if(f&&!el('vTitle').value.trim()) el('vTitle').value=vaultTitleFromName(f.name); };
+    if(el('vFile')) el('vFile').onchange=function(){ var f=el('vFile').files[0]; if(f&&el('vTitle')&&!el('vTitle').value.trim()) el('vTitle').value=vaultTitleFromName(f.name); };
     if(el('vGo')) el('vGo').onclick=vaultUpload;
+    if(el('vCancel')) el('vCancel').onclick=function(){ VUP.rep=null; VUP.msg=''; renderVaultUp(); };
   }
-  ['vFile','vTitle','vGo'].forEach(function(id){ var e=el(id); if(e) e.disabled=VUP.busy; });
+  ['vFile','vTitle','vGo','vCancel'].forEach(function(id){ var e=el(id); if(e) e.disabled=VUP.busy; });
   var pg=el('vProg'); if(pg) pg.textContent=VUP.msg;
 }
 function renderVault(){
@@ -882,14 +926,16 @@ function renderVault(){
   else if(!VAULT.list) h+='<div class="vmsg">読み込み中…</div>';
   else if(!VAULT.list.length) h+='<div class="vmsg">動画保管庫に動画がまだありません</div>';
   else VAULT.list.forEach(function(v,i){
-    var oa=vaultOnAir(v.vid);
-    h+='<div class="vi"><div><div class="vt">'+esc(v.title)+'</div><div class="vm"><span>'+esc(lenText(v.sec))+'</span><span>'+esc(v.added||'')+' に入れた</span>'
+    var oa=vaultOnAir(v.vid), rb=vaultRepBusy(v.vid);
+    h+='<div class="vi"><div><div class="vt">'+ttlHtml(v.title)+'</div><div class="vm"><span>'+esc(lenText(v.sec))+'</span><span>'+esc(v.added||'')+' に入れた</span>'+(v.replaced?'<span>'+esc(v.replaced)+' に差し替えた</span>':'')+(rb?'<span class="tag">差し替えの変換中</span>':'')
       +(oa.sched?'<span class="tag">番組表に入っています</span>':'')+(oa.cm?'<span class="tag">CMに入っています</span>':'')+'</div></div>'
       +'<div class="vbtns"><button class="g small" data-vi="'+i+'">足す</button>'
-      +(vaultCanDel(v.vid)?'<button class="danger small" data-vd="'+i+'">消す</button>':'')+'</div></div>';
+      +(ID_TOKEN&&!rb?'<button class="g small" data-vr="'+i+'">差し替え</button>':'')
+      +(!rb&&vaultCanDel(v.vid)?'<button class="danger small" data-vd="'+i+'">消す</button>':'')+'</div></div>';
   });
   var L=el('vaultList'); L.innerHTML=h;
   L.querySelectorAll('[data-vi]').forEach(function(btn){ btn.onclick=function(){ vaultAdd(VAULT.list[+btn.getAttribute('data-vi')]); }; });
+  L.querySelectorAll('[data-vr]').forEach(function(btn){ btn.onclick=function(){ vaultRepStart(VAULT.list[+btn.getAttribute('data-vr')]); }; });
   L.querySelectorAll('[data-vd]').forEach(function(btn){ btn.onclick=function(){ vaultDelete(VAULT.list[+btn.getAttribute('data-vd')],btn); }; });
 }
 // ══ 動画保管庫の動画を消す（2026-12-20 依頼者「動画保管庫の動画を消す項目がない」「放送の欄にある間は削除できないようにしろよ」）══
@@ -931,7 +977,7 @@ function lenMeta(p){
   if(L.err) return '<span class="lerr">長さが読めません（'+esc(L.err)+'）</span>';
   if(!(L.sec>0)) return '<span class="lwait">長さを確認中…</span>';
   var h='<span>実時間 '+esc(lenText(L.sec))+'</span>';
-  if(p._stored>0&&Math.abs(p._stored-L.sec)>=1) h+='<span class="lchg">保存 '+esc(lenText(p._stored))+' → 実時間に直します</span>';
+  if(p._stored>0&&Math.abs(p._stored-L.sec)>=1) h+='<span class="lchg"><span class="vph">保存 '+esc(lenText(p._stored))+' →&nbsp;</span><span class="vph">実時間に直します</span></span>';
   return h;
 }
 // 一覧の行の小さな文字（分類・長さ・ID・印）
@@ -959,7 +1005,7 @@ function progRow(p,i,now){
     +'<div class="r1" data-op="toggle">'
     +'<div class="no">'+(i+1)+'</div>'
     // 見本の絵：YouTube が無い番組は、動画保管庫の thumb.jpg（変換の時に作る・2026-10-22）
-    +'<img class="thumb" alt="" src="'+(id?'https://i.ytimg.com/vi/'+esc(id)+'/mqdefault.jpg':(p.vid?VBASE+esc(p.vid)+'/thumb.jpg':''))+'" onerror="this.style.visibility=\'hidden\'">'
+    +'<img class="thumb" alt="" src="'+(id?'https://i.ytimg.com/vi/'+esc(id)+'/mqdefault.jpg':(p.vid?VBASE+esc(p.vid)+'/thumb.jpg'+((vaultFind(p.vid)||{}).rev?'?r='+esc(vaultFind(p.vid).rev):''):''))+'" onerror="this.style.visibility=\'hidden\'">'
     +'<div class="info"><div class="ttl">'+esc(p.title||'（題名なし）')+'</div><div class="meta">'+meta+'</div></div>'
     +'<div class="ops"><button class="g ic" data-op="up" title="上へ" aria-label="上へ">▲</button><button class="g ic" data-op="down" title="下へ" aria-label="下へ">▼</button></div>'
     +'</div>'
@@ -973,7 +1019,7 @@ function progRow(p,i,now){
     +'<div class="w"><label class="l">テロップ（見始めの10秒。空欄＝なし）</label><input type="text" data-k="telop" value="'+esc(p.telop||'')+'"></div>'
     +'<div class="w"><label class="l">動画保管庫の動画（選ばない＝YouTubeで流す）</label>'+vaultSelect(p.vid)+'</div>'
     +'</div>'
-    +'<div class="actions"><button class="danger small" data-op="del">この番組を外す</button><span class="sp"></span><button class="g small" data-op="close">閉じる</button></div>'
+    +'<div class="actions"><button class="danger small" data-op="del">この番組を外す</button>'+(vaultFind(p.vid)?'<button class="g small" data-op="rep">動画を差し替える</button>':'')+'<span class="sp"></span><button class="g small" data-op="close">閉じる</button></div>'
     +'</div></div>';
 }
 function renderSched(){
@@ -989,6 +1035,7 @@ function renderSched(){
       if(op==='toggle'){ if(e.target.closest('button'))return; readSchedFromForm(); sched.cycle[i]._open=!sched.cycle[i]._open; renderSched(); return; }
       e.stopPropagation();
       readSchedFromForm();
+      if(op==='rep'){ vaultRepStart(vaultFind(sched.cycle[i].vid)); return; }
       if(op==='close'){sched.cycle[i]._open=false;}
       if(op==='up'&&i>0){var t=sched.cycle[i-1];sched.cycle[i-1]=sched.cycle[i];sched.cycle[i]=t;}
       if(op==='down'&&i<sched.cycle.length-1){var t2=sched.cycle[i+1];sched.cycle[i+1]=sched.cycle[i];sched.cycle[i]=t2;}
@@ -1041,11 +1088,11 @@ el('btnHead').onclick=function(){var h=el('schedHead');h.hidden=!h.hidden;el('bt
 ['airStart','airEnd'].forEach(function(id){el(id).addEventListener('input',checkSched);});
 // 「⬆ 動画保管庫に入れる」：同じ窓を開き、一番上の「新しい動画を入れる」へ移る（ログインしていなければログインの欄を出す）
 el('btnVaultUp').onclick=function(){
-  var b=el('vaultBox'); if(b.hidden) el('btnVault').onclick();
+  var b=el('vaultBox'); vaultRepOff(); if(b.hidden) el('btnVault').onclick(); else renderVaultUp();
   if(!ID_TOKEN){ try{ showLogin(); }catch(_){} toast('動画を入れるには、先にログインしてください'); return; }
   var u=b.querySelector('.vup'); if(u) u.scrollIntoView({block:'center'});
 };
-el('btnVault').onclick=function(){ var b=el('vaultBox'); b.hidden=!b.hidden; el('btnVault').textContent=b.hidden?'＋ 動画保管庫から足す':'閉じる'; if(!b.hidden){ renderVault(); if(!VAULT.list) loadVault(); loadVaultJobs(); } };
+el('btnVault').onclick=function(){ var b=el('vaultBox'); b.hidden=!b.hidden; if(b.hidden) vaultRepOff(); el('btnVault').textContent=b.hidden?'＋ 動画保管庫から足す':'閉じる'; if(!b.hidden){ renderVault(); if(!VAULT.list) loadVault(); loadVaultJobs(); } };
 el('btnAdd').onclick=function(){readSchedFromForm();sched.cycle.push({ytId:'',title:'',cat:'風景',expiresAt:null,telop:'',vid:'',_open:true});renderSched();var rows=document.querySelectorAll('#progs .prog');if(rows.length)rows[rows.length-1].scrollIntoView({block:'center'});};
 el('btnReload').onclick=function(){if(schedSig(sched)!==schedLoadedSig&&!confirm('編集中の内容を捨てて読み直しますか？'))return;loadVault();loadSchedule();};
 // ══ 新番組のお知らせ（2026-10-22）══
@@ -1145,7 +1192,7 @@ var BUILTIN_SPONSORS=[
 //  ・流れの組み立ては cmplan.js（アプリと同じ物）。下の「その日の流れ」もそれで計算する＝アプリと必ず一致する
 //  ・名前（id）は回数の集計の鍵なので、作ったあとは変えない
 // ══════════════════════════════════════════════════════════════════════
-var cmSt={v:0,list:[],gapPick:30,gapRun:30}, cmOK=true, cmLoadedSig='', cmExists=false;
+var cmSt={v:0,list:[],gapPick:30,gapRun:30}, cmOK=true, cmLoadedSig='', cmExists=false, CM_SEC={};   // CM_SEC：保存されているCMの長さ
 function cmPayloadList(list){return (list||[]).map(function(c){
   return {id:c.id,title:c.title||'',sponsor:c.sponsor||'',banner:c.banner||'',vid:c.vid,sec:+c.sec||0,on:c.on!==false,from:c.from||'',to:c.to||'',
           tFrom:c.tFrom||'',tTo:c.tTo||'',every:Math.max(1,Math.floor(+c.every||1)),max:Math.max(0,Math.floor(+c.max||0)),after:(c.after||[]).slice()};});}
@@ -1187,6 +1234,7 @@ function loadCms(){
     else{ LOADED_UT['broadcast/cms']=(cmSt._why===404?'NONE':''); cmSt={v:0,list:[],gapPick:CMPLAN.GAP_PICK,gapRun:CMPLAN.GAP_RUN,_why:cmSt._why}; el('cmInfo').textContent=(cmSt._why===403?'Firestoreの規則に cms が足されていません（読めない）':'まだ設定がありません'); }
     cmLoadedSig=cmExists?cmSig():JSON.stringify([[],CMPLAN.GAP_PICK,CMPLAN.GAP_RUN]);
     ONAIR_SAVED.cm=(cmSt.list||[]).map(function(c){return c.vid;}).filter(Boolean);   // 保存されているCMの動画（消すの判定に使う）
+    CM_SEC={}; cmSt.list.forEach(function(c){ CM_SEC[c.vid]=c.sec; }); cmLenSync();
     el('cmGapPick').value=cmSt.gapPick; el('cmGapRun').value=cmSt.gapRun;
     renderCms(); if(!el('vaultBox').hidden&&!VUP.busy) renderVault();   // 保管庫の一覧の札と「消す」を読み直した中身に合わせる（2026-12-20 検品）
   }).catch(function(e){el('cmStatus').className='status bad';el('cmStatus').textContent='設定が読めません：'+e.message;});
@@ -2112,6 +2160,15 @@ function selfTest(){
   ID_TOKEN=''; t('消す：ログインしていなければ出さない',!vaultCanDel('z')); ID_TOKEN='x';
   cmLoadedSig=''; t('消す：CMを読み終える前は出さない',!vaultCanDel('z'));
   sched=_vs[0]; cmSt=_vs[1]; ONAIR_SAVED=_vs[2]; ID_TOKEN=_vs[3]; schedLoadedSig=_vs[4]; cmLoadedSig=_vs[5];
+  // ★差し替え（2026-12-24）
+  var _vr=[VUP.jobs,VUP.rep,sched,LOADED_KEYS,ID_TOKEN];
+  VUP.jobs=[{vid:'n1',rep:'a',state:'converting'},{vid:'n2',rep:'b',state:'done',sec:380}];
+  t('差し替え：変換中の動画だけを「途中」とみなす',vaultRepBusy('a')&&!vaultRepBusy('b')&&!vaultRepBusy('n1'));
+  sched={airStart:6,airEnd:24,cycle:[{vid:'b',title:'B',_stored:390}]};
+  t('差し替え：長さが変わった時だけ、番組表の時刻の案内を出す',vaultRepLen(VUP.jobs[1]).indexOf('この内容で放送する')>0&&vaultRepLen({rep:'b',state:'done',sec:390.2})===''&&vaultRepLen({state:'done',sec:1})==='');
+  LOADED_KEYS=['own~b']; t('差し替え：長さを直して反映しても、新番組にならない（通知を出さない）',newProgs({cycle:[{ytId:'',vid:'b',title:'B',sec:380}]}).length===0);
+  ID_TOKEN='x'; VUP.rep={vid:'b',title:'<b>B'}; t('差し替え：入れる欄が差し替えの形になる・題名の記号は文字として出す',vaultUpHtml().indexOf('id="vCancel"')>0&&vaultUpHtml().indexOf('<b>B')<0&&vaultUpHtml().indexOf('vTitle')<0);
+  VUP.jobs=_vr[0]; VUP.rep=_vr[1]; sched=_vr[2]; LOADED_KEYS=_vr[3]; ID_TOKEN=_vr[4];
   t('入れる題名：拡張子と「しそチャンNET用」を外す',vaultTitleFromName('押忍！潜入！エンジョイ君‼︎「さいこ編」 しそチャンNET用.mp4')==='押忍！潜入！エンジョイ君‼︎「さいこ編」'&&vaultTitleFromName('赤西渓谷.MOV')==='赤西渓谷'&&vaultTitleFromName('a.b.mp4')==='a.b');
   t('YouTube無し＋動画保管庫の動画は通る',validSchedule({airStart:6,airEnd:24,cycle:[{ytId:'',title:'x',cat:'c',sec:60,vid:'enjoy_midoen'}]})==='');
   t('YouTubeも動画保管庫も無ければ落ちる',validSchedule({airStart:6,airEnd:24,cycle:[{ytId:'',title:'x',cat:'c',sec:60,vid:''}]})!=='');
