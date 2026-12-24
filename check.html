@@ -2844,7 +2844,7 @@ html.enq-on #tour{visibility:hidden!important;}   /* lab 5.12：お願い・ア�
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 5.22-lab（警報中は追加の札を小さく）</div>
+    <div class="ps-version">version 5.23-lab（お知らせの守りを強く）</div>
     <div class="ps-badge-slot"><div class="ps-test-badge">試験放送中</div><div class="ps-test-badge ps-onair"><span>ON AIR</span></div></div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -4189,7 +4189,7 @@ function psBubbleRender(){
 //   「〜が〇〇に」→「来るよ！」。頭の（完売御礼）【波賀】・末尾の開催日は外し、末尾の「〇月〇日から/まで」は括弧で後ろに回す
 //   （9月からの48種類の題に当てて、変な文にならないことを確かめた）
 function psEvSay(t){
-  t=String(t||'').replace(/[\s　]+/g,' ').trim();
+  t=_newsCut(t,NEWS_TITLE_MAX).replace(/[\s　]+/g,' ').trim();   // 長すぎる題で行分けの計算が固まらないように（lab 5.23）
   t=t.replace(/^(?:[（(【\[][^）)】\]]{1,8}[）)】\]]\s*)+/,'');                 // 頭の（完売御礼）【波賀】などは外す
   t=t.replace(/\s*\d{1,2}月\d{1,2}日(?:[（(].[）)])?\s*(?:開催)?$/,'');           // 末尾の開催日（日付は上の行に出ている）
   t=t.replace(/[！!。．\s]+$/,'');
@@ -4244,8 +4244,8 @@ function psBubFit(){
   var txt=m.getAttribute('data-say')||m.textContent, fam=getComputedStyle(m).fontFamily;
   var tries=[[1,15],[1,14.5],[1,14],[2,15],[2,14.5],[2,14],[2,13.5],[2,13],[3,15],[3,14],[3,13]], got=null, px=13;
   for(var i=0;i<tries.length&&!got;i++){ got=psBubLines(txt,tries[i][1],fam,tries[i][0]); px=tries[i][1]; }
-  if(!got) got=psBubLines(txt,13,fam,3)||[txt];   // ここまで来ることは無い見込み（48字を超える題）。来ても切らずに出す
-  m.style.fontSize=px+'px';
+  var wrap=false; if(!got){ got=psBubLines(txt,13,fam,3); if(!got){ got=[txt]; wrap=true; } }   // 3行に入らない長い題（80字まで）は、箱の幅で折り返して全部出す（lab 5.23）
+  m.style.fontSize=px+'px'; m.style.whiteSpace=wrap?'normal':'';
   m.innerHTML=got.map(function(l){ return '<span class="ln">'+escHtml(l)+'</span>'; }).join('');
   b.setAttribute('data-lines',String(got.length));
   try{ psFit(); }catch(_){}
@@ -5708,10 +5708,24 @@ function newsDisplayList(){
 function _newsSave(items){
   try{ localStorage.setItem('shiso_news_cache', JSON.stringify({t:Date.now(), items:items})); }catch(_){}
 }
+// ★lab 5.23（2026-12-24 安全の点検）：題は80字まで、行き先は出典ごとに決めたサイトの https だけ（集める側 fetch_city_news.py と同じ決まり）。
+//   取り込み元が書き換えられても、長すぎる題で放送開始の画面が固まる・よそのサイトへ飛ぶ、が起きない。端末の控えに残った物にも効く
+var NEWS_TITLE_MAX=80;
+function _newsCut(s,n){ var a=Array.from(String(s==null?'':s).slice(0,n*2+2)); return a.length>n?a.slice(0,n-1).join('')+'…':a.join(''); }
+function _newsClean(items){
+  var H={'宍粟市公式サイト':'www\\.city\\.shiso\\.lg\\.jp','山崎文化会館':'(?:www\\.)?yamabun\\.org'};
+  return (Array.isArray(items)?items:[]).filter(function(n){ return n&&typeof n==='object'&&typeof n.title==='string'&&n.title; }).slice(0,40).map(function(n){
+    var o={}, u=typeof n.url==='string'?n.url.replace(/^http:\/\//,'https://'):'', h=Object.prototype.hasOwnProperty.call(H,n.src)?H[n.src]:'city-shiso-[a-z0-9-]+\\.edumap\\.jp';
+    ['tag','date','ts','src','when','place'].forEach(function(k){ if(typeof n[k]==='string') o[k]=_newsCut(n[k],NEWS_TITLE_MAX); });
+    o.title=_newsCut(n.title,NEWS_TITLE_MAX);
+    o.url=(u.length<=1000&&new RegExp('^https://'+h+'(?:/[^\\s\\\\<>"]*)?$').test(u))?u:'';
+    return o;
+  });
+}
 function _newsFromCache(){
   try{
     var c=JSON.parse(localStorage.getItem('shiso_news_cache')||'null');
-    if(c && c.items && c.items.length && (Date.now()-c.t) < 24*60*60*1000) return c.items;
+    if(c && c.items && c.items.length && (Date.now()-c.t) < 24*60*60*1000){ var a=_newsClean(c.items); return a.length?a:null; }
   }catch(_){}
   return null;
 }
@@ -5725,10 +5739,11 @@ function loadCivicNews(){
   fetch('city_news.json?v='+Date.now(),{cache:'no-store'})
   .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
   .then(function(j){
-    if(j && j.items && j.items.length){
-      _newsSave(j.items);
-      var sig=JSON.stringify(j.items);
-      if(sig!==_civicSig){ _civicSig=sig; CIVIC_NEWS=j.items; cityNewsIndex=0; renderCityNews(); }
+    var L=_newsClean(j && j.items);
+    if(L.length){
+      _newsSave(L);
+      var sig=JSON.stringify(L);
+      if(sig!==_civicSig){ _civicSig=sig; CIVIC_NEWS=L; cityNewsIndex=0; renderCityNews(); }
     }
   }).catch(function(){ /* 取得失敗時は現状維持（控えがあればそれが出ている） */ });
 }

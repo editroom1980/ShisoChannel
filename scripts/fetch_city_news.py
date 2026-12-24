@@ -5,7 +5,7 @@
 # 出典（2026-08-16 ユーザー承認。市内で行われる催しを多めに、行政の募集は少なめに）:
 #   1. 宍粟市公式サイト 新着JSON      https://www.city.shiso.lg.jp/index.update.json
 #   2. 宍粟市公式サイト カレンダー    https://www.city.shiso.lg.jp/calendar.json（開催日と会場つき）
-#   3. 山崎文化会館                   http://www.yamabun.org/（投稿の日付＝開催日）
+#   3. 山崎文化会館                   https://yamabun.org/（投稿の日付＝開催日）
 #   4. （外した）しそう森林王国観光協会の「宍粟市のイベント情報！！」の表
 #      2026-12-05：ページが無くなり（404）、代わりのページも無いので外した（依頼者承認・点検 D-08）。
 #      関数 観光協会() は、ページが戻った時のために残してある（呼んでいない）
@@ -27,7 +27,7 @@ import urllib.request
 from datetime import datetime, timezone, timedelta
 
 CITY = 'https://www.city.shiso.lg.jp'
-HALL = 'http://www.yamabun.org'
+HALL = 'https://yamabun.org'
 KANKO = ('https://shiso.or.jp/recommended_spots/'
          '%E5%AE%8D%E7%B2%9F%E5%B8%82%E3%81%AE%E3%82%A4%E3%83%99%E3%83%B3%E3%83%88%E6%83%85%E5%A0%B1%EF%BC%81%EF%BC%81-2')
 HEADERS = {'User-Agent': 'ShisoChanNET-newsbot/1.0 (+https://shisochan.net)'}
@@ -57,6 +57,24 @@ SCHOOL_NG = ['テスト', '面談', '懇談', '家庭訪問', '健康診断', '�
              '参観', '進路説明', '内科検診', '歯科検診']
 # 会館の催しのうち、内輪の会合は出さない（誰でも行けるものだけ）
 HALL_NG = ['総会', '講習', '研修', '部会', '協議会', '連絡会', '会議', '説明会']
+
+
+# 題・会場はここまで。行き先は出典ごとに決めたサイトだけ（2026-12-24 安全の点検。取り込み元が書き換えられても、
+# 長すぎる題でアプリが固まる・よそのサイトへ飛ばされる、が起きないように。画面側の _newsClean と同じ決まり）
+TITLE_MAX = 80
+行き先 = {'宍粟市公式サイト': r'www\.city\.shiso\.lg\.jp', '山崎文化会館': r'(?:www\.)?yamabun\.org', '学校': r'city-shiso-[a-z0-9-]+\.edumap\.jp'}
+
+
+def 短く(s, n=TITLE_MAX):
+    s = str(s or '')
+    return s if len(s) <= n else s[:n - 1] + '…'
+
+
+def 行き先を確かめる(url, 出典):
+    """決めたサイトの https の住所だけを通す。違えば空（題だけを出す）"""
+    url = re.sub(r'^http://', 'https://', str(url or ''))   # 同じサイトの古い書き方（http）は https で開く
+    名 = 行き先.get(出典) or 行き先['学校']
+    return url if len(url) <= 1000 and re.match(r'https://' + 名 + r'(?:/[^\s\\<>"]*)?\Z', url) else ''
 
 
 def 取る(url, timeout=30):
@@ -303,15 +321,16 @@ def main():
             表示 = '%d月%d日' % (d.month, d.day)
             ts = it['ts']
             題 = it['title']
-        url = it.get('url') or ''
-        if not re.match(r'^https?://', url, re.I):   # 行き先は http/https だけ（取り込み元に javascript: 等が入っても通さない。2026-10-24）
-            url = ''
+        題 = 短く(題)
+        url = 行き先を確かめる(it.get('url'), it.get('src', '宍粟市公式サイト'))
+        if it.get('url') and not url:
+            print('  ! 決めたサイトの外なので行き先を外した: %s' % 短く(it['url']))
         欄 = {'tag': it['tag'], 'title': 題, 'url': url,
               'date': 表示, 'ts': ts, 'src': it.get('src', '宍粟市公式サイト')}
         if it.get('when'):
             欄['when'] = it['when']                 # 開催日（アプリで「開催」と出せる）
         if it.get('place'):
-            欄['place'] = it['place']
+            欄['place'] = 短く(it['place'])
         出.append(欄)
 
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'city_news.json')
