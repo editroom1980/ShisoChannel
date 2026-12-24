@@ -197,6 +197,15 @@ button.rg.on{background:var(--gold);color:#1e2a22;border-color:var(--gold);}
 .pf{display:flex;gap:6px;}
 .pf button{flex:1 1 auto;padding:0 5px;min-height:44px;font-size:13px;white-space:nowrap;}
 .pf button b{font-weight:900;margin-left:4px;font-variant-numeric:tabular-nums;}
+.pbulk{display:flex;gap:8px;margin-top:10px;justify-content:flex-end;align-items:center;}
+.pbulk button{min-height:44px;white-space:nowrap;}
+.psel{width:24px;height:24px;margin:0 4px 0 0;flex:none;accent-color:var(--forest);}
+.tl{margin-top:12px;border-top:1px solid var(--border);}
+.tl summary{padding:12px 0;font-size:13px;font-weight:700;color:var(--forest);cursor:pointer;}
+.tl .pbulk{margin:0 0 6px;}
+.tl .tr{display:flex;gap:10px;align-items:flex-start;padding:10px 2px;border-top:1px solid var(--border);font-size:13px;line-height:1.6;overflow-wrap:anywhere;}
+.tl .tr span{min-width:0;text-wrap:pretty;}
+.tl .tr input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--forest);}
 @media (max-width:350px){.pf{gap:4px;}.pf button{font-size:12px;padding:0 3px;}.pf button b{margin-left:3px;}}   /* 件数が3桁でも1行に収める */
 .pi{border-top:1px solid var(--border);padding:12px;}
 .pi:first-child{border-top:0;}
@@ -370,7 +379,7 @@ details summary{cursor:pointer;}
           <li>Permissions → Repository permissions → <b>Contents</b> を <b>Read and write</b> に</li>
           <li>Generate token を押し、<code>github_pat_…</code> を上の欄に貼って「この端末に保存」</li>
         </ol>
-        <p class="note">鍵はこの端末のブラウザの中だけに保存されます（画像を上げる時に GitHub へ直接渡すだけ）。</p>
+        <p class="note">鍵はこの端末のブラウザの中だけに保存されます（画像を上げる時に GitHub へ直接渡すだけ）。ログアウトすると消えます。</p>
       </details>
     </div>
   </details></div>
@@ -425,6 +434,7 @@ details summary{cursor:pointer;}
     <div class="cb">
       <div class="pf" id="pstF"></div>
       <div class="status bad" id="pstMsg" hidden></div>
+      <div class="pbulk" id="pstBulk" hidden></div>
     </div>
     <div id="pstList"></div>
   </div>
@@ -519,6 +529,7 @@ function fsVal(v){
   if('doubleValue' in v)return v.doubleValue;
   if('booleanValue' in v)return v.booleanValue;
   if('nullValue' in v)return null;
+  if('timestampValue' in v)return v.timestampValue;
   if('mapValue' in v){var o={},f=(v.mapValue&&v.mapValue.fields)||{};for(var k in f)if(k!=='__proto__')o[k]=fsVal(f[k]);return o;}   // __proto__ は捨てる（外から書ける記録で土台を書き換えさせない）
   if('arrayValue' in v){var a=(v.arrayValue&&v.arrayValue.values)||[];return a.map(fsVal);}
   return null;
@@ -528,8 +539,8 @@ function fields(doc){var d={},f=(doc&&doc.fields)||{};for(var k in f)if(k!=='__p
 // ── ログイン（Firebase Authentication・メール/パスワード）。1時間で切れる札は自動で取り直す ──
 function showLogin(){el('login').hidden=false;el('login').scrollIntoView({block:'start'});setTimeout(function(){try{el(el('em').value?'pw':'em').focus();}catch(_){}},50);}
 function setWho(){
-  el('who').innerHTML=ID_TOKEN?('<b>'+esc(EMAIL)+'</b><button id="btnOut">ログアウト</button>'):'<button class="in" id="btnIn">ログイン</button>';
-  if(ID_TOKEN){el('btnOut').onclick=logout;el('login').hidden=true;}else{el('btnIn').onclick=showLogin;}
+  el('who').innerHTML=ID_TOKEN?('<b>'+esc(EMAIL)+'</b><button id="btnOut">ログアウト</button>'):((lsGet('kanri_auth')||ghToken())&&!REFRESH?'<button id="btnOut">鍵を消す</button>':'')+'<button class="in" id="btnIn">ログイン</button>';
+  if(ID_TOKEN){el('btnOut').onclick=function(){ logout(); };el('login').hidden=true;}else{el('btnIn').onclick=showLogin;if(el('btnOut'))el('btnOut').onclick=function(){ logout(); };}   // ログインを確かめられない時も、この端末に残った鍵を消せる
   updateBar();
   try{ if(!el('vaultBox').hidden&&!VUP.busy){ renderVault(); loadVaultJobs(); } }catch(_){}   // ログインの状態が変わったら「入れる」欄を描き直す
   el('btnWrite').disabled=!(ID_TOKEN&&schedOK);
@@ -538,23 +549,42 @@ function setWho(){
   if(!ID_TOKEN||PST.who!==EMAIL) pstClear();   // ログアウト・人が替わった時は、どのタブに居ても投稿の中身（名前・連絡先）を捨てる
   if(curTab==='post') pstLoad();
 }
-function saveAuth(){ if(el('keep').checked)lsSet('kanri_auth',JSON.stringify({r:REFRESH,e:EMAIL})); else lsSet('kanri_auth',null); }
-function logout(){ID_TOKEN='';REFRESH='';lsSet('kanri_auth',null);setWho();el('authstat').textContent='ログアウトしました';el('authstat').className='note';}
+var KEPT=false;   // この窓が、続ける符号をブラウザに置いた（か、置いてある物で入った）
+function saveAuth(){ if(el('keep').checked){ lsSet('kanri_auth',JSON.stringify({r:REFRESH,e:EMAIL})); KEPT=!!lsGet('kanri_auth'); } else { KEPT=false; lsSet('kanri_auth',null); } }
+// ほかの窓（タブ）でログアウトしたら、この窓もログアウトする。知らせを聞き逃した時（裏で止まっていた窓）も、証明書を取り直す時に気づく
+function keptGone(){ return KEPT&&!lsGet('kanri_auth'); }
+window.addEventListener('storage',function(e){ if((e.key==='kanri_auth'||e.key===null)&&keptGone()) logout(true); });
+document.addEventListener('visibilitychange',function(){ if(!document.hidden&&keptGone()) logout(true); });
+// ★2026-12-24 安全の点検6番：ログアウトで、GitHub の鍵・ログインを続ける符号・画面の中身を全部消す。
+//   AUTH_SEQ＝ログインの回の番号。ログアウトで進めるので、証明書の取り直しを待つ間に押しても、後から着いた返事でログインが戻らない
+var AUTH_SEQ=0, REP_SEQ=0;
+function logout(other){   // other＝ほかの窓のログアウトを知った時。GitHub の鍵は、押した窓が消している（「続ける」を外して入り直しただけの時は残す）
+  AUTH_SEQ++; KEPT=false; ID_TOKEN='';REFRESH='';EMAIL='';el('pw').value='';
+  if(!other||!ghToken()){ lsSet('kanri_gh_token',null); el('ghToken').value='';el('ghStat').textContent='';el('ghSub').textContent='画像を上げる時に一度だけ ▾'; }
+  lsSet('kanri_auth',null);   // ほかの窓はこれが消えたのを合図にするので、いちばん後に消す
+  tstClear(); REP_SEQ++; TITLES=Object.create(null); REPORT_FAIL=[]; el('report').innerHTML='';
+  document.querySelectorAll('button.rg[data-range]').forEach(function(b){b.classList.remove('on');});
+  if(!VUP.busy) VUP.jobs=null;
+  setWho();el('authstat').textContent=other?'ほかの窓でログアウトしたか、入り直しました。続けるには、もう一度ログインしてください':'ログアウトしました。この端末の GitHub の鍵も消しました';el('authstat').className='note';
+}
 function login(em,pw){
+  var q=++AUTH_SEQ;
   return fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+encodeURIComponent(FIREBASE.apiKey),
     {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em,password:pw,returnSecureToken:true})})
   .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});})
   .then(function(x){
     if(!(x.ok&&x.j.idToken)){throw new Error((x.j.error&&x.j.error.message)||'失敗');}
+    if(q!==AUTH_SEQ) throw new Error('途中でログアウトしました');
     ID_TOKEN=x.j.idToken;REFRESH=x.j.refreshToken||'';EMAIL=em;saveAuth();lsSet('kanri_email',em);setWho();
   });
 }
 function refreshToken(){
   if(!REFRESH)return Promise.reject(new Error('no-refresh'));
+  var q=AUTH_SEQ;
   return fetch('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(FIREBASE.apiKey),
     {method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(REFRESH)})
   .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});})
-  .then(function(x){ if(!(x.ok&&x.j.id_token))throw new Error('refresh-failed'); ID_TOKEN=x.j.id_token;REFRESH=x.j.refresh_token||REFRESH;saveAuth();setWho(); });
+  .then(function(x){ if(q!==AUTH_SEQ)throw new Error('logged-out'); if(keptGone()){ logout(true); throw new Error('logged-out'); } if(!(x.ok&&x.j.id_token))throw new Error('refresh-failed'); ID_TOKEN=x.j.id_token;REFRESH=x.j.refresh_token||REFRESH;saveAuth();setWho(); });
 }
 function authFetch(url,opts,retried){
   opts=opts||{};opts.headers=Object.assign({},opts.headers||{},{'Authorization':'Bearer '+ID_TOKEN});
@@ -749,7 +779,7 @@ function loadSchedule(){
     el('schedInfo').textContent='更新 '+jst(doc.updateTime);
     LOADED_UT['broadcast/schedule']=doc.updateTime||'';
     renderSched(); if(!el('vaultBox').hidden&&!VUP.busy) renderVault();   // 保管庫の一覧の札と「消す」を読み直した中身に合わせる（2026-12-20 検品）
-  }).catch(function(e){el('schedStatus').className='status bad';el('schedStatus').textContent='番組表が読めません：'+e.message;});
+  }).catch(function(e){READ_NG['broadcast/schedule']=1;el('schedStatus').className='status bad';el('schedStatus').textContent='番組表が読めません：'+e.message;});
 }
 function readSchedFromForm(){
   sched.airStart=parseInt(el('airStart').value,10);sched.airEnd=parseInt(el('airEnd').value,10);
@@ -1069,13 +1099,13 @@ function checkSched(){
   // 1日に何周するか（端数あり。24時をまたぐ番組は見ている人には最後まで流れる）
   var secs=(sched.airEnd-sched.airStart)*3600;
   el('sumLoops').textContent=(tot>0&&secs>0)?(Math.round(secs/tot*10)/10):'—';
-  var err=validSchedule(schedPayload(sched));
+  var err=notRead('broadcast/schedule')||validSchedule(schedPayload(sched));
   if(!err&&lerr.length) err=lerr.join('・')+'番目の動画の長さが読めません。YouTubeのIDか動画保管庫の動画を確かめてください';
   if(!err&&lwait) err='動画の長さを確認中です（あと'+lwait+'本）。終わるまで書き込めません';
   var changed=schedSig(sched)!==schedLoadedSig;
   schedOK=!err;
   var st=el('schedStatus');
-  if(err){st.className='status bad';st.textContent='✖ '+err;}
+  if(err) stErr(st,err);
   else if(!changed){st.className='status good';st.textContent='✔ 放送中の内容と同じです（変更なし）';}
   else{st.className='status good';st.textContent='✔ 形は正しい。書き込むと当日中に全端末へ反映されます';}
   el('btnWrite').disabled=!(ID_TOKEN&&schedOK&&changed);
@@ -1150,16 +1180,21 @@ el('btnUndo').onclick=function(){
 };
 // ★読み込んだ時の更新時刻（点検 K-02・2026-12-05）。書く時に「読み込んだ時から誰も書いていない時だけ」の条件を付ける。
 //   2つの端末・開きっぱなしの古い画面から書くと、あとから書いた方が相手の変更を黙って消していた。
-//   値：updateTime の文字＝その時刻のままなら書く／'NONE'＝まだ無かった（無い時だけ作る）／未設定＝条件なし
-var LOADED_UT={};
+//   値：updateTime の文字＝その時刻のままなら書く／'NONE'＝まだ無かった（無い時だけ作る）／未設定＝読めていない（書かない）
+//   ★2026-12-24 安全の点検1番：未設定（読めていない）の時は書かない。前は条件なしで丸ごと置き換え、通信の不調だけで本物の一覧が消えた
+var LOADED_UT={}, READ_NG={};   // READ_NG：読み取りに失敗した一覧
+var NOT_READ='一覧を読めていないので保存できません。「読み直す」を押してください';
+function notRead(path){ return LOADED_UT[path]?'':(READ_NG[path]?NOT_READ:'読み込み中…'); }
+function stErr(st,err){ var w=err==='読み込み中…'; st.className='status '+(w?'wait':'bad'); st.textContent=(w?'':'✖ ')+err; }
 function writeDoc(path,obj){
   if(!ID_TOKEN)return Promise.reject(new Error('ログインしてください'));
+  if(!LOADED_UT[path])return Promise.reject(new Error(NOT_READ));
   var f={};for(var k in obj)f[k]=fsEnc(obj[k]);
   //   条件は commit の本文（currentDocument）に書く。URL の ?currentDocument.updateTime= はエミュレータで時刻が0と読まれ、
   //   読んだ時のままの書き込みまで止められた（2026-12-05 実測）。本文の JSON なら時刻の読み方が決まっている。
   //   update（updateMask なし）は今までの PATCH と同じく、文書を丸ごと置き換える
   var ut=LOADED_UT[path], w={update:{name:DOCBASE.replace(/^https?:\/\/[^\/]+\/v1\//,'')+path,fields:f}};
-  if(ut==='NONE') w.currentDocument={exists:false}; else if(ut) w.currentDocument={updateTime:ut};
+  w.currentDocument=ut==='NONE'?{exists:false}:{updateTime:ut};
   return authFetch(DOCBASE.replace(/\/$/,'')+':commit?key='+encodeURIComponent(FIREBASE.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({writes:[w]})})
   .then(function(r){return r.json().then(function(j){return {ok:r.ok,status:r.status,j:j};});})
   .then(function(x){
@@ -1174,7 +1209,7 @@ function writeDoc(path,obj){
 // ══════════════════════════════════════════════════════════════════════
 //  スポンサー
 // ══════════════════════════════════════════════════════════════════════
-var spon={v:0,updated:'',interval:7,list:[]}, sponOK=false, sponLoadedSig='', sponExists=false, sponWhy=0;
+var spon={v:0,updated:'',interval:7,list:[]}, sponOK=false, sponLoadedSig='', sponExists=false;
 // アプリに内蔵されている一覧（Firestore にまだ無い時の取り込み用。取り込んだ後は Firestore が正）
 var BUILTIN_SPONSORS=[
   {name:'株式会社松本工務店',url:'https://www.matsukou.hyogo.jp',img:'_banner_matsumotokoumuten_port.jpg'},
@@ -1227,17 +1262,17 @@ function validCms(list){
 function loadCms(){
   el('cmStatus').className='status wait';el('cmStatus').textContent='読み込み中…';
   return fetch(DOCBASE+'broadcast/cms?key='+encodeURIComponent(FIREBASE.apiKey),{cache:'no-store'})
-  .then(function(r){ if(r.status===404||r.status===403){cmExists=false;cmSt._why=r.status;return null;} if(!r.ok)throw new Error('HTTP '+r.status); return r.json(); })
+  .then(function(r){ if(r.status===404){cmExists=false;return null;} if(!r.ok)throw new Error('HTTP '+r.status); return r.json(); })
   .then(function(doc){
     if(doc){ var d=fields(doc), gp=CMPLAN.gaps(d); cmExists=true; cmSt={v:d.v||0,gapPick:gp.pick,gapRun:gp.run,list:(d.list||[]).map(function(c){ var o=cmPayloadList([c])[0]; o._open=false; return o; })};
       el('cmInfo').textContent='版 '+cmSt.v+'　更新 '+jst(doc.updateTime); LOADED_UT['broadcast/cms']=doc.updateTime||''; }
-    else{ LOADED_UT['broadcast/cms']=(cmSt._why===404?'NONE':''); cmSt={v:0,list:[],gapPick:CMPLAN.GAP_PICK,gapRun:CMPLAN.GAP_RUN,_why:cmSt._why}; el('cmInfo').textContent=(cmSt._why===403?'Firestoreの規則に cms が足されていません（読めない）':'まだ設定がありません'); }
+    else{ LOADED_UT['broadcast/cms']='NONE'; cmSt={v:0,list:[],gapPick:CMPLAN.GAP_PICK,gapRun:CMPLAN.GAP_RUN}; el('cmInfo').textContent='まだ設定がありません'; }
     cmLoadedSig=cmExists?cmSig():JSON.stringify([[],CMPLAN.GAP_PICK,CMPLAN.GAP_RUN]);
     ONAIR_SAVED.cm=(cmSt.list||[]).map(function(c){return c.vid;}).filter(Boolean);   // 保存されているCMの動画（消すの判定に使う）
     CM_SEC={}; cmSt.list.forEach(function(c){ CM_SEC[c.vid]=c.sec; }); cmLenSync();
     el('cmGapPick').value=cmSt.gapPick; el('cmGapRun').value=cmSt.gapRun;
     renderCms(); if(!el('vaultBox').hidden&&!VUP.busy) renderVault();   // 保管庫の一覧の札と「消す」を読み直した中身に合わせる（2026-12-20 検品）
-  }).catch(function(e){el('cmStatus').className='status bad';el('cmStatus').textContent='設定が読めません：'+e.message;});
+  }).catch(function(e){READ_NG['broadcast/cms']=1;el('cmStatus').className='status bad';el('cmStatus').textContent='設定が読めません：'+e.message;});
 }
 function readCmFromForm(){
   var gp=el('cmGapPick'), gr=el('cmGapRun');
@@ -1324,10 +1359,10 @@ function renderCms(){
 function checkCm(){
   if(!el('cms'))return;
   readCmFromForm();
-  var err=validCms(cmSt.list)||(!validGap(cmSt.gapPick)?'CMの間隔（別の番組を選んだ時）は1〜1440分の整数':'')||(!validGap(cmSt.gapRun)?'CMの間隔（続けて見ている時）は1〜1440分の整数':''), changed=cmSig()!==cmLoadedSig;
+  var err=notRead('broadcast/cms')||validCms(cmSt.list)||(!validGap(cmSt.gapPick)?'CMの間隔（別の番組を選んだ時）は1〜1440分の整数':'')||(!validGap(cmSt.gapRun)?'CMの間隔（続けて見ている時）は1〜1440分の整数':''), changed=cmSig()!==cmLoadedSig;
   cmOK=!err;
   var st=el('cmStatus');
-  if(err){st.className='status bad';st.textContent='✖ '+err;}
+  if(err) stErr(st,err);
   else if(!changed){st.className='status good';st.textContent='✔ アプリに反映済みの内容と同じです（CM '+cmSt.list.length+'本）';}
   else{st.className='status good';st.textContent='✔ 形は正しい。反映すると、アプリを開き直した時・1時間ごとの読み直しで届きます';}
   el('btnCmWrite').hidden=!changed; el('btnCmWrite').disabled=!(ID_TOKEN&&cmOK&&changed);
@@ -1390,8 +1425,7 @@ function loadSponsors(){
   el('sponStatus').className='status wait';el('sponStatus').textContent='読み込み中…';
   return fetch(DOCBASE+'broadcast/sponsors?key='+encodeURIComponent(FIREBASE.apiKey),{cache:'no-store'})
   .then(function(r){
-    if(r.status===404||r.status===403){sponExists=false;sponWhy=r.status;return null;}
-    sponWhy=0;
+    if(r.status===404){sponExists=false;return null;}   // 403 は「まだ無い」ではない（読めていない）
     if(!r.ok)throw new Error('HTTP '+r.status);
     return r.json();
   })
@@ -1402,7 +1436,7 @@ function loadSponsors(){
       el('sponInfo').textContent='版 '+spon.v+'　更新 '+jst(doc.updateTime);
       LOADED_UT['broadcast/sponsors']=doc.updateTime||'';
     }else{
-      LOADED_UT['broadcast/sponsors']=(sponWhy===404?'NONE':'');
+      LOADED_UT['broadcast/sponsors']='NONE';
       spon={v:0,updated:'',interval:7,list:BUILTIN_SPONSORS.map(function(s){return {name:s.name,url:s.url,img:s.img,on:true,from:'',to:'',_open:false};})};
       el('sponInfo').textContent='まだFirestoreに無い（内蔵の一覧を表示中）';
     }
@@ -1410,7 +1444,7 @@ function loadSponsors(){
     renderSpons();
     if(cmLoadedSig){ try{ readCmFromForm(); renderCms(); }catch(_){} }   // CMの「バナー」の選択肢を一覧に合わせる
     loadExistingBanners().then(applySponsorPrefill);
-  }).catch(function(e){el('sponStatus').className='status bad';el('sponStatus').textContent='一覧が読めません：'+e.message;});
+  }).catch(function(e){READ_NG['broadcast/sponsors']=1;el('sponStatus').className='status bad';el('sponStatus').textContent='一覧が読めません：'+e.message;});
 }
 function readSponFromForm(){
   var iv=parseInt(el('sponInterval').value,10); spon.interval=isNaN(iv)?spon.interval:iv;
@@ -1478,12 +1512,12 @@ function renderSpons(){
 }
 function checkSpon(){
   readSponFromForm();
-  var err=validSponsors(spon.list)||(validInterval(spon.interval)?'':'切り替えの秒数は3〜120の整数にしてください');
+  var err=notRead('broadcast/sponsors')||validSponsors(spon.list)||(validInterval(spon.interval)?'':'切り替えの秒数は3〜120の整数にしてください');
   var changed=sponSig(spon)!==sponLoadedSig;
   var act=activeSponsors(spon.list);
   sponOK=!err;
   var st=el('sponStatus');
-  if(err){st.className='status bad';st.textContent='✖ '+err;}
+  if(err) stErr(st,err);
   else if(!changed){st.className='status good';st.textContent='✔ アプリに反映済みの内容と同じです（いま出るのは '+act.length+' 枚）';}
   else{st.className='status good';st.textContent='✔ 形は正しい。反映すると当日中に全端末へ届きます（いま出るのは '+act.length+' 枚）'+(sponExists?'':'。初回の反映でFirestoreに一覧が作られます');}
   el('btnSponWrite').disabled=!(ID_TOKEN&&sponOK&&changed);
@@ -1640,6 +1674,7 @@ function replaceImage(i,file,prevBox){
       e.stopPropagation();
       // ★差し替えも「上げただけで保存されない」同じ欠陥があった（2026-09-19）。ログイン必須・確認は先に1回・公開されたら自動で反映
       if(!ID_TOKEN){toast('先にログインしてください');showLogin();return;}
+      if(notRead('broadcast/sponsors')){toast('✖ '+NOT_READ);return;}
       if(!confirm('「'+s.name+'」の画像を差し替えて、一覧をアプリに反映します（公開の確認に1〜2分）。よろしいですか？'))return;
       b.disabled=true; prevBox.querySelector('.note').textContent='GitHub へ上げています…';
       var d=new Date(),stamp=d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate());
@@ -1701,6 +1736,7 @@ el('btnNewSpon').onclick=function(){
   var name=el('nName').value.trim(),slug=el('nSlug').value.trim().toLowerCase(),url=el('nUrl').value.trim();
   var 既存=el('nExisting')?el('nExisting').value:'';
   if(!ID_TOKEN){toast('先にログインしてください');showLogin();return;}
+  if(notRead('broadcast/sponsors')){toast('✖ '+NOT_READ);return;}   // 画像を上げる前に止める
   if(!name){toast('表示名を入れてください');return;}
   if(!既存&&!/^[a-z0-9-]{2,30}$/.test(slug)){toast('ファイル名用の英字は a-z 0-9 - で2〜30字');return;}
   if(url&&!/^https?:\/\//.test(url)){toast('行き先は https:// で始めてください');return;}
@@ -1759,18 +1795,42 @@ var TST_Q=[['age','問1 年代'],['ease','問2 使いやすいか'],['wait','問
  ['freeze','問6 固まった・勝手に閉じた'],['freeze_when','　└ 何をしていた時か'],['button','問7 動かない・押し間違えたボタン'],['button_which','　└ どれか'],
  ['text','問8 字が読みにくい所'],['text_where','　└ どこか'],['notice','問9 新番組の通知'],['notice_perm','　└ 通知の許可を出したか'],
  ['f_text','問10 文字の大きさを変える'],['f_skip','問10 送り・戻しの秒数'],['f_full','問10 全画面'],['f_vol','問10 音量を記憶する'],['f_psskip','問10 すぐに放送を始める'],['f_opinion','問10 ご意見・ご感想を送る']];
-function tstList(col){
-  return authFetch(DOCBASE+col+'?pageSize=300&key='+encodeURIComponent(FIREBASE.apiKey))
-    .then(function(r){return r.json().then(function(j){ if(!r.ok) throw new Error(col+'：HTTP '+r.status); return j.documents||[]; });});
+// ★2026-12-24 安全の点検3番：アンケートは誰でも送れるので、①続きの札まで読む（1,000件まで・超えたら画面に出す）
+//   ②選択肢に無い答えは「選択肢に無い答え」に数える ③うその答えを選んで消せる
+var TST_MAX=1000, TST_MORE=false, TST_SEQ=0, TST_ETC='選択肢に無い答え';
+var TST_YN=['ある','ない'], TST_F=['使った','使っていない','知らなかった'];
+var TST_O={age:['10代以下','20代','30代','40代','50代','60代','70代以上'],ease:['とても使いやすい','使いやすい','ふつう','使いにくい','とても使いにくい'],wait:['ちょうどよい','少し待つ','長い'],
+ wait_where:['起動の演出','「放送開始」を押した後','映像が出るまで'],stall:TST_YN,stall_when:['開いてすぐ','番組の切り替わり','見ている途中','全画面にした時'],stall_freq:['毎回','ときどき','1回だけ'],stall_net:['Wi-Fi','スマホの電波','分からない'],
+ sound:TST_YN,sound_when:['「放送開始」の直後','番組の切り替わり','CMの後','全画面にした時'],sound_vol:['上げていた','上げていなかった','分からない'],freeze:TST_YN,freeze_when:['開いた時','見ている途中','設定','お知らせ','戻るボタン'],
+ button:TST_YN,button_which:['放送開始','再生・一時停止','送り・戻し','音量','全画面','歯車（設定）','お知らせ'],text:TST_YN,text_where:['放送開始の画面','番組表','お知らせ','設定','説明の文'],
+ notice:['届いた','届かなかった','通知を切っている','分からない'],notice_perm:['出した','出していない','分からない'],f_text:TST_F,f_skip:TST_F,f_full:TST_F,f_vol:TST_F,f_psskip:TST_F,f_opinion:TST_F};   // アプリの問い（index.html の Q）と同じ選択肢
+// 1つの問いの答えを数える：答えた人数と、[答え,人数] を多い順に
+function tstCount(A,id){
+  var c=Object.create(null), any=0, O=TST_O[id]||[];
+  A.forEach(function(x){ var v=x.a[id]; if(typeof v!=='string'||!v) return; any++;
+    var seen=Object.create(null); v.split('｜',30).forEach(function(t){ t=O.indexOf(t)>=0?t:TST_ETC; if(!seen[t]){ seen[t]=1; c[t]=(c[t]||0)+1; } }); });
+  return {any:any,list:Object.keys(c).sort(function(a,b){return c[b]-c[a];}).map(function(k){return [k,c[k]];})};
 }
+function tstList(col,order){
+  var all=[];
+  function page(tok){
+    return authFetch(DOCBASE+col+'?pageSize=300'+(order?'&orderBy='+encodeURIComponent(order):'')+(tok?'&pageToken='+encodeURIComponent(tok):'')+'&key='+encodeURIComponent(FIREBASE.apiKey))
+    .then(function(r){return r.json().then(function(j){ if(!r.ok) throw new Error(col+'：HTTP '+r.status); all=all.concat(j.documents||[]);
+      if(!j.nextPageToken) return all; if(all.length>=TST_MAX){ if(col==='enquete') TST_MORE=true; return all.slice(0,TST_MAX); } return page(j.nextPageToken); });});
+  }
+  return page('');
+}
+function tstClear(){ TST_SEQ++; TST_LAST=null; TST_MORE=false; el('tst-out').innerHTML=''; el('tst-sum').textContent=''; el('tst-sum').hidden=true; el('tst-msg').textContent=''; tstReady(false); }
+function tstDev(x){ return (x.dev.model||'').slice(0,60)+'・'+(x.dev.android||'').slice(0,10); }
 // 答えと端末の欄は JSON の文字1本で届く。読めない時は空の箱（中の値は文字だけを使う）
 function tstObj(v){ var o={}; try{ var x=(typeof v==='string')?JSON.parse(v):v; if(x&&typeof x==='object'&&!Array.isArray(x)) for(var k in x) if(k!=='__proto__'&&typeof x[k]==='string') o[k]=x[k]; }catch(_){} return o; }
 function tstDay(off){var d=new Date();d.setDate(d.getDate()-off);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
 function tstLoad(){
   if(!ID_TOKEN){ el('tst-out').innerHTML='<div class="note">先にログインしてください</div>'; return; }
   el('tst-out').innerHTML='<div class="note">読み込んでいます…</div>';
-  var withLab=el('tst-lab').checked;
-  Promise.all([tstList('tester_daily'),tstList('enquete')]).then(function(r){
+  var withLab=el('tst-lab').checked, sq=++TST_SEQ; TST_MORE=false;
+  return Promise.all([tstList('tester_daily'),tstList('enquete','at desc')]).then(function(r){
+    if(sq!==TST_SEQ) return;   // 待つ間にログアウトした・押し直した
     var days={}; r[0].forEach(function(doc){var f=fields(doc);days[doc.name.split('/').pop()]=num(f.devs);});
     var h='<div class="note">毎日開いた台数（目標'+TST_GOAL+'台・届かない日は赤）</div><div class="tbl"><table><tr><th>日</th><th class="num">台数</th></tr>';
     var ok14=0;
@@ -1779,25 +1839,43 @@ function tstLoad(){
       h+='<tr><td>'+esc(ds)+(i===0?'（今日・途中）':'')+'</td><td class="num"'+(n<TST_GOAL?' style="color:var(--red);font-weight:700"':'')+'>'+n+'</td></tr>'; }
     h+='</table></div><div class="note" style="margin:4px 0 12px">直近14日で目標に届いた日：'+ok14+'日</div>';
     var docs=r[1].filter(function(doc){ var id=doc.name.split('/').pop(); return withLab||id.indexOf('lab-')!==0; });
-    var A=docs.map(function(doc){var f=fields(doc);return {a:tstObj(f.a),dev:tstObj(f.dev),at:f.at||''};});
-    h+='<div class="note">アンケートの答え：'+A.length+' 人'+(withLab?'（lab の試しを含む）':'')+'</div>';
+    var A=docs.map(function(doc){var f=fields(doc);return {id:doc.name.split('/').pop(),a:tstObj(f.a),dev:tstObj(f.dev),at:f.at||''};});
+    h+='<div class="note">アンケートの答え：'+A.length+' 人'+(withLab?'（lab の試しを含む）':'')+'</div>'
+      +(TST_MORE?'<div class="status bad">答えが'+TST_MAX+'件より多いので、新しい'+TST_MAX+'件だけを読みました。いたずらのおそれがあります。下の「答えの一覧」で確かめてください</div>':'');
     if(A.length){
       h+='<div>';   // 問いの名前を1行目、答えと人数を2行目に置く（表の2列だと問いの列が狭く折れる）
-      TST_Q.forEach(function(q){ var c={},any=0; A.forEach(function(x){ var v=x.a[q[0]]; if(typeof v!=='string'||!v) return; any++; v.split('｜').forEach(function(t){c[t]=(c[t]||0)+1;}); });
-        if(!any) return; var keys=Object.keys(c).sort(function(a,b){return c[b]-c[a];});
-        h+='<div style="padding:7px 2px;border-bottom:1px solid var(--green5)"><div style="font-size:12px;color:var(--text2);font-weight:700">'+esc(q[1])+'</div><div style="font-size:13px'+(q[1].charAt(0)==='　'?';padding-left:2.2em':'')+'">'+keys.map(function(k){return esc(k)+' <b>'+c[k]+'</b>';}).join('　')+'</div></div>'; });
+      TST_Q.forEach(function(q){ var n=tstCount(A,q[0]); if(!n.any) return;
+        h+='<div style="padding:7px 2px;border-bottom:1px solid var(--green5)"><div style="font-size:12px;color:var(--text2);font-weight:700">'+esc(q[1])+'</div><div style="font-size:13px'+(q[1].charAt(0)==='　'?';padding-left:2.2em':'')+'">'+n.list.map(function(k){return esc(k[0])+' <b>'+k[1]+'</b>';}).join('　')+'</div></div>'; });
       h+='</div>';
       [['fix','問11 一番直してほしい所'],['free','問12 自由な感想']].forEach(function(q){
         h+='<div class="note" style="margin-top:10px">'+esc(q[1])+'</div><div class="tbl"><table><tr><th>答え</th><th>機種・Android</th></tr>';
         A.forEach(function(x){ var v=x.a[q[0]]; if(typeof v!=='string'||!v||v==='特になし') return;
-          h+='<tr><td style="white-space:pre-wrap">'+esc(v)+'</td><td>'+esc((x.dev.model||'')+'・'+(x.dev.android||''))+'</td></tr>'; });
+          h+='<tr><td style="white-space:pre-wrap">'+esc(v.slice(0,400))+'</td><td>'+esc(tstDev(x))+'</td></tr>'; });
         h+='</table></div>'; });
-      var md={}; A.forEach(function(x){ var k=(x.dev.model||'不明')+'（Android '+(x.dev.android||'?')+'）'; md[k]=(md[k]||0)+1; });
+      var md=Object.create(null), mk=0; A.forEach(function(x){ var k=(x.dev.model||'不明').slice(0,60)+'（Android '+(x.dev.android||'?').slice(0,10)+'）'; if(!md[k]&&++mk>40) k='ほかの機種'; md[k]=(md[k]||0)+1; });
       h+='<div class="note" style="margin-top:10px">答えた端末：'+Object.keys(md).map(function(k){return '<span style="white-space:nowrap">'+esc(k)+' '+md[k]+'台</span>';}).join('、')+'</div>';   // 機種ごとに折れないようにする（行末に「14） 1」だけが残った・12-19）
     }
+    if(A.length) h+='<details class="tl" id="tst-list"><summary>答えの一覧（うその答えを消す）</summary><div class="pbulk"><button type="button" class="g small" id="tst-all">すべて選ぶ</button><button type="button" class="g small" id="tst-del" disabled>選んだ答えを消す</button></div>'
+      +A.map(function(x){ return '<label class="tr"><input type="checkbox" data-tid="'+esc(x.id)+'"><span><b>'+esc(jst(x.at))+'</b>　'+esc(tstDev(x))+'　'+esc((x.a.age||'').slice(0,20))+'<br>'+esc((x.a.fix||x.a.free||'（文なし）').slice(0,80))+'</span></label>'; }).join('')+'</details>';
     el('tst-out').innerHTML=h;
-    TST_LAST={days:days,A:A,withLab:withLab,at:new Date()}; tstReady(true);
-  }).catch(function(e){ el('tst-out').innerHTML='<div class="note" style="color:var(--red)">読めませんでした：'+esc(e.message)+'（Firestore の規則に tester_daily と enquete を足したかを確かめてください）</div>'; });
+    TST_LAST={days:days,A:A,withLab:withLab,at:new Date()}; tstReady(true); tstSelBind();
+  }).catch(function(e){ if(sq!==TST_SEQ) return; el('tst-out').innerHTML='<div class="note" style="color:var(--red)">読めませんでした：'+esc(e.message)+'（Firestore の規則に tester_daily と enquete を足したかを確かめてください）</div>'; });
+}
+function tstSelBind(){
+  if(!el('tst-list')) return; var B=[].slice.call(el('tst-list').querySelectorAll('[data-tid]')), d=el('tst-del'), all=el('tst-all');
+  function sync(){ var n=B.filter(function(b){ return b.checked; }).length; d.disabled=!n; d.textContent=n?'選んだ'+n+'件を消す':'選んだ答えを消す'; all.textContent=n===B.length?'選ぶのをやめる':'すべて選ぶ'; }
+  B.forEach(function(b){ b.onchange=sync; });
+  all.onclick=function(){ var on=B.some(function(b){ return !b.checked; }); B.forEach(function(b){ b.checked=on; }); sync(); };
+  d.onclick=function(){
+    var ids=B.filter(function(b){ return b.checked; }).map(function(b){ return b.getAttribute('data-tid'); }); if(!ids.length) return;
+    if(!confirm('アンケートの答え'+ids.length+'件を消します。\n元に戻せません。消しますか？')) return;
+    d.disabled=true; d.textContent='消しています…'; var base=DOCBASE.replace(/^https?:\/\/[^\/]+\/v1\//,'');
+    (function step(i){ if(i>=ids.length) return Promise.resolve();
+      return authFetch(DOCBASE.replace(/\/$/,'')+':commit?key='+encodeURIComponent(FIREBASE.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({writes:ids.slice(i,i+200).map(function(x){ return {'delete':base+'enquete/'+x}; })})})
+        .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return step(i+200); }); })(0)
+    .then(function(){ toast('✔ '+ids.length+'件を消しました'); return tstLoad(); })
+    .catch(function(e){ toast('✖ 消せませんでした（'+e.message+'）。「読み込む」を押してから、もう一度お願いします'); sync(); });
+  };
 }
 el('tst-load').addEventListener('click',tstLoad);
 // ── 書き出す（2026-12-19）：CSV は Excel・Numbers で開けるように頭に BOM を付ける。文の中の「"」は二重にして欄を守る
@@ -1834,12 +1912,11 @@ function tstSummary(){
   t.push('・記録のある日：'+(ds.length?ds[0]+'〜'+ds[ds.length-1]+'（'+ds.length+'日）':'なし'));
   t.push('');
   t.push('■ アンケート（アプリの中で全12問・答えた人'+L.A.length+'人'+(L.withLab?'・lab の試しを含む':'')+'）');
-  TST_Q.forEach(function(q){ if(q[1].charAt(0)==='　') return; var c={},any=0;
-    L.A.forEach(function(x){ var v=x.a[q[0]]; if(typeof v!=='string'||!v) return; any++; v.split('｜').forEach(function(s){c[s]=(c[s]||0)+1;}); });
-    if(!any) return; t.push('・'+q[1]+'：'+Object.keys(c).sort(function(a,b){return c[b]-c[a];}).map(function(k){return k+' '+c[k]+'人';}).join('、')); });
+  TST_Q.forEach(function(q){ if(q[1].charAt(0)==='　') return; var n=tstCount(L.A,q[0]);
+    if(n.any) t.push('・'+q[1]+'：'+n.list.map(function(k){return k[0]+' '+k[1]+'人';}).join('、')); });
   var fx=L.A.map(function(x){return x.a.fix;}).filter(function(v){return typeof v==='string'&&v&&v!=='特になし';});
   t.push('・問11 一番直してほしい所（書いた人'+fx.length+'人）');
-  fx.forEach(function(v){ t.push('　- '+v.replace(/\s+/g,' ')); });
+  fx.forEach(function(v){ t.push('　- '+v.slice(0,400).replace(/\s+/g,' ')); });
   return t.join('\n');
 }
 el('tst-copy').addEventListener('click',function(){ if(!TST_LAST) return; var s=tstSummary(), pre=el('tst-sum'); pre.textContent=s; pre.hidden=false;
@@ -1857,9 +1934,9 @@ function loadTitles(){
     (sched.cycle||[]).forEach(function(p){if(p.ytId&&p.title)TITLES[ytIdFrom(p.ytId)]=p.title;});
     // ★動画保管庫だけの番組（見分け名 own~動画の名前）も番組名を引く（2026-11-21 依頼者「番組名が表示されるのが普通だろ」）。
     //   計測の記録は30秒以上見られた時だけ題名が入るため、見られていない番組は ID のまま出ていた
-    (sched.cycle||[]).forEach(function(p){var k=progKeyK(p);if(k&&p.title&&!TITLES[k])TITLES[k]=p.title;});
+    var mine=Object.create(null); (sched.cycle||[]).forEach(function(p){var k=progKeyK(p);if(k&&p.title){TITLES[k]=p.title;mine[k]=1;}});   // 記録の題名は誰でも書けるので、管理者が入れた題名で上書きする（安全の点検3番）
     // 番組表から外した動画も、動画保管庫の目録の題名で出す
-    (VAULT.list||[]).forEach(function(v){var k='own~'+v.vid;if(v.title&&!TITLES[k])TITLES[k]=v.title;});
+    (VAULT.list||[]).forEach(function(v){var k='own~'+v.vid;if(v.title&&!mine[k])TITLES[k]=v.title;});
   });
 }
 // ★取れなかった物（点検 K-04・2026-12-05）。一時的な失敗（429・500 など）を「記録なし」「0台」と区別して画面に出す
@@ -1873,6 +1950,7 @@ function getDay(ds){
     return null;
   });
 }
+var DEV_MAX=6000;   // 端末の記録は誰でも増やせるので、読む数に上限を付ける（安全の点検3番）
 function getDevices(){
   var all=[];
   function page(token){
@@ -1880,7 +1958,7 @@ function getDevices(){
     return authFetch(url).then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j};});})
       .then(function(x){
         if(x.ok&&x.j.documents){x.j.documents.forEach(function(doc){all.push(fields(doc));});}
-        if(x.ok&&x.j.nextPageToken)return page(x.j.nextPageToken);
+        if(x.ok&&x.j.nextPageToken){ if(all.length<DEV_MAX) return page(x.j.nextPageToken); REPORT_FAIL.push('端末の数（多すぎるので'+DEV_MAX+'台で止めました）'); }
         if(!x.ok)REPORT_FAIL.push('端末の数（'+x.status+'）');
         return all;
       });
@@ -1898,11 +1976,12 @@ function pick(kind){
   if(!ID_TOKEN){el('report').innerHTML=card('レ ポ ー ト','<span class="err">レポートはログインすると見られます</span>');return;}
   document.querySelectorAll('button.rg').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-range')===kind);});
   var days=ranges[kind]();
-  REPORT_FAIL=[];
+  REPORT_FAIL=[]; var sq=++REP_SEQ;
   el('report').innerHTML=card('レ ポ ー ト','読み込み中…');
   loadTitles().then(function(){return Promise.all([Promise.all(days.map(getDay)),getDevices()]);}).then(function(res){
-    render(kind,days,res[0],res[1]);
+    if(sq===REP_SEQ) render(kind,days,res[0],res[1]);
   }).catch(function(e){
+    if(sq!==REP_SEQ) return;   // 待つ間にログアウトした・別の期間を押した
     el('report').innerHTML=card('レ ポ ー ト','<span class="err">'+(e.message==='PERMISSION'?'読み取りが許可されていません（Firestoreの規則で管理者の読み取りが未許可）':'読み取りエラー: '+esc(e.message))+'</span>');
   });
 }
@@ -2023,8 +2102,9 @@ function render(kind,days,list,devices){
 //   ・ここは、管理者のログインの証明書を付けて読むだけ。写真と動画は、1時間だけ開ける署名つきの住所で見る
 //   ・お名前・ご連絡先が入るので、この端末にも写しを残さない（ログアウトすると画面からも消す）
 // ══════════════════════════════════════════════════════════════════════
-var PST={forms:null,f:'all',busy:false,seq:0,t0:0,who:'',gone:{}};
-function pstClear(){ PST.forms=null; PST.busy=false; PST.seq++; PST.who=ID_TOKEN?EMAIL:''; el('pstList').innerHTML=''; el('pstMsg').hidden=true; el('pstInfo').textContent='ログインが必要'; }   // seq を進める＝待っている返事も捨てる
+var PST={forms:null,f:'all',busy:false,seq:0,t0:0,who:'',gone:{},pick:false,sel:{},work:''};   // pick＝まとめて消す時の、選ぶ画面
+var PST_MAX=1000;   // まとめて消す時に、一度に読む数の上限
+function pstClear(){ PST.forms=null; PST.busy=false; PST.seq++; PST.pick=false; PST.sel={}; PST.work=''; PST.who=ID_TOKEN?EMAIL:''; el('pstList').innerHTML=''; el('pstMsg').hidden=true; el('pstInfo').textContent='ログインが必要'; }   // seq を進める＝待っている返事も捨てる
 var PST_K={post:'動画・写真',opinion:'ご意見',fix:'修正の依頼'};
 var PST_L=[['all','すべて'],['post','動画・写真'],['opinion','意見'],['fix','修正']];
 // 書かれた文の中から、押してよい住所（http・https）を全部取り出す（10個まで）。「https://」を書き忘れた住所は足す
@@ -2047,13 +2127,13 @@ function pstRows(it){
 function pstFileOk(u){ return typeof u==='string'&&u.indexOf(VAPI+'/toukou/file?')===0; }
 function pstItemHtml(it){
   var f=it.f||{}, F=(Array.isArray(it.files)?it.files:[]).filter(function(x){return pstFileOk(x.url);}), rows=pstRows(it), one=F.length===1;
-  return '<article class="pi '+esc(it.k)+'"><div class="ph"><span class="pk">'+esc(PST_K[it.k])+'</span>'+(f.about?'<span class="pg">'+esc(f.about)+'</span>':'')+'<time class="pd">'+esc(pstDate(it.at))+'</time></div>'
+  return '<article class="pi '+esc(it.k)+'"><div class="ph">'+(PST.pick?'<input type="checkbox" class="psel" data-psel="'+esc(it.id)+'" aria-label="この投稿を選ぶ"'+(PST.sel[it.id]?' checked':'')+(PST.work?' disabled':'')+'>':'')+'<span class="pk">'+esc(PST_K[it.k])+'</span>'+(f.about?'<span class="pg">'+esc(f.about)+'</span>':'')+'<time class="pd">'+esc(pstDate(it.at))+'</time></div>'
     +'<div class="pb">'+esc(f.text)+'</div>'
     +(F.length?'<div class="pf2'+(one?' one':'')+'">'+F.map(function(x,i){ var v=x.t==='v', mb=num(x.size)/1048576, nm=(v?'動画':'写真')+(one?'':' '+(i+1));
       return '<div><a class="pimg'+(v?' v':'')+'" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+nm+'を大きく見る">'+(pstFileOk(x.thumb)?'<img src="'+esc(one&&!v?x.url:x.thumb)+'" alt="'+nm+'" loading="lazy" referrerpolicy="no-referrer">':'<span class="pn">'+nm+'</span>')+'</a>'
         +'<a class="ps" href="'+esc(x.url)+'&amp;dl=1" rel="noopener noreferrer">保存<small>'+(mb<1?'1MB未満':Math.round(mb)+'MB')+'</small></a></div>'; }).join('')+'</div>':'')
     +pstLinks(f.text).map(function(u){ return '<a class="po" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">書かれた住所を開く<small>'+esc(new URL(u).hostname.replace(/^www\./,''))+'</small></a>'; }).join('')
-    +'<div class="pdl"><dl>'+rows.map(function(r){return '<dt>'+esc(r[0])+'</dt><dd>'+esc(r[1])+'</dd>';}).join('')+'</dl><button type="button" class="g small" data-pdel="'+esc(it.id)+'">消す</button></div></article>';
+    +'<div class="pdl"><dl>'+rows.map(function(r){return '<dt>'+esc(r[0])+'</dt><dd>'+esc(r[1])+'</dd>';}).join('')+'</dl>'+(PST.pick?'':'<button type="button" class="g small" data-pdel="'+esc(it.id)+'">消す</button>')+'</div></article>';
 }
 // 届いた一覧から、いま消した物を除く（消す前に頼んだ返事が後から着いても、戻って見えない）
 function pstNorm(x){ x.total=x.total||{}; x.items=x.items.filter(function(i){ if(!PST.gone[i.id]) return true; x.total[i.k]=Math.max(0,num(x.total[i.k])-1); return false; }); return x; }
@@ -2062,13 +2142,50 @@ function pstRender(){
   if(F){ ['post','opinion','fix'].forEach(function(k){ n[k]=num((F.total||{})[k]); n.all+=n[k]; }); }
   el('pstF').innerHTML=PST_L.map(function(l){ return '<button type="button" class="g rg'+(PST.f===l[0]?' on':'')+'" data-pf="'+l[0]+'"'+(F?'':' disabled')+'>'+l[1]+'<b>'+(F?n[l[0]]:'－')+'</b></button>'; }).join('');
   el('pstF').querySelectorAll('button').forEach(function(b){ b.onclick=function(){ PST.f=b.getAttribute('data-pf'); pstRender(); }; });
-  if(!F){ el('pstList').innerHTML=''; return; }
+  if(!F){ el('pstList').innerHTML=''; el('pstBulk').hidden=true; return; }
   var gb=function(b){ return (b/1073741824).toFixed(1)+'GB'; }, full=num(F.used)>num(F.box)*.7; if(full){ el('pstMsg').textContent='投稿の置き場が、もうすぐいっぱいです（'+gb(num(F.used))+'／'+gb(num(F.box))+'）。いっぱいになると新しい動画・写真を受け取れません。保存した投稿から消してください。'; el('pstMsg').hidden=false; } else if(!PST.err) el('pstMsg').hidden=true;
   var L=F.items.filter(function(o){ return PST_K[o.k]&&(PST.f==='all'||o.k===PST.f); });
   el('pstList').innerHTML=(L.length?L.map(pstItemHtml).join(''):'<div class="pi note">'+(n[PST.f]?'この種類は、まだ下に続きがあります。':'まだ届いていません。')+'</div>')
     +(F.next!=null?'<div class="pi"><button type="button" class="g" id="pstMore" style="width:100%">続きを読む（あと'+Math.max(0,n.all-F.items.length)+'件）</button></div>':'');
   if(el('pstMore')) el('pstMore').onclick=pstMore;
+  el('pstList').querySelectorAll('[data-psel]').forEach(function(b){ b.onchange=function(){ var id=b.getAttribute('data-psel'); if(b.checked) PST.sel[id]=1; else delete PST.sel[id]; pstBulk(); }; });
+  pstBulk();
   el('pstList').querySelectorAll('[data-pdel]').forEach(function(b){ b.onclick=function(){ pstDelete(b.getAttribute('data-pdel'),b); }; });
+}
+// ── まとめて消す（2026-12-24 安全の点検4番）：いたずらが何百件も届いた時、1件ずつ消さなくて済むように ──
+function pstShown(){ return PST.forms?PST.forms.items.filter(function(o){ return PST_K[o.k]&&(PST.f==='all'||o.k===PST.f); }):[]; }
+function pstBulk(){
+  var L=pstShown(), b=el('pstBulk'), n=L.filter(function(o){ return PST.sel[o.id]; }).length; b.hidden=!L.length; if(!L.length) return;
+  if(!PST.pick){ b.innerHTML='<button type="button" class="g small" id="pbOn">まとめて消す</button>'; el('pbOn').onclick=function(){ PST.pick=true; PST.sel={}; pstRender(); }; return; }
+  var dis=PST.work?' disabled':'';
+  b.innerHTML='<button type="button" class="g small" id="pbAll"'+dis+'>'+(n&&n===L.length&&PST.forms.next==null?'選ぶのをやめる':'すべて選ぶ')+'</button><button type="button" class="g small" id="pbOff"'+dis+'>戻る</button><button type="button" class="gold small" id="pbDel"'+(n&&!PST.work?'':' disabled')+'>'+(PST.work||(n?'選んだ'+n+'件を消す':'選んで消す'))+'</button>';
+  el('pbOff').onclick=function(){ PST.pick=false; PST.sel={}; pstRender(); };
+  el('pbAll').onclick=function(){ if(n&&n===L.length&&PST.forms.next==null){ PST.sel={}; pstRender(); return; } pstAll(); };
+  el('pbDel').onclick=pstBulkDel;
+}
+// すべて選ぶ：まだ読んでいない続きも読んでから、いま出している種類を全部選ぶ
+function pstAll(){
+  var q=PST.seq; PST.work='読んでいます…'; pstBulk();
+  function done(){ PST.work=''; pstShown().forEach(function(o){ PST.sel[o.id]=1; }); pstRender(); if(PST.forms.next!=null) toast(PST_MAX+'件まで選びました。残りは消した後にもう一度選んでください'); }
+  (function step(){
+    var F=PST.forms; if(F.next==null||F.items.length>=PST_MAX) return Promise.resolve();
+    return pstFetch(F.next).then(function(x){ if(q!==PST.seq) throw new Error('old'); var have={}; F.items.forEach(function(i){ have[i.id]=1; }); F.items=F.items.concat(x.items.filter(function(i){ return !have[i.id]; })); F.total=x.total; F.next=x.next; return step(); });
+  })().then(done).catch(function(e){ if(e.message==='old') return; PST.work=''; pstRender(); toast('✖ 続きを読めませんでした。もう一度「すべて選ぶ」を押してください'); });
+}
+function pstBulkDel(){
+  var q=PST.seq, L=pstShown().filter(function(o){ return PST.sel[o.id]; }); if(!L.length) return;
+  var nf=L.reduce(function(a,o){ return a+(o.files||[]).length; },0), ids=L.map(function(o){ return o.id; }), ok=0;
+  if(!confirm('選んだ'+L.length+'件の投稿を消します。'+(nf?'\n写真・動画'+nf+'個も一緒に消えます。':'')+'\n元に戻せません。消しますか？')) return;
+  PST.work='消しています…'; pstRender();
+  (function step(i){
+    if(i>=ids.length) return Promise.resolve(); var part=ids.slice(i,i+20);
+    return pstCall('delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:part})}).then(function(){
+      if(q!==PST.seq) throw new Error('old');
+      part.forEach(function(id){ PST.gone[id]=1; delete PST.sel[id]; }); ok+=part.length; PST.work='消しています…（'+ok+'／'+ids.length+'件）';
+      var F=PST.forms, n0=F.items.length, sz=0; F.items.forEach(function(o){ if(PST.gone[o.id]) sz+=(o.files||[]).reduce(function(a,f){ return a+num(f.size); },0); });
+      pstNorm(F); if(F.next!=null) F.next=Math.max(0,F.next-(n0-F.items.length)); F.used=Math.max(0,num(F.used)-sz); pstRender(); return step(i+20); });
+  })(0).then(function(){ PST.work=''; PST.pick=false; PST.sel={}; toast('✔ '+ok+'件を消しました'); pstLoad(); })
+  .catch(function(e){ if(e.message==='old') return; PST.work=''; pstRender(); toast('✖ '+(ok?ok+'件を消した所で止まりました。':'消せませんでした。')+(e.message==='auth'?'ログインし直してください':'もう一度押してください')); });
 }
 // 開いたまま1時間近くたつと写真の住所が切れるので、画面に戻った時に読み直す
 document.addEventListener('visibilitychange',function(){ if(!document.hidden&&curTab==='post'&&PST.forms&&Date.now()-PST.t0>50*60e3) pstLoad(); });
@@ -2271,6 +2388,12 @@ function selfTest(){
   var _x='<img src=x data-xss=1>"\'>', _pd=document.createElement('div');
   _pd.innerHTML=pstItemHtml({k:'post',id:_x,at:_x,f:{text:_x+' https://x.jp/<img src=x data-xss=1>',place:_x,name:'',contact:_x,date:_x},files:[{t:'p',size:5,url:VAPI+'/toukou/file?id='+_x,thumb:VAPI+'/toukou/file?'+_x}]});
   t('投稿：文に命令を仕込まれても画面に入らない・空の欄は出さない',_pd.querySelectorAll('[data-xss]').length===0&&_pd.querySelector('.pb').textContent.indexOf(_x)===0&&_pd.textContent.indexOf('お名前')<0&&_pd.querySelectorAll('.pimg').length===1);
+  // ★安全の点検（2026-12-24）：読めていない一覧は書かない・アンケートのいたずら・まとめて消す
+  var _lu=LOADED_UT,_rn=READ_NG; LOADED_UT={'broadcast/cms':'NONE','broadcast/schedule':'2026'}; READ_NG={'broadcast/sponsors':1};
+  t('読めていない一覧は保存できない・読めた時と「まだ無い」（404）は保存できる',notRead('broadcast/sponsors')===NOT_READ&&notRead('broadcast/cms')===''&&notRead('broadcast/schedule')===''); LOADED_UT=_lu; READ_NG=_rn;
+  var _big=[]; for(var _i=0;_i<4000;_i++) _big.push('w'+_i); var _tc=tstCount([{a:{ease:_big.join('｜')}},{a:{ease:'ふつう'}},{a:{ease:'constructor｜ふつう'}}],'ease');
+  t('アンケート：選択肢に無い答えは1つにまとめる（画面が固まらない・申請用のまとめに偽の行が入らない）',_tc.any===3&&_tc.list.length===2&&_tc.list.every(function(k){return k[1]===2;}));
+  t('アンケート：どの問いにも選択肢の一覧がある',TST_Q.every(function(q){return Array.isArray(TST_O[q[0]])&&TST_O[q[0]].length>1;}));
   el('selftest').hidden=false;el('selftestOut').textContent=out.join('\n')+'\n\n'+(ng?('★ 不合格 '+ng+' 件'):'◯ 自己検査：全部合格（'+out.length+'項目）');
   return ng===0;
 }
@@ -2283,7 +2406,7 @@ function selfTest(){
   showTab(lsGet('kanri_tab')||'sched');
   if(ghToken()){el('ghStat').textContent='✔ 鍵はこの端末に保存済み（「つながるか試す」で確認できます）';el('ghSub').textContent='保存済み ✔ ▾';}
   loadSchedule().then(function(){ if(cmLoadedSig) renderCms(); return loadSponsors(); }); loadVault(); loadCms();
-  if(a&&a.r){REFRESH=a.r;EMAIL=a.e||'';refreshToken().then(function(){el('authstat').textContent='✔ ログイン状態を復元しました';el('authstat').className='ok';if(curTab==='rep')pick('today');}).catch(function(){REFRESH='';setWho();});}
+  if(a&&a.r){REFRESH=a.r;EMAIL=a.e||'';KEPT=true;refreshToken().then(function(){el('authstat').textContent='✔ ログイン状態を復元しました';el('authstat').className='ok';if(curTab==='rep')pick('today');}).catch(function(e){ if(e&&e.message==='logged-out') return; REFRESH='';setWho(); });}
   else setWho();
   if(/[?&]selftest=1/.test(location.search))selfTest();
   // 放送中の印を30秒ごとに更新（入力中は触らない）
