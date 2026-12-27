@@ -182,6 +182,8 @@ button:disabled{opacity:.4;cursor:default;}
 .kpi{flex:1;min-width:110px;background:var(--green5);border-radius:6px;padding:10px;text-align:center;}
 .kpi .n{font-size:20px;font-weight:900;color:var(--forest);line-height:1.2;}
 .kpi .l{font-size:11px;color:var(--text3);}
+.kpi .n small{font-size:12px;font-weight:700;margin-left:2px;}
+.kpis.kpi3 .kpi{min-width:0;flex:1 1 0;padding:10px 4px;}
 table{width:100%;border-collapse:collapse;margin-top:4px;}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--green5);font-size:13px;vertical-align:top;}
 th{color:var(--text3);font-weight:600;font-size:11px;}
@@ -2026,6 +2028,18 @@ function regFunnelHtml(reg){
   h+='</table></div><div class="note" style="margin-top:8px">よく通る画面（到達5以上）で半分以上が消えている行は赤。そこが次に直すべき場所です。</div>';
   return card('登 録 案 内',h);
 }
+// ★iPhone版（ダウンロード版）の台数（2026-12-28 依頼者「iphoneのダウンロード版を入れている端末数を計測できるか」→「自前で数える」）
+//   stats_devices の app が 'ios' の端末を数える。上で選んだ期間とは関係なく、いつも今日までの数。制作側の端末（excl）は入れない
+function iosDevHtml(devices){
+  var ng=REPORT_FAIL.some(function(x){return x.indexOf('端末の数')===0;});
+  var a=(devices||[]).filter(function(d){return d.app==='ios'&&!d.excl;});
+  function within(n){var ok=Object.create(null);for(var i=0;i<n;i++){var d=new Date();d.setDate(d.getDate()-i);ok[dayStr(d)]=1;}return a.filter(function(d){return typeof d.lastSeen==='string'&&ok[d.lastSeen]===1;}).length;}
+  function ph(x){return x.split('|').map(function(w){return '<span class="vph">'+w+'</span>';}).join('');}   // 語のまとまりで折る
+  function kpi(n,l){return '<div class="kpi"><div class="n">'+(ng&&!a.length?'—':n+'<small>台</small>')+'</div><div class="l">'+l+'</div></div>';}
+  return card('iPhone 版 の 台 数','<div class="kpis kpi3">'+kpi(within(30),'直近30日')+kpi(within(7),'直近7日')+kpi(a.length,'これまで')+'</div>'
+    +'<div class="note" style="margin-top:8px">'+(ng?'<span class="err">'+ph('端末の数が|全部は|取れませんでした。|実際より|少なく|出ています。')+'</span><br>':(a.length?'':ph('まだ1台も|届いていません。|数え始めた|あとに|開いた端末が、|ここに|入ります。')+'<br>'))
+    +ph('iPhoneの|ダウンロード版を|開いた|端末の|数です。|上で|選んだ|期間とは|関係ありません。')+'<br>'+ph('アプリを|消した|端末も|「これまで」に|残ります。|入れ直すと、|別の1台と|数えることが|あります。')+'</div>');
+}
 // 計測の記録は誰でも書き込める（ログイン不要）。数字の欄に文字を仕込まれても画面に入らないよう、
 // 数字でないものは必ず0にしてから足す（2026-10-24 セキュリティ調査：文字のまま画面に入れていた）
 function num(x){return (typeof x==='number'&&isFinite(x))?x:0;}
@@ -2059,7 +2073,7 @@ function render(kind,days,list,devices){
   var failNote=REPORT_FAIL.length?('<div class="err" style="margin-bottom:8px">一部の数字が取れませんでした（'+esc(REPORT_FAIL.join('・'))+'）。下の数字は少なく出ています。しばらくしてから、もう一度押してください。</div>'):'';
   var devNote='<div class="note" style="margin-top:8px">累計ユニーク端末（これまでにアプリを使った端末）：<b>'+totalDev+'</b>台'+(exclDev>0?('　制作側の端末 '+exclDev+' 台は含みません'):'')
     +'<br>ブラウザごとに1台と数えます。iPhoneのSafariは7日間開かないと目印が消えるため、累計は実際より多めに出ます。ホーム画面のアイコンから開く人は対象外です。'+activeNote+'</div>';
-  if(!anyData){el('report').innerHTML=card('サ マ リ ー',failNote+'<div class="kpis"><div class="kpi"><div class="n">'+totalDev+'</div><div class="l">累計ユニーク端末</div></div><div class="kpi"><div class="n">'+activeDev+'</div><div class="l">この期間のアクティブ端末</div></div></div><div class="note" style="margin-top:8px">'+(REPORT_FAIL.length?'計測が取れなかったため、数字を出せません。':'この期間の視聴・バナー計測はありません。')+'</div>',esc(label));return;}
+  if(!anyData){el('report').innerHTML=card('サ マ リ ー',failNote+'<div class="kpis"><div class="kpi"><div class="n">'+totalDev+'</div><div class="l">累計ユニーク端末</div></div><div class="kpi"><div class="n">'+activeDev+'</div><div class="l">この期間のアクティブ端末</div></div></div><div class="note" style="margin-top:8px">'+(REPORT_FAIL.length?'計測が取れなかったため、数字を出せません。':'この期間の視聴・バナー計測はありません。')+'</div>',esc(label))+iosDevHtml(devices);return;}
   var totV=0,totS=0;for(var id in prog){totV+=prog[id].v;totS+=prog[id].s;}
   var totImp=0,totClk=0;for(var nm in ban){totImp+=ban[nm].imp;totClk+=ban[nm].clk;}
   var ctr=totImp>0?((totClk/totImp*100).toFixed(2)+'%'):'—';
@@ -2070,6 +2084,7 @@ function render(kind,days,list,devices){
     +'<div class="kpi"><div class="n">'+totImp+'</div><div class="l">バナー表示</div></div>'
     +'<div class="kpi"><div class="n">'+totClk+'</div><div class="l">バナークリック</div></div>'
     +'<div class="kpi"><div class="n">'+ctr+'</div><div class="l">バナーCTR</div></div></div>'+devNote,esc(label));
+  html+=iosDevHtml(devices);
   var pArr=Object.keys(prog).map(function(id){return{id:id,v:prog[id].v,s:prog[id].s};}).sort(function(a,b){return b.v-a.v||b.s-a.s;});
   var t='<div class="tbl"><table><tr><th>番組</th><th class="num">視聴数</th><th class="num">再生時間</th><th class="num">平均視聴</th></tr>';
   pArr.forEach(function(r){var tt=(Object.prototype.hasOwnProperty.call(TITLES,r.id)&&TITLES[r.id])||('(ID: '+r.id+')');t+='<tr><td>'+esc(tt)+'</td><td class="num">'+r.v+'</td><td class="num">'+fmtSec(r.s)+'</td><td class="num">'+(r.v>0?fmtSec(r.s/r.v):'—')+'</td></tr>';});
@@ -2379,6 +2394,15 @@ function selfTest(){
   render('yest',['2026-12-01'],[{programs:{b:{v:1,s:40}}}],[{lastSeen:'2026-12-01'},{lastSeen:'2026-12-03'}]);
   var _k3b=el('report').textContent.replace(/\s+/g,'');
   t('アクティブ端末：過去の日は devs の7台・devs の無い日は今までの1台と「少なく出ています」',/^サマリー[^]*?7アクティブ端末/.test(_k3a)&&_k3a.indexOf('少なく出ています')<0&&/1アクティブ端末/.test(_k3b)&&_k3b.indexOf('少なく出ています')>=0);
+  // ★iPhone版の台数（2026-12-28）：ios だけ・制作側は入れない・30日と7日の境目・変な日付・取れない時
+  var _dd=function(n){var d=new Date();d.setDate(d.getDate()-n);return dayStr(d);}, _ik=function(){return [].map.call(el('report').querySelectorAll('.kpi3 .n'),function(x){return x.textContent;}).join('/');};
+  var _iv=[{app:'ios',lastSeen:_dd(0)},{app:'ios',lastSeen:_dd(6)},{app:'ios',lastSeen:_dd(7)},{app:'ios',lastSeen:_dd(29)},{app:'ios',lastSeen:_dd(30)},{app:'ios',lastSeen:'2099-01-01'},{app:'ios',lastSeen:5},{app:'ios',excl:true,lastSeen:_dd(0)},{app:'droid',lastSeen:_dd(0)},{lastSeen:_dd(0)}];
+  REPORT_FAIL=[]; render('today',[_dd(0)],[{programs:{b:{v:1,s:40}}}],_iv); var _i1=_ik();
+  render('today',[_dd(0)],[null],_iv); var _i2=_ik();
+  render('today',[_dd(0)],[null],[{lastSeen:_dd(0)}]); var _i3=_ik()+(el('report').textContent.indexOf('まだ1台も届いていません')>=0);
+  REPORT_FAIL=['端末の数（500）']; render('today',[_dd(0)],[null],[]); var _i4=_ik()+(el('report').textContent.indexOf('全部は取れませんでした')>=0&&el('report').textContent.indexOf('まだ1台も')<0); REPORT_FAIL=[];
+  t('iPhone版の台数：iPhone版だけ・制作側は入れない・7日と30日の境目・記録の無い日にも出す',_i1==='4台/2台/7台'&&_i2===_i1);
+  t('iPhone版の台数：0台の時は「まだ1台も」・取れない時は0と書かない',_i3==='0台/0台/0台true'&&_i4==='—/—/—true');
   el('report').innerHTML=_rp;
   // ★投稿（2026-12-24）：誰でも書ける欄。命令・危ない住所を通さない・ドライブの絵の住所・知らない質問も出す
   var _j=function(v){return pstLinks(v).join('|');};
