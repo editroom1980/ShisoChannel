@@ -544,6 +544,7 @@ function setWho(){
   el('who').innerHTML=ID_TOKEN?('<b>'+esc(EMAIL)+'</b><button id="btnOut">ログアウト</button>'):((lsGet('kanri_auth')||ghToken())&&!REFRESH?'<button id="btnOut">鍵を消す</button>':'')+'<button class="in" id="btnIn">ログイン</button>';
   if(ID_TOKEN){el('btnOut').onclick=function(){ logout(); };el('login').hidden=true;}else{el('btnIn').onclick=showLogin;if(el('btnOut'))el('btnOut').onclick=function(){ logout(); };}   // ログインを確かめられない時も、この端末に残った鍵を消せる
   updateBar();
+  try{ if(ID_TOKEN&&!VAULT.list) loadVault(); }catch(_){}   // ログインしたら目録を読む
   try{ if(!el('vaultBox').hidden&&!VUP.busy){ renderVault(); loadVaultJobs(); } }catch(_){}   // ログインの状態が変わったら「入れる」欄を描き直す
   el('btnWrite').disabled=!(ID_TOKEN&&schedOK);
   el('btnSponWrite').disabled=!(ID_TOKEN&&sponOK);
@@ -566,7 +567,7 @@ function logout(other){   // other＝ほかの窓のログアウトを知った�
   lsSet('kanri_auth',null);   // ほかの窓はこれが消えたのを合図にするので、いちばん後に消す
   tstClear(); REP_SEQ++; TITLES=Object.create(null); REPORT_FAIL=[]; el('report').innerHTML='';
   document.querySelectorAll('button.rg[data-range]').forEach(function(b){b.classList.remove('on');});
-  if(!VUP.busy) VUP.jobs=null;
+  if(!VUP.busy) VUP.jobs=null; VAULT={list:null,err:''};
   setWho();el('authstat').textContent=other?'ほかの窓でログアウトしたか、入り直しました。続けるには、もう一度ログインしてください':'ログアウトしました。この端末の GitHub の鍵も消しました';el('authstat').className='note';
 }
 function login(em,pw){
@@ -586,7 +587,7 @@ function refreshToken(){
   return fetch('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(FIREBASE.apiKey),
     {method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(REFRESH)})
   .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});})
-  .then(function(x){ if(q!==AUTH_SEQ)throw new Error('logged-out'); if(keptGone()){ logout(true); throw new Error('logged-out'); } if(!(x.ok&&x.j.id_token))throw new Error('refresh-failed'); ID_TOKEN=x.j.id_token;REFRESH=x.j.refresh_token||REFRESH;saveAuth();setWho(); });
+  .then(function(x){ if(q!==AUTH_SEQ)throw new Error('logged-out'); if(keptGone()){ logout(true); throw new Error('logged-out'); } if(!(x.ok&&x.j.id_token))throw new Error('refresh-failed'); ID_TOKEN=x.j.id_token;REFRESH=x.j.refresh_token||REFRESH;if(KEPT)saveAuth();setWho(); });   // ★12-28：「続ける」を外した窓が証明書を取り直すたびに、ほかの窓がログアウトになっていた
 }
 function authFetch(url,opts,retried){
   opts=opts||{};opts.headers=Object.assign({},opts.headers||{},{'Authorization':'Bearer '+ID_TOKEN});
@@ -797,16 +798,19 @@ function readSchedFromForm(){
   });
 }
 // 一覧の1行：見本・題名・分類・分・ID・印。押すと下の編集欄が開く
-// ══ 動画保管庫の目録（catalog.json）══
+// ══ 動画保管庫の目録 ══
+// ★2026-12-28 安全の点検15番：目録には放送前の題名も入るので、公開の住所（catalog.json）には置かない。ログインした管理者だけが、受付係から読む
 // 動画を入れる時に1行ずつ足していく一覧（名前・題名・長さ・入れた日）。保管庫そのものは中身を一覧で見せないので、これが頼り
-var VAULT={list:null,err:''};
+var VAULT={list:null,err:''}, VAULT_SEQ=0;
 function loadVault(){
-  return fetch(VBASE+'catalog.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
-  .then(function(c){ VAULT={list:(c&&c.videos)||[],err:''};
+  var q=++VAULT_SEQ, sq=AUTH_SEQ;
+  if(!ID_TOKEN){ VAULT={list:null,err:''}; try{ if(!el('vaultBox').hidden) renderVault(); }catch(_){} return Promise.resolve(); }
+  return authFetch('https://vault.shisochan.net/catalog',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+  .then(function(c){ if(q!==VAULT_SEQ||sq!==AUTH_SEQ) return; VAULT={list:(c&&c.videos)||[],err:''};   // 待つ間にログアウトした・読み直した分は捨てる
     // 差し替えで長さが変わった動画は、覚えている長さを捨てて読み直す。CMは長さを入れ直す（どちらも、反映を押すまで放送は変わらない）
     VAULT.list.forEach(function(v){ if(!v.rev||!(v.sec>0)) return; var L=LEN['own:'+v.vid]; if(L&&L.sec>0&&Math.abs(L.sec-v.sec)>=0.05) delete LEN['own:'+v.vid]; });
     if(cmLenOff().length){ readCmFromForm(); cmLenSync(); renderCms(); }
-  },function(e){ VAULT={list:null,err:e.message||'読めない'}; })
+  },function(e){ if(q!==VAULT_SEQ||sq!==AUTH_SEQ) return; VAULT={list:null,err:e.message||'読めない'}; })
   .then(function(){ if(!el('vaultBox').hidden) renderVault(); try{ if(sched.cycle.length){ readSchedFromForm(); renderSched(); } }catch(_){} });
 }
 // 差し替えた動画と長さが違うCM／その長さを入れ直す（目録とCMの設定は、どちらが先に届いてもよい）
@@ -818,7 +822,7 @@ function vaultSelect(cur){
   var h='<select data-k="vid"><option value="">（使わない＝YouTubeで流す）</option>', found=false;
   (VAULT.list||[]).forEach(function(v){ var on=v.vid===cur; if(on)found=true;
     h+='<option value="'+esc(v.vid)+'"'+(on?' selected':'')+'>'+esc(v.title)+'（'+esc(lenText(v.sec))+'）</option>'; });
-  if(cur&&!found) h+='<option value="'+esc(cur)+'" selected>'+esc(cur)+'（目録に無い名前）</option>';
+  if(cur&&!found) h+='<option value="'+esc(cur)+'" selected>'+esc(cur)+(VAULT.list?'（目録に無い名前）':ID_TOKEN?'（目録を読んでいます）':'（ログインすると題名が出ます）')+'</option>';
   return h+'</select>';
 }
 // 「＋ 動画保管庫から足す」の一覧
@@ -955,7 +959,7 @@ function renderVault(){
   renderVaultUp();
   var h=vaultJobsHtml()+'<div class="vh">動画保管庫の動画（選ぶと、題名と長さが入った番組を一番下に足します）</div>';
   if(VAULT.err) h+='<div class="vmsg">目録が読めません（'+esc(VAULT.err)+'）。「読み直す」を押してください</div>';
-  else if(!VAULT.list) h+='<div class="vmsg">読み込み中…</div>';
+  else if(!VAULT.list) h+='<div class="vmsg">'+(ID_TOKEN?'読み込み中…':'ログインすると、動画の一覧が出ます')+'</div>';
   else if(!VAULT.list.length) h+='<div class="vmsg">動画保管庫に動画がまだありません</div>';
   else VAULT.list.forEach(function(v,i){
     var oa=vaultOnAir(v.vid), rb=vaultRepBusy(v.vid);
@@ -1373,7 +1377,7 @@ function checkCm(){
 function cmNewId(vid){var b=String(vid).replace(/[^A-Za-z0-9_-]/g,'').slice(0,48)||'cm', id=b, n=2; while(cmSt.list.some(function(c){return c.id===id;})){id=b+'_'+n;n++;} return id;}
 function renderCmVault(){
   var box=el('cmVaultBox'); var list=VAULT.list||[];
-  if(!list.length){box.innerHTML='<div class="note">'+(VAULT.err?('動画保管庫が読めません：'+esc(VAULT.err)):'動画保管庫に動画がありません')+'</div>';return;}
+  if(!list.length){box.innerHTML='<div class="note">'+(VAULT.err?('動画保管庫が読めません：'+esc(VAULT.err)):!ID_TOKEN?'ログインすると、動画の一覧が出ます':VAULT.list?'動画保管庫に動画がありません':'読み込み中…')+'</div>';return;}
   var h='<div class="vh">動画保管庫の動画（選ぶと、CMとして一番下に足します）</div>';
   list.forEach(function(v){h+='<div class="vi"><div><div class="vt">'+esc(v.title)+'</div><div class="vm"><span>'+esc(lenText(v.sec))+'</span></div></div><button class="g small" data-vid="'+esc(v.vid)+'"'+(v.sec>600?' disabled':'')+'>足す</button></div>';});
   box.innerHTML=h;
@@ -1833,7 +1837,7 @@ function tstLoad(){
   var withLab=el('tst-lab').checked, sq=++TST_SEQ; TST_MORE=false;
   return Promise.all([tstList('tester_daily'),tstList('enquete','at desc')]).then(function(r){
     if(sq!==TST_SEQ) return;   // 待つ間にログアウトした・押し直した
-    var days={}; r[0].forEach(function(doc){var f=fields(doc);days[doc.name.split('/').pop()]=num(f.devs);});
+    var days={}; r[0].forEach(function(doc){var f=fields(doc);days[doc.name.split('/').pop()]=cnt(f.devs);});
     var h='<div class="note">毎日開いた台数（目標'+TST_GOAL+'台・届かない日は赤）</div><div class="tbl"><table><tr><th>日</th><th class="num">台数</th></tr>';
     var ok14=0;
     // 今日と直近14日（申請の条件は14日続けて）
@@ -1882,7 +1886,7 @@ function tstSelBind(){
 el('tst-load').addEventListener('click',tstLoad);
 // ── 書き出す（2026-12-19）：CSV は Excel・Numbers で開けるように頭に BOM を付ける。文の中の「"」は二重にして欄を守る
 function tstReady(on){ ['tst-csv-day','tst-csv-ans','tst-copy'].forEach(function(id){ el(id).disabled=!on; }); }
-function tstCsvCell(v){ v=String(v==null?'':v); if(/^[=+\-@]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'; }   // 頭が = などの文は式にならないように
+function tstCsvCell(v){ v=String(v==null?'':v); if(/^[\s\u200B-\u200F\u2060\uFEFF]*[=+\-@＝＋－＠]|^[\t\r\n]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'; }   // 頭が = などの文は式にならないように（★12-28 点検21番：頭のタブ・改行・見えない字の後と、全角の ＝＋－＠ も）
 function tstSave(name,rows){
   var csv='﻿'+rows.map(function(r){return r.map(tstCsvCell).join(',');}).join('\r\n');
   var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download=name;
@@ -2043,6 +2047,9 @@ function iosDevHtml(devices){
 // 計測の記録は誰でも書き込める（ログイン不要）。数字の欄に文字を仕込まれても画面に入らないよう、
 // 数字でないものは必ず0にしてから足す（2026-10-24 セキュリティ調査：文字のまま画面に入れていた）
 function num(x){return (typeof x==='number'&&isFinite(x))?x:0;}
+// ★2026-12-28 安全の点検21番：計測の数は誰でも送れる。0〜1億の外（1e308 など）は足さない＝合計が Infinity・NaN にならない。除いた数は画面に出す
+var CNT_NG=0;
+function cnt(x){ if(x==null) return 0; if(typeof x==='number'&&x>=0&&x<=1e8) return x; CNT_NG++; return 0; }
 function render(kind,days,list,devices){
   devices=devices||[];
   var exclDev=devices.filter(function(d){return !!d.excl;}).length;
@@ -2052,7 +2059,7 @@ function render(kind,days,list,devices){
   // ★過去の1日（昨日・指定日）は、その日の端末数（stats_daily の devs）で出す（点検 K-03・2026-12-05）。
   //   stats_devices の lastSeen は「最後に使った日」しか持たないので、その後また使った端末が数から抜け、少なく出ていた。
   //   devs はアプリ（lab 4.96〜・規則の公開後）が送る。まだ無い日は今までの数え方のまま「少なく出ています」と書く
-  var oneDay=(kind==='yest'||kind==='pick'), d0=list&&list[0], dayDevs=(oneDay&&d0&&typeof d0.devs==='number'&&d0.devs>=0)?d0.devs:null;
+  var oneDay=(kind==='yest'||kind==='pick'), d0=list&&list[0], dayDevs=(oneDay&&d0&&typeof d0.devs==='number'&&d0.devs>=0&&d0.devs<=1e8)?d0.devs:null;
   if(dayDevs!=null) activeDev=dayDevs;
   var activeNote=(oneDay&&dayDevs==null&&days[0]!==dayStr(new Date()))?'<br>この日の「アクティブ端末」は、日ごとの端末数を記録し始める前の日なので、実際より少なく出ています。':'';
   // ★集計の入れ物は土台（Object の prototype）を持たない箱にする（点検 K-01・2026-12-05）。
@@ -2060,17 +2067,19 @@ function render(kind,days,list,devices){
   var prog=Object.create(null),ban=Object.create(null),hours=Object.create(null),reg=Object.create(null),cmc=Object.create(null),anyData=false;
   function own(o,k){return Object.prototype.hasOwnProperty.call(o,k);}
   function obj(x){return (x&&typeof x==='object')?x:{};}
+  CNT_NG=0;
   list.forEach(function(d){
     if(!d)return;anyData=true;
-    var p=obj(d.programs);for(var id in p){if(!own(p,id))continue;var pi=obj(p[id]);prog[id]=prog[id]||{v:0,s:0};prog[id].v+=num(pi.v);prog[id].s+=num(pi.s);}
-    var b=obj(d.banners);for(var nm in b){if(!own(b,nm))continue;var bi=obj(b[nm]);ban[nm]=ban[nm]||{imp:0,clk:0};ban[nm].imp+=num(bi.imp);ban[nm].clk+=num(bi.clk);}
-    var h=obj(d.hours);for(var hk in h){if(!own(h,hk))continue;hours[hk]=(hours[hk]||0)+num(h[hk]);}
-    var g=obj(d.reg);for(var rk in g){if(!own(g,rk))continue;reg[rk]=(reg[rk]||0)+num(g[rk]);}
-    var cmd=obj(d.cms);for(var ck in cmd){if(!own(cmd,ck))continue;cmc[ck]=(cmc[ck]||0)+num(cmd[ck]);}   // CMの流れた回数（2026-11-21）
+    var p=obj(d.programs);for(var id in p){if(!own(p,id))continue;var pi=obj(p[id]);prog[id]=prog[id]||{v:0,s:0};prog[id].v+=cnt(pi.v);prog[id].s+=cnt(pi.s);}
+    var b=obj(d.banners);for(var nm in b){if(!own(b,nm))continue;var bi=obj(b[nm]);ban[nm]=ban[nm]||{imp:0,clk:0};ban[nm].imp+=cnt(bi.imp);ban[nm].clk+=cnt(bi.clk);}
+    var h=obj(d.hours);for(var hk in h){if(!own(h,hk))continue;hours[hk]=(hours[hk]||0)+cnt(h[hk]);}
+    var g=obj(d.reg);for(var rk in g){if(!own(g,rk))continue;reg[rk]=(reg[rk]||0)+cnt(g[rk]);}
+    var cmd=obj(d.cms);for(var ck in cmd){if(!own(cmd,ck))continue;cmc[ck]=(cmc[ck]||0)+cnt(cmd[ck]);}   // CMの流れた回数（2026-11-21）
   });
   var label=(kind==='7d')?('直近7日 '+days[days.length-1]+' 〜 '+days[0]):days[0];
   // ★取れなかった物がある時は、一番上に出す（点検 K-04）。0・「記録なし」を本当の値と取り違えないため
   var failNote=REPORT_FAIL.length?('<div class="err" style="margin-bottom:8px">一部の数字が取れませんでした（'+esc(REPORT_FAIL.join('・'))+'）。下の数字は少なく出ています。しばらくしてから、もう一度押してください。</div>'):'';
+  if(CNT_NG) failNote+='<div class="err" style="margin-bottom:8px">ありえない大きさの数が'+CNT_NG+'個あったので、合計から除きました。いたずらのおそれがあります。</div>';
   var devNote='<div class="note" style="margin-top:8px">累計ユニーク端末（これまでにアプリを使った端末）：<b>'+totalDev+'</b>台'+(exclDev>0?('　制作側の端末 '+exclDev+' 台は含みません'):'')
     +'<br>ブラウザごとに1台と数えます。iPhoneのSafariは7日間開かないと目印が消えるため、累計は実際より多めに出ます。ホーム画面のアイコンから開く人は対象外です。'+activeNote+'</div>';
   if(!anyData){el('report').innerHTML=card('サ マ リ ー',failNote+'<div class="kpis"><div class="kpi"><div class="n">'+totalDev+'</div><div class="l">累計ユニーク端末</div></div><div class="kpi"><div class="n">'+activeDev+'</div><div class="l">この期間のアクティブ端末</div></div></div><div class="note" style="margin-top:8px">'+(REPORT_FAIL.length?'計測が取れなかったため、数字を出せません。':'この期間の視聴・バナー計測はありません。')+'</div>',esc(label))+iosDevHtml(devices);return;}
@@ -2283,6 +2292,11 @@ function selfTest(){
   var _lk=LOADED_KEYS; LOADED_KEYS=['a','own~x']; var _ns=newProgs({cycle:[{ytId:'a',title:'A'},{ytId:'',vid:'x',title:'X'},{ytId:'',vid:'y',title:'Y'},{ytId:'b',title:'B'}]});
   t('新番組＝読み込んだ時に無かった番組（YouTube無しは動画保管庫の名前で見分ける）',_ns.length===2&&_ns[0].title==='Y'&&_ns[1].title==='B'&&progKeyK(_ns[0])==='own~y');
   t('お知らせの題名：2本以上は「ほか○本」',ntfTitle(_ns)==='Y ほか1本'&&ntfTitle([{title:'A'}])==='A'&&ntfTitle([])==='');
+  // ★2026-12-28 安全の点検21番：ありえない大きさの数は足さず、除いた数を数える／表計算の印
+  var _ng=CNT_NG; CNT_NG=0;
+  t('レポートの数：0〜1億だけ足す',cnt(12)===12&&cnt(0)===0&&cnt(1e8)===1e8&&cnt(1e308)===0&&cnt(-5)===0&&cnt(Infinity)===0&&cnt(NaN)===0&&cnt('9')===0&&cnt(undefined)===0&&CNT_NG===5);
+  CNT_NG=_ng;
+  t('表計算の印：頭の記号・タブ・改行・全角も式にしない',['=1+1','+1','-1','@a','\t=1','\n=1','  =1','\u200b=1','＝1','＠a','\tあ'].every(function(x){return tstCsvCell(x).indexOf('"\'')===0;})&&tstCsvCell('よかった=です')==='"よかった=です"'&&tstCsvCell('あ"い')==='"あ""い"');
   LOADED_KEYS=null; t('読み込み前は新番組なし',newProgs({cycle:[{ytId:'a',title:'A'}]}).length===0); LOADED_KEYS=_lk;
   // ★動画保管庫の動画を消す（2026-12-20）：放送の欄に入っている間は「消す」を出さない
   var _vs=[sched,cmSt,ONAIR_SAVED,ID_TOKEN,schedLoadedSig,cmLoadedSig];
