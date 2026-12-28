@@ -29,6 +29,8 @@ jobs:
       - name: 変化があればコミット
         if: always()
         run: |
+          # ★個人の携帯番号を伏せてから保存する（2026-12-24）
+          python3 scripts/bango_fuseru.py city_news.json school_events.json
           if git diff --quiet city_news.json school_events.json; then
             echo "変化なし"
           else

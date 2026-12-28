@@ -38,19 +38,15 @@ jobs:
         id: kb
         continue-on-error: true    # ★失敗・時間切れでも、下の知らせの段まで進む
         timeout-minutes: 180       # 実測 72分(8/23)→84分(11/29)。伸びても収まるように倍の余裕
-        run: python3 scripts/build_shiso_kb.py 3000
+        run: python3 scripts/build_shiso_kb.py    # 上限は道具の側の8000件（2026-12-24。3000件で打ち切ると件数の歯止めで落ちる）
       - name: 変化があればコミット（行政案内）
+        id: hozon
         if: always()
         run: |
-          git add -A shiso_kb.json
-          if git diff --cached --quiet; then
-            echo "変化なし"
-          else
-            git config user.name  'github-actions[bot]'
-            git config user.email 'github-actions[bot]@users.noreply.github.com'
-            git commit -m 'data: 行政案内を自動更新'
-            for i in 1 2 3; do git pull --rebase origin main && git push && break; sleep 10; done
-          fi
+          # ★個人の携帯番号を伏せてから保存する（2026-12-24）。落ちたら保存しない
+          python3 scripts/bango_fuseru.py shiso_kb.json
+          git add -A shiso_kb.json data_src/kensuu.json
+          python3 scripts/hozon.py 'data: 行政案内を自動更新'    # ★届いたかを確かめ、届かなければ失敗で終わる（2026-12-24）
       - name: 取り込めなかったものがあれば知らせる（行政案内）
         if: always()
         env:
@@ -98,6 +94,7 @@ jobs:
         run: python3 scripts/build_shiso_shisetsu.py
       - name: バス時刻表を作る（地区表→ページ画像）
         id: bus
+        if: false    # ★止めてある（2026-12-24）。作り直すと、手元で足した神姫バスの頁が消える。足す段を作るまで動かさない
         continue-on-error: true
         timeout-minutes: ${{ fromJSON(env.STEP_MIN) }}    # ★1つの取り込みが失敗しても、他の収集結果は捨てない
         run: python3 scripts/build_shiso_bus.py
@@ -204,17 +201,13 @@ jobs:
         timeout-minutes: ${{ fromJSON(env.STEP_MIN) }}
         run: python3 scripts/shiryo_ichiran.py
       - name: 変化があればコミット
+        id: hozon
         if: always()    # ★どれかが失敗しても、取れた分は必ず保存する
         run: |
-          git add -A shiso_kanko.json shiso_gomi.json shiso_reiki.json shiso_pdf.json shiso_shisetsu.json shiso_bus.json shiso_bunka.json shiso_iryo.json shiso_jinko.json shiso_koho.json shiso_yosan.json shiso_matsuri.json shiso_faq.json shiso_gikai.json shiso_bunkazai.json shiso_gakko.json shiso_gyousei.json shiso_kihon.json shiso_gikaidayori.json shiso_shinbyoin.json shiso_josei.json shiso_soudan.json shiso_kokyo.json shiso_access.json shiso_tesuryo.json shiryo_ichiran.json gomi_cal bus_cal
-          if git diff --cached --quiet; then
-            echo "変化なし"
-          else
-            git config user.name  'github-actions[bot]'
-            git config user.email 'github-actions[bot]@users.noreply.github.com'
-            git commit -m 'data: 観光・ごみカレンダー・例規ほかの資料を自動更新'
-            for i in 1 2 3; do git pull --rebase origin main && git push && break; sleep 10; done
-          fi
+          # ★個人の携帯番号を伏せてから保存する（2026-12-24）。落ちたら保存しない
+          python3 scripts/bango_fuseru.py shiso_kanko.json shiso_gomi.json shiso_reiki.json shiso_pdf.json shiso_shisetsu.json shiso_bunka.json shiso_iryo.json shiso_jinko.json shiso_koho.json shiso_yosan.json shiso_matsuri.json shiso_faq.json shiso_gikai.json shiso_bunkazai.json shiso_gakko.json shiso_gyousei.json shiso_kihon.json shiso_gikaidayori.json shiso_shinbyoin.json shiso_josei.json shiso_soudan.json shiso_kokyo.json shiso_access.json shiso_tesuryo.json shiryo_ichiran.json
+          git add -A shiso_kanko.json shiso_gomi.json shiso_reiki.json shiso_pdf.json shiso_shisetsu.json shiso_bunka.json shiso_iryo.json shiso_jinko.json shiso_koho.json shiso_yosan.json shiso_matsuri.json shiso_faq.json shiso_gikai.json shiso_bunkazai.json shiso_gakko.json shiso_gyousei.json shiso_kihon.json shiso_gikaidayori.json shiso_shinbyoin.json shiso_josei.json shiso_soudan.json shiso_kokyo.json shiso_access.json shiso_tesuryo.json shiryo_ichiran.json gomi_cal data_src/kensuu.json
+          python3 scripts/hozon.py 'data: 観光・ごみカレンダー・例規ほかの資料を自動更新'    # ★届いたかを確かめ、届かなければ失敗で終わる（2026-12-24）
       - name: 取り込めなかったものがあれば知らせる
         if: always()
         env:

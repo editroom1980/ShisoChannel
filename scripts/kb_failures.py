@@ -29,14 +29,26 @@ def 落ちた段(steps, 表):
     return 出
 
 
+def 知らせの文(steps, 表):
+    # ★保存の段（id: hozon）が落ちたら「ほかの資料は保存済み」と言わない（2026-12-24。8月末から保存が届いていないのに、そう出ていた）
+    落ち = 落ちた段({k: v for k, v in (steps or {}).items() if k != 'hozon'}, 表)
+    段 = (steps or {}).get('hozon') or {}
+    保存 = not 落ちた段({'hozon': 段}, 表)
+    # くわしい理由は、保存の道具（hozon.py）が書き残した文を使う。無ければ、伏せる段などで先に落ちた時
+    出 = [] if 保存 else ['★' + ((段.get('outputs') or {}).get('bun') or '保存できませんでした。取り直した資料は1つも公開に届いていません')]
+    if 落ち:
+        出.append('取り込めなかった資料: ' + '・'.join(落ち) + ('（ほかの資料は保存済み）' if 保存 else ''))
+    return '／'.join(出)
+
+
 def main():
     if '--self' in sys.argv:
         return 自己検査()
     steps = json.loads(os.environ.get('STEPS') or '{}')
     表 = 名前の表(open(WF, encoding='utf-8').read())
-    落ち = 落ちた段(steps, 表)
-    if 落ち:
-        print('::error::取り込めなかった資料: %s（ほかの資料は保存済み）' % '・'.join(落ち))
+    文 = 知らせの文(steps, 表)
+    if 文:
+        print('::error::' + 文)
         return 1
     print('この仕事の資料は、すべて取り込めました（%d 段）' % len(steps or {}))
     return 0
@@ -58,6 +70,18 @@ def 自己検査():
         ok = got == 期待
         落 += 0 if ok else 1
         print(('合格' if ok else '不合格') + '｜' + 名 + ('' if ok else '｜実際: %s' % got))
+    成, 敗 = {'outcome': 'success'}, {'outcome': 'failure'}
+    for 名, steps, 有, 無 in [
+        ('保存も取り込みも成功なら知らせない', {'kb': 成, 'hozon': 成}, '', '保存'),
+        ('取り込みだけの失敗は、ほかは保存済みと知らせる', {'kb': 敗, 'hozon': 成}, '（ほかの資料は保存済み）', '保存できません'),
+        ('保存の失敗は、公開に届いていないと知らせる', {'kb': 成, 'hozon': 敗}, '1つも公開に届いていません', '保存済み'),
+        ('一部だけ残した時は、保存の道具が書いた理由を知らせる', {'kb': 成, 'hozon': {'outcome': 'failure', 'outputs': {'bun': '前のまま残した資料: a.json'}}}, '前のまま残した資料: a.json', '1つも'),
+        ('両方の失敗でも、保存済みと言わない', {'kb': 敗, 'hozon': 敗}, '行政案内を集める', '保存済み'),
+    ]:
+        文 = 知らせの文(steps, 表)
+        ok = 有 in 文 and 無 not in 文 and bool(文) == bool(有)
+        落 += 0 if ok else 1
+        print(('合格' if ok else '不合格') + '｜' + 名 + ('' if ok else '｜実際: ' + 文))
     # 本物のワークフローで、続けて失敗しても進む段（continue-on-error）全部に名前が引けるか
     text = open(WF, encoding='utf-8').read()
     表 = 名前の表(text)
