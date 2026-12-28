@@ -2844,7 +2844,7 @@ html.enq-on #tour{visibility:hidden!important;}   /* lab 5.12：お願い・ア�
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 5.26-lab（安全の直し）</div>
+    <div class="ps-version">version 5.27-lab（安全の直し）</div>
     <div class="ps-badge-slot"><div class="ps-test-badge">試験放送中</div><div class="ps-test-badge ps-onair"><span>ON AIR</span></div></div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -10102,6 +10102,10 @@ var DROID_FCM=(function(){ try{ var m=navigator.userAgent.match(/ShisochanDroid\
 function _ntfApp(){ try{ return ((IS_STOREAPP==='ios'||(IS_STOREAPP==='droid'&&DROID_FCM))&&window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.PushNotifications)||null; }catch(_){ return null; } }
 // ★lab 5.26：アプリの通知（端末の番号）を使う入れ物か。前の Android 版（'android'＝中身は Chrome）は、ふつうのブラウザと同じ道
 var NTF_APP=IS_STOREAPP==='ios'||(IS_STOREAPP==='droid'&&DROID_FCM);
+// ★lab 5.27：控えの名前。検証版と本番は同じ住所で控えを分け合うが、ふつうのブラウザでは宛先が別々なので、名前を分ける
+//   （同じ名前だと、片方を開いた時や切った時に、もう片方の宛先まで消す）。アプリの中は宛先が1つなので、今までどおり同じ名前
+NTF.on=NTF.lab&&!NTF_APP?'sc_ntf_on_lab':'sc_ntf_on';
+['ep','srv','ng'].forEach(function(k){ NTF[k]=(NTF.lab||NTF_APP?'sc_ntf_':'sc_ntf_h_')+k; });
 // 預け先と、覚えておく欄（iPhone は前からの名前のまま）
 function _ntfAppWay(){ return IS_STOREAPP==='droid'?{sub:'/push/fcm',unsub:'/push/fcm-unsub',key:'sc_fcm_tok'}:{sub:'/push/apns',unsub:'/push/apns-unsub',key:'sc_apns_tok'}; }
 // 端末の番号をもらう（許可が済んでいる時だけ呼ぶ）。20秒で返事が無ければあきらめる
@@ -10139,14 +10143,14 @@ function _ntfSeq(f){
   }
   var p=_ntfTail.then(g); _ntfTail=p.catch(function(){}); return p;
 }
-function _ntfWant(){ return nvGet('sc_ntf_on')===true; }   // ブラウザの設定で止められている間は、宛先を残す（設定を戻せば届く。使えなくなった宛先は、送った時に受付係が消す）
+function _ntfWant(){ return nvGet(NTF.on)===true; }   // ブラウザの設定で止められている間は、宛先を残す（設定を戻せば届く。使えなくなった宛先は、送った時に受付係が消す）
 function _ntfSame(a,b){ return JSON.stringify(a)===JSON.stringify(b); }
-function _ntfKeyOf(){ return NTF_APP?_ntfAppWay().key:'sc_ntf_ep'; }   // 今の宛先を覚えておく欄
+function _ntfKeyOf(){ return NTF_APP?_ntfAppWay().key:NTF.ep; }   // 今の宛先を覚えておく欄
 function _ntfCur(){ var k=nvGet(_ntfKeyOf()); return k?(NTF_APP?{u:_ntfAppWay().unsub,b:{token:k}}:{u:'/push/unsub',b:{endpoint:k}}):null; }
-function _ntfSrv(){ var a=nvGet('sc_ntf_srv'); return Array.isArray(a)?a.filter(function(x){ return !!x&&/^\/push\/(apns-|fcm-)?unsub$/.test(x.u)&&!!x.b&&typeof x.b==='object'; }):[]; }
+function _ntfSrv(){ var a=nvGet(NTF.srv); return Array.isArray(a)?a.filter(function(x){ return !!x&&/^\/push\/(apns-|fcm-)?unsub$/.test(x.u)&&!!x.b&&typeof x.b==='object'; }):[]; }
 function _ntfRec(b){ return _ntfSrv().filter(function(x){ return _ntfSame(x.b,b); })[0]||null; }
-function _ntfSrvAdd(x){ if(!_ntfRec(x.b)) nvSet('sc_ntf_srv',_ntfSrv().concat([{u:x.u,b:x.b}])); }
-function _ntfMark(x,k,t){ _ntfSrvAdd(x); nvSet('sc_ntf_srv',_ntfSrv().map(function(y){ if(_ntfSame(y.b,x.b)) y[k]=t; return y; })); }
+function _ntfSrvAdd(x){ if(!_ntfRec(x.b)) nvSet(NTF.srv,_ntfSrv().concat([{u:x.u,b:x.b}])); }
+function _ntfMark(x,k,t){ _ntfSrvAdd(x); nvSet(NTF.srv,_ntfSrv().map(function(y){ if(_ntfSame(y.b,x.b)) y[k]=t; return y; })); }
 function _ntfYoung(t){ return !!t&&Math.abs(Date.now()-t)<120000; }
 // 送る。k＝'s'（預けて）か 'r'（消して）。返事が来たら印を元に戻し、来なければ残す
 function _ntfSend(u,body,x,k){
@@ -10167,7 +10171,7 @@ function _ntfWebDrop(){
   }).catch(function(){});
 }
 // 「入」の時に、今の宛先をもう一度預ける（番号が変わった・「消して」が後から届いたかもしれない）
-function _ntfAgain(){ var c=_ntfCur(); return !!c&&_ntfWant()&&(nvGet('sc_ntf_ng')===true||!!(_ntfRec(c.b)||{}).r); }
+function _ntfAgain(){ var c=_ntfCur(); return !!c&&_ntfWant()&&(nvGet(NTF.ng)===true||!!(_ntfRec(c.b)||{}).r); }
 function _ntfRePut(){
   var c=_ntfCur();
   return Promise.resolve(NTF_APP?_ntfAppDest(c.b.token)():navigator.serviceWorker.getRegistration(location.href).then(function(reg){ return reg?reg.pushManager.getSubscription():null; })
@@ -10175,7 +10179,7 @@ function _ntfRePut(){
       if(!d||!_ntfWant()) return;
       return _ntfSend(d.u,d.body,c,'s').then(function(r){
         if(!r.ok||!_ntfSame((_ntfCur()||{}).b,c.b)) return;
-        nvSet('sc_ntf_ng',false); if(!_ntfYoung((_ntfRec(c.b)||{}).r)) _ntfMark(c,'r',0);
+        nvSet(NTF.ng,false); if(!_ntfYoung((_ntfRec(c.b)||{}).r)) _ntfMark(c,'r',0);
       });
     }).catch(function(){});
 }
@@ -10183,11 +10187,11 @@ function _ntfUnput(x){
   return _ntfSend(x.u,x.b,x,'r').then(function(r){
     if(!r.ok&&r.status!==400) return;   // 400＝形が違って消せない番号（送り直しても同じ）
     var c=_ntfCur(); if(c&&_ntfSame(c.b,x.b)) nvSet(_ntfKeyOf(),'');
-    var o=_ntfRec(x.b)||{}; if(!_ntfYoung(o.s)&&!_ntfYoung(o.r)) nvSet('sc_ntf_srv',_ntfSrv().filter(function(y){ return !_ntfSame(y.b,x.b); }));
+    var o=_ntfRec(x.b)||{}; if(!_ntfYoung(o.s)&&!_ntfYoung(o.r)) nvSet(NTF.srv,_ntfSrv().filter(function(y){ return !_ntfSame(y.b,x.b); }));
   }).catch(function(){});
 }
 function ntfSync(){
-  var web=function(){ return !NTF_APP&&!_ntfWebClean&&nvGet('sc_ntf_on')===false&&ntfSupported(); };
+  var web=function(){ return !NTF_APP&&!_ntfWebClean&&nvGet(NTF.on)===false&&ntfSupported(); };
   if(!_ntfRest().length&&!web()&&!_ntfAgain()) return Promise.resolve();
   return _ntfSeq(function(){
     return Promise.resolve(web()?_ntfWebDrop():null).then(function(){
@@ -10207,7 +10211,7 @@ function _ntfPut(get,go){
       return _ntfSend(d.u,d.body,{u:d.un,b:d.b},'s').then(function(r){
         if(!r.ok) throw new Error('HTTP '+r.status);
         if(!go()) return false;
-        nvSet(_ntfKeyOf(),d.b.token||d.b.endpoint); nvSet('sc_ntf_ng',false); nvSet('sc_ntf_on',true); return true;
+        nvSet(_ntfKeyOf(),d.b.token||d.b.endpoint); nvSet(NTF.ng,false); nvSet(NTF.on,true); return true;
       });
     });
   }).then(function(v){ ntfSync(); return v; });   // 古い宛先・途中で切られた宛先を片付ける
@@ -10215,11 +10219,16 @@ function _ntfPut(get,go){
 // 開いた時に、端末から届いた今の番号に合わせる（切られていたら何もしない）
 function _ntfTokNow(tok){
   if(!tok||!_ntfWant()) return Promise.resolve();
-  var c=_ntfCur(); if(!c||c.b.token!==tok){ if(c) _ntfSrvAdd(c); nvSet(_ntfKeyOf(),tok); nvSet('sc_ntf_ng',true); }
+  var c=_ntfCur(); if(!c||c.b.token!==tok){ if(c) _ntfSrvAdd(c); nvSet(_ntfKeyOf(),tok); nvSet(NTF.ng,true); }
   return ntfSync();
 }
 function _ntfWebDest(sb){ return {b:{endpoint:sb.endpoint},u:'/push/sub',un:'/push/unsub',body:{sub:sb.toJSON(),lab:NTF.lab}}; }
 function _ntfAppDest(tok){ var w=_ntfAppWay(); return function(){ return {b:{token:tok},u:w.sub,un:w.unsub,body:{token:tok,lab:NTF.lab}}; }; }
+if(NTF.on==='sc_ntf_on_lab'&&nvGet(NTF.on)==null){ try{   // 名前を分ける前から検証版のお知らせを入れていた端末：宛先が残っていれば、印を1回だけ引き継ぐ
+  if(ntfSupported()) navigator.serviceWorker.getRegistration(location.href).then(function(reg){ return reg?reg.pushManager.getSubscription():null; }).then(function(sb){
+    if(sb&&nvGet(NTF.on)==null){ nvSet(NTF.on,nvGet('sc_ntf_on')===true); renderOpts(); }
+  }).catch(function(){});
+}catch(_){} }
 setTimeout(function(){ try{ ntfSync(); }catch(_){} },3000);
 window.addEventListener('online',function(){ try{ ntfSync(); }catch(_){} });
 document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'){ try{ ntfSync(); }catch(_){} } });
@@ -10229,7 +10238,7 @@ function _ntfOnce(f){
   var p=f(function(){ return n===_ntfOffN; }), e=function(){ if(_ntfEnP===p) _ntfEnP=null; }; p.n=n; _ntfEnP=p; p.then(e,e); return p;
 }
 function ntfSupported(){ try{ if(_ntfApp()) return true; return !IS_TVAPP&&('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window); }catch(_){ return false; } }
-function ntfOn(){ try{ if(_ntfApp()) return nvGet('sc_ntf_on')===true; return ntfSupported()&&Notification.permission==='granted'&&nvGet('sc_ntf_on')===true; }catch(_){ return false; } }
+function ntfOn(){ try{ if(_ntfApp()) return nvGet(NTF.on)===true; return ntfSupported()&&Notification.permission==='granted'&&nvGet(NTF.on)===true; }catch(_){ return false; } }
 function _ntfKey(){ var s=NTF.pub.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4)s+='='; var b=atob(s),u=new Uint8Array(b.length); for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i); return u; }
 // 受け取りを始める。★許可を聞く呼び出しは必ず最初（押した操作の中でないと iPhone は聞いてくれない）
 function ntfEnable(){
@@ -10262,17 +10271,17 @@ function ntfEnable(){
 //   ★lab 5.20 前から使っている人へは1回だけ：窓を出したら sc_ntf_first を残し、答えずに閉じられても次からは出さない
 function ntfOnceLeft(){   // 前から使っている人に、まだ窓を出していない（入・切も選んでいない）
   if(!_ntfApp()||ntfFirstAsk._p||nvGet('sc_ntf_first')===true) return false;
-  var v=nvGet('sc_ntf_on'); if(v===true||v===false) return false;
+  var v=nvGet(NTF.on); if(v===true||v===false) return false;
   try{ return !!localStorage.getItem(TOUR_KEY); }catch(_){ return false; }
 }
 function ntfFirstAsk(){
   if(ntfFirstAsk._p) return ntfFirstAsk._p;
   var P=_ntfApp(); if(!P) return null;
-  var v=nvGet('sc_ntf_on'); if(v===true||v===false) return null;
+  var v=nvGet(NTF.on); if(v===true||v===false) return null;
   window._ntfFirstBusy=true;
   // 番号をもらう・受付係へ預けるのは裏で続ける（電波が弱いと20秒かかる。使い方の問いとアンケートはこれを待たない）
   function keep(){
-    _ntfAppToken(P).then(function(tok){ return _ntfPut(_ntfAppDest(tok),function(){ return nvGet('sc_ntf_on')==null; }); })   // 待っている間に自分で入・切を選んだら、そちらに従う
+    _ntfAppToken(P).then(function(tok){ return _ntfPut(_ntfAppDest(tok),function(){ return nvGet(NTF.on)==null; }); })   // 待っている間に自分で入・切を選んだら、そちらに従う
       .then(function(){ try{ ntfBadgeSync(); }catch(_){} try{ renderOpts(); }catch(_){} })
       .catch(function(e){ try{ console.warn('[お知らせ] '+((e&&e.message)||e)); }catch(_){} });   // 失敗したら印は空のまま＝次に開いた時に窓なしでやり直す
   }
@@ -10294,7 +10303,7 @@ function ntfFirstAsk(){
 }
 // 受け取りを止める（宛先も受付係から消す）
 function ntfDisable(){
-  _ntfOffN++; nvSet('sc_ntf_on',false);
+  _ntfOffN++; nvSet(NTF.on,false);
   try{ appBadge(0); }catch(_){}   // ★lab 5.18 ダウンロード版のアイコンの数字・音なしの通知も消す
   if(NTF_APP) return ntfSync();
   try{ if(navigator.clearAppBadge) navigator.clearAppBadge().catch(function(){}); }catch(_){}
@@ -10376,9 +10385,9 @@ function ntfTakeProg(){
     P.checkPermissions().then(function(st){
       // 端末の設定で通知が切られていたら、こちらの印も消す
       //   ★lab 5.26（12番）：印だけでなく、受付係の宛先も消す
-      if(!st||st.receive!=='granted'){ if(nvGet('sc_ntf_on')===true){ ntfDisable(); try{ renderOpts(); }catch(_){} } return; }
+      if(!st||st.receive!=='granted'){ if(nvGet(NTF.on)===true){ ntfDisable(); try{ renderOpts(); }catch(_){} } return; }
       // 受け取る設定の時は、開くたびに番号を確かめる（Apple の勧め：番号は変わることがある）。変わった時だけ預け直す
-      if(nvGet('sc_ntf_on')!==true){
+      if(nvGet(NTF.on)!==true){
         // ★lab 5.19 許可済みなのに入・切をまだ選んでいない人は、窓なしで入にする（初めて開いた時は使い方の問いの前で行うのでここでは待つ）
         var s0=null; try{ s0=localStorage.getItem(TOUR_KEY); }catch(_){} if(s0){ try{ ntfFirstAsk(); }catch(_){} }
         return;
