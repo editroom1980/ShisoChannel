@@ -18,6 +18,7 @@
 
 行儀よく集めること：1ページごとに間をあけ、名乗る。
 """
+import ikisaki; ikisaki.限る('www.yamasaki-bunka.org')    # 行き先の門番：決めたサイトだけ開く（2026-12-28 安全の点検 19番）
 import json, re, time, sys, html, urllib.request, pathlib
 import sys as _sys, os as _os
 _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))

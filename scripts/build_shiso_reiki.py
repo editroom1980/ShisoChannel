@@ -16,6 +16,7 @@
   reiki_taikei/r_taikei_XX_YY.html … 章ごとの条例一覧
   reiki_honbun/rXXXRGXXXXXXXX.html … 条例の本文
 """
+import ikisaki; ikisaki.限る('www1.g-reiki.net')    # 行き先の門番：決めたサイトだけ開く（2026-12-28 安全の点検 19番）
 import time
 import sys as _sys, os as _os
 _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))

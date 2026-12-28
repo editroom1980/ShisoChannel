@@ -12,6 +12,7 @@
     1冊ぶんが40ファイルに散っている。今の市政の議論を答えるのが目的なので、
     号単位でまとまっている近年の分に絞る。
 """
+import ikisaki; ikisaki.限る('www.city.shiso.lg.jp')    # 行き先の門番：決めたサイトだけ開く（2026-12-28 安全の点検 19番）
 import json, pathlib, re, ssl, subprocess, sys, time, urllib.request
 import certifi
 

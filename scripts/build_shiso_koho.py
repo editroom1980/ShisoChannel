@@ -13,6 +13,7 @@
   直近の号だけを対象にし、1冊を塊に分けて保存する。
 出典：宍粟市公式サイト「広報しそう」
 """
+import ikisaki; ikisaki.限る('www.city.shiso.lg.jp')    # 行き先の門番：決めたサイトだけ開く（2026-12-28 安全の点検 19番）
 import json, re, sys, time, html, math, subprocess, shutil, pathlib, urllib.request
 
 根 = pathlib.Path(__file__).resolve().parent.parent

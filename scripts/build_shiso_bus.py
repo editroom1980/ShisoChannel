@@ -15,6 +15,7 @@
   ・画像は幅1600px（テレビで数字が読める精細さ。ごみカレンダーで実証済み）
   ・ページ文はそのまま保存（1ページ2千〜3千字。検索に使う）
 """
+import ikisaki; ikisaki.限る('www.city.shiso.lg.jp', 'api.gtfs-data.jp', 'www8.cao.go.jp')    # 行き先の門番：決めたサイトだけ開く（2026-12-28 安全の点検 19番）
 import time
 import json, math, re, time, sys, hashlib, subprocess, shutil, pathlib, urllib.request
 

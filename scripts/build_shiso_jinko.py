@@ -11,6 +11,7 @@
   ★列の位置は年度で違う（古い年度には「65歳以上の世帯数」の列が無い）。
     位置を決め打ちせず、見出しの文字から毎シート決める
 """
+import ikisaki; ikisaki.限る('www.city.shiso.lg.jp')    # 行き先の門番：決めたサイトだけ開く（2026-12-28 安全の点検 19番）
 import json, re, ssl, sys, pathlib, urllib.request
 import certifi, xlrd
 

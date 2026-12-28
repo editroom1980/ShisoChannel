@@ -9,6 +9,7 @@
 どこから：
   市の『人口と世帯数』ページにある「行政区別住民基本台帳人口・世帯数」Excel（毎月更新）。
 """
+import ikisaki; ikisaki.限る('www.city.shiso.lg.jp')    # 行き先の門番：決めたサイトだけ開く（2026-12-28 安全の点検 19番）
 import json, pathlib, re, ssl, sys, urllib.request
 import certifi
 

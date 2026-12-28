@@ -23,6 +23,7 @@ v2で直したこと（2026-08-22。「制度について細かく答えられ�
   ・名乗る（User-Agent）
   ・議事録・入札など、量が多く案内に使わないものは拾わない
 """
+import ikisaki; ikisaki.限る('www.city.shiso.lg.jp')    # 行き先の門番：決めたサイトだけ開く（2026-12-28 安全の点検 19番）
 import time
 import sys as _sys, os as _os
 _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
@@ -239,7 +240,7 @@ def サイトマップの全ページ():
         except Exception:
             continue
         出 |= {x for x in re.findall(r"<loc>\s*([^<]+)\s*</loc>", t)
-               if x.endswith(".html")}
+               if x.endswith(".html") and ikisaki.同じサイト(x, "www.city.shiso.lg.jp")}
         if i % 200 == 0:
             print(f"    {i}/{len(子)}本 … 累計 {len(出)}ページ", file=sys.stderr)
     print(f"  ★市が公開しているページ {len(出)}件", file=sys.stderr)
@@ -313,7 +314,7 @@ def 走る():
         # 同じサイトの .html だけ辿る
         for m in re.findall(r'href=["\']([^"\']+)["\']', h):
             v = urllib.parse.urljoin(u, m).split("#")[0]
-            if not v.startswith(元):
+            if not ikisaki.同じサイト(v, "www.city.shiso.lg.jp"):
                 continue
             if not (v.endswith(".html") or v.rstrip("/") == 元) or 除外.search(v) or v in 見た:
                 continue

@@ -10,6 +10,11 @@
 #   ・残りの段は後の仕事(build)で、保存された新しい shiso_kb.json を読んでから動く（12の段が行政案内を読むため）
 #   ・後の仕事の段には1段ごとの上限(STEP_MIN)を付ける＝1つが長引いても、保存の段まで必ず届く
 #   ・知らせの段は、全部の段の結果を自動で見る（scripts/kb_failures.py）
+#
+# ★2026-12-28 安全の点検 18番：外の部品を入れて外のサイトを読む仕事（kb・build）から、書き込みの権限を外した。
+#   集めた資料は、一覧の物だけを次の仕事（hozon_kb・hozon_build）が確かめてから受け取り、保存する（scripts/uketoru.py）。
+#   ・4つの仕事は同じ版から始める（途中でほかの人が直した資料を、古い物で上書きしないため）
+#   ・部品は版と中身の印で固定（scripts/requirements-kb.txt）。使う道具（uses:）はコミット番号で固定
 name: shiso-kb
 
 on:
@@ -18,7 +23,7 @@ on:
   workflow_dispatch:           # 手動実行も可能（Actionsタブから）
 
 permissions:
-  contents: write
+  contents: read    # ★書き込めるのは、保存する仕事だけ
 
 concurrency:
   group: shiso-kb
@@ -32,37 +37,95 @@ jobs:
     name: 行政案内
     runs-on: ubuntu-latest
     timeout-minutes: 200
+    outputs:
+      steps: ${{ toJSON(steps) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262    # v4.4.0（版をコミット番号で固定。2026-12-28）
+        with:
+          persist-credentials: false
       - name: 行政案内を集める（市公式サイト・全文＋表＋添付）
         id: kb
         continue-on-error: true    # ★失敗・時間切れでも、下の知らせの段まで進む
         timeout-minutes: 180       # 実測 72分(8/23)→84分(11/29)。伸びても収まるように倍の余裕
         run: python3 scripts/build_shiso_kb.py    # 上限は道具の側の8000件（2026-12-24。3000件で打ち切ると件数の歯止めで落ちる）
-      - name: 変化があればコミット（行政案内）
-        id: hozon
+      - name: 集めた資料をまとめる
+        id: matomeru
         if: always()
         run: |
+          # ★受け渡しの置き場は外から見えるので、ここでも個人の携帯番号を伏せる。落ちたら渡さない
+          python3 scripts/bango_fuseru.py $(python3 scripts/uketoru.py --ichiran kb)
+          python3 scripts/uketoru.py --matomeru kb okuri
+      - name: 保存する仕事へ渡す
+        if: always() && steps.matomeru.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9    # v7.0.2
+        with:
+          name: kb
+          path: okuri
+          retention-days: 1
+          if-no-files-found: error
+
+  hozon_kb:
+    name: 行政案内を保存
+    needs: kb
+    if: always()                   # ★集める仕事が落ちても、知らせの段まで動かす
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.han.outputs.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262    # v4.4.0（版をコミット番号で固定。2026-12-28）
+        with:
+          ref: ${{ github.sha }}
+      - name: 集めた資料を受け取る
+        id: uketori
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333    # v8.0.2
+        with:
+          name: kb
+          path: ${{ runner.temp }}/okuri
+      - name: 受け取った資料の確かめ
+        id: tashikame
+        if: steps.uketori.outcome == 'success'
+        continue-on-error: true    # ★断った物があっても、ほかは保存する
+        run: python3 scripts/uketoru.py --uketoru kb "$RUNNER_TEMP/okuri"
+      - name: 変化があればコミット（行政案内）
+        id: hozon
+        if: always()    # ★どれかが失敗しても、取れた分は必ず保存する
+        run: |
           # ★個人の携帯番号を伏せてから保存する（2026-12-24）。落ちたら保存しない
-          python3 scripts/bango_fuseru.py shiso_kb.json
-          git add -A shiso_kb.json data_src/kensuu.json
+          MONO=$(python3 scripts/uketoru.py --ichiran kb)
+          python3 scripts/bango_fuseru.py $MONO
+          git add -A $MONO
           python3 scripts/hozon.py 'data: 行政案内を自動更新'    # ★届いたかを確かめ、届かなければ失敗で終わる（2026-12-24）
+      - name: 保存した版を次の仕事へ伝える
+        id: han
+        if: always()
+        run: |
+          git fetch -q origin main
+          if git merge-base --is-ancestor HEAD FETCH_HEAD; then echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"; fi
       - name: 取り込めなかったものがあれば知らせる（行政案内）
         if: always()
         env:
           STEPS: ${{ toJSON(steps) }}
+          ATSUME: ${{ needs.kb.outputs.steps }}
+          ATSUME_KEKKA: ${{ needs.kb.result }}
         run: python3 scripts/kb_failures.py
 
   build:
     name: そのほかの資料
-    needs: kb
+    needs: hozon_kb
     if: always()                   # ★行政案内が取れなくても、ほかの資料は取り直す
     runs-on: ubuntu-latest
     timeout-minutes: 330
+    outputs:
+      steps: ${{ toJSON(steps) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262    # v4.4.0（版をコミット番号で固定。2026-12-28）
         with:
-          ref: main                # ★先の仕事が保存した新しい shiso_kb.json を読む（起動時の版ではなく）
+          ref: ${{ needs.hozon_kb.outputs.sha || github.sha }}    # ★先の仕事が保存した新しい shiso_kb.json を読む
+          persist-credentials: false
       - name: PDFを画像にする道具（ごみカレンダー用）
         run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
       - name: 観光スポットを集める（観光協会公式ガイド）
@@ -80,8 +143,11 @@ jobs:
         continue-on-error: true
         timeout-minutes: ${{ fromJSON(env.STEP_MIN) }}    # ★1つの取り込みが失敗しても、他の収集結果は捨てない
         run: python3 scripts/build_shiso_reiki.py
-      - name: PDFの表を読む道具を入れる
-        run: python3 -m pip install --quiet pdfplumber
+      - name: PDFと表計算を読む道具を入れる（版は固定）
+        id: dougu
+        continue-on-error: true    # ★入らなくても、道具の要らない資料は集める
+        run: |
+          python3 -m pip install --quiet --require-hashes --only-binary :all: -r scripts/requirements-kb.txt
       - name: 主要PDFの中身を文章にする（手引き・しおり・時刻表）
         id: pdf
         continue-on-error: true
@@ -108,8 +174,6 @@ jobs:
         continue-on-error: true
         timeout-minutes: ${{ fromJSON(env.STEP_MIN) }}    # ★当番医は毎月変わる。ここが止まると命に関わる案内が古びる
         run: python3 scripts/build_shiso_iryo.py
-      - name: 表計算を読む道具（人口の統計はExcelで出ている）
-        run: python3 -m pip install --quiet xlrd openpyxl
       - name: 人口の移り変わりを作る（市公式「年度別人口統計」）
         id: jinko
         continue-on-error: true
@@ -200,16 +264,67 @@ jobs:
         continue-on-error: true
         timeout-minutes: ${{ fromJSON(env.STEP_MIN) }}
         run: python3 scripts/shiryo_ichiran.py
-      - name: 変化があればコミット
+      - name: 集めた資料をまとめる
+        id: matomeru
+        if: always()
+        run: |
+          # ★受け渡しの置き場は外から見えるので、ここでも個人の携帯番号を伏せる。落ちたら渡さない
+          python3 scripts/bango_fuseru.py $(python3 scripts/uketoru.py --ichiran build)
+          python3 scripts/uketoru.py --matomeru build okuri
+      - name: 保存する仕事へ渡す
+        if: always() && steps.matomeru.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9    # v7.0.2
+        with:
+          name: build
+          path: okuri
+          retention-days: 1
+          if-no-files-found: error
+
+  hozon_build:
+    name: そのほかの資料を保存
+    needs: [hozon_kb, build]
+    if: always()                   # ★集める仕事が落ちても、知らせの段まで動かす
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.han.outputs.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262    # v4.4.0（版をコミット番号で固定。2026-12-28）
+        with:
+          ref: ${{ needs.hozon_kb.outputs.sha || github.sha }}
+      - name: 集めた資料を受け取る
+        id: uketori
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333    # v8.0.2
+        with:
+          name: build
+          path: ${{ runner.temp }}/okuri
+      - name: 受け取った資料の確かめ
+        id: tashikame
+        if: steps.uketori.outcome == 'success'
+        continue-on-error: true    # ★断った物があっても、ほかは保存する
+        run: python3 scripts/uketoru.py --uketoru build "$RUNNER_TEMP/okuri"
+      - name: 変化があればコミット（そのほかの資料）
         id: hozon
         if: always()    # ★どれかが失敗しても、取れた分は必ず保存する
         run: |
           # ★個人の携帯番号を伏せてから保存する（2026-12-24）。落ちたら保存しない
-          python3 scripts/bango_fuseru.py shiso_kanko.json shiso_gomi.json shiso_reiki.json shiso_pdf.json shiso_shisetsu.json shiso_bunka.json shiso_iryo.json shiso_jinko.json shiso_koho.json shiso_yosan.json shiso_matsuri.json shiso_faq.json shiso_gikai.json shiso_bunkazai.json shiso_gakko.json shiso_gyousei.json shiso_kihon.json shiso_gikaidayori.json shiso_shinbyoin.json shiso_josei.json shiso_soudan.json shiso_kokyo.json shiso_access.json shiso_tesuryo.json shiryo_ichiran.json
-          git add -A shiso_kanko.json shiso_gomi.json shiso_reiki.json shiso_pdf.json shiso_shisetsu.json shiso_bunka.json shiso_iryo.json shiso_jinko.json shiso_koho.json shiso_yosan.json shiso_matsuri.json shiso_faq.json shiso_gikai.json shiso_bunkazai.json shiso_gakko.json shiso_gyousei.json shiso_kihon.json shiso_gikaidayori.json shiso_shinbyoin.json shiso_josei.json shiso_soudan.json shiso_kokyo.json shiso_access.json shiso_tesuryo.json shiryo_ichiran.json gomi_cal data_src/kensuu.json
+          MONO=$(python3 scripts/uketoru.py --ichiran build)
+          python3 scripts/bango_fuseru.py $MONO
+          git add -A $MONO gomi_cal
           python3 scripts/hozon.py 'data: 観光・ごみカレンダー・例規ほかの資料を自動更新'    # ★届いたかを確かめ、届かなければ失敗で終わる（2026-12-24）
-      - name: 取り込めなかったものがあれば知らせる
+      - name: 保存した版を次の仕事へ伝える
+        id: han
+        if: always()
+        run: |
+          git fetch -q origin main
+          if git merge-base --is-ancestor HEAD FETCH_HEAD; then echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"; fi
+      - name: 取り込めなかったものがあれば知らせる（そのほかの資料）
         if: always()
         env:
           STEPS: ${{ toJSON(steps) }}
+          ATSUME: ${{ needs.build.outputs.steps }}
+          ATSUME_KEKKA: ${{ needs.build.result }}
         run: python3 scripts/kb_failures.py

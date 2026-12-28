@@ -36,16 +36,30 @@ def 知らせの文(steps, 表):
     保存 = not 落ちた段({'hozon': 段}, 表)
     # くわしい理由は、保存の道具（hozon.py）が書き残した文を使う。無ければ、伏せる段などで先に落ちた時
     出 = [] if 保存 else ['★' + ((段.get('outputs') or {}).get('bun') or '保存できませんでした。取り直した資料は1つも公開に届いていません')]
+    # 受け取りの段が書き残した、断った資料の名前
+    出 += [(段['outputs'] or {}).get('bun') for k, 段 in (steps or {}).items()
+          if k != 'hozon' and (段 or {}).get('outcome') == 'failure' and (段.get('outputs') or {}).get('bun')]
     if 落ち:
         出.append('取り込めなかった資料: ' + '・'.join(落ち) + ('（ほかの資料は保存済み）' if 保存 else ''))
     return '／'.join(出)
 
 
+途中 = 'atsume_shigoto'
+
+
+def 合わせる(保存側, 集める側, 結果):
+    steps = {**json.loads(集める側 or '{}'), **json.loads(保存側 or '{}')}
+    if 結果 and 結果 != 'success':
+        steps[途中] = {'outcome': 'failure'}
+    return steps
+
+
 def main():
     if '--self' in sys.argv:
         return 自己検査()
-    steps = json.loads(os.environ.get('STEPS') or '{}')
-    表 = 名前の表(open(WF, encoding='utf-8').read())
+    # ★集める仕事と保存する仕事を分けた（2026-12-28）。集める側の段の結果は ATSUME、その仕事全体の結果は ATSUME_KEKKA で届く
+    steps = 合わせる(os.environ.get('STEPS'), os.environ.get('ATSUME'), os.environ.get('ATSUME_KEKKA'))
+    表 = {**名前の表(open(WF, encoding='utf-8').read()), 途中: '集める仕事が途中で止まった'}
     文 = 知らせの文(steps, 表)
     if 文:
         print('::error::' + 文)
@@ -76,12 +90,21 @@ def 自己検査():
         ('取り込みだけの失敗は、ほかは保存済みと知らせる', {'kb': 敗, 'hozon': 成}, '（ほかの資料は保存済み）', '保存できません'),
         ('保存の失敗は、公開に届いていないと知らせる', {'kb': 成, 'hozon': 敗}, '1つも公開に届いていません', '保存済み'),
         ('一部だけ残した時は、保存の道具が書いた理由を知らせる', {'kb': 成, 'hozon': {'outcome': 'failure', 'outputs': {'bun': '前のまま残した資料: a.json'}}}, '前のまま残した資料: a.json', '1つも'),
+        ('受け取りを断った時は、断った資料の名前も知らせる', {'uketoru': {'outcome': 'failure', 'outputs': {'bun': '断った物: a.json'}}, 'hozon': 成}, '断った物: a.json', '1つも'),
         ('両方の失敗でも、保存済みと言わない', {'kb': 敗, 'hozon': 敗}, '行政案内を集める', '保存済み'),
     ]:
         文 = 知らせの文(steps, 表)
         ok = 有 in 文 and 無 not in 文 and bool(文) == bool(有)
         落 += 0 if ok else 1
         print(('合格' if ok else '不合格') + '｜' + 名 + ('' if ok else '｜実際: ' + 文))
+    for 名, 集, 結, 期待 in [
+        ('集める仕事の失敗も、保存する仕事の知らせに出る', '{"jinko":{"outcome":"failure"}}', 'success', ['jinko']),
+        ('集める仕事が時間切れで、結果が届かなくても知らせる', '', 'cancelled', [途中]),
+        ('集める仕事が成功なら何も足さない', '{"jinko":{"outcome":"success"}}', 'success', []),
+    ]:
+        got = 落ちた段(合わせる('{"hozon":{"outcome":"success"}}', 集, 結), {})
+        落 += 0 if got == 期待 else 1
+        print(('合格' if got == 期待 else '不合格') + '｜' + 名)
     # 本物のワークフローで、続けて失敗しても進む段（continue-on-error）全部に名前が引けるか
     text = open(WF, encoding='utf-8').read()
     表 = 名前の表(text)

@@ -68,7 +68,10 @@ def run(job):
     # 変換（Mac の hls_encode.sh と同じ作り）
     for v in ('v0', 'v1', 'v2'): os.makedirs('out/' + v, exist_ok=True)
     t1 = time.time()
-    subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'warning', '-stats', '-y', '-i', 'src.bin',
+    # 動画の形だけを開く（2026-12-28 安全の点検 21番）。動画に見せかけた一覧の文を渡されて、
+    # 変換する機械の中のファイルやよその住所を読まされないように
+    形 = ['-protocol_whitelist', 'file,pipe', '-format_whitelist', 'mov,matroska,mpegts,mpeg,avi,asf']
+    subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'warning', '-stats', '-y', *形, '-i', 'src.bin',
         '-filter_complex', '[0:v:0]split=3[a][b][c];[b]scale=-2:720:flags=lanczos[b2];[c]scale=-2:480:flags=lanczos[c2]',
         '-map', '[a]', '-c:v:0', 'libx264', '-b:v:0', '5000k', '-maxrate:v:0', '5350k', '-bufsize:v:0', '7500k',
         '-map', '[b2]', '-c:v:1', 'libx264', '-b:v:1', '2800k', '-maxrate:v:1', '3000k', '-bufsize:v:1', '4200k',
@@ -83,9 +86,9 @@ def run(job):
     print('変換: %.1f秒' % (time.time() - t1))
     # 見本の絵（管理アプリの一覧に出す）：動画の1割の所の1コマ。作れなくても変換は失敗にしない
     try:
-        dur = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', 'src.bin'],
+        dur = float(subprocess.run(['ffprobe', '-v', 'error', *形, '-show_entries', 'format=duration', '-of', 'csv=p=0', 'src.bin'],
                                    capture_output=True, text=True, check=True).stdout.strip() or 0)
-        subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-ss', '%.2f' % (dur * 0.1), '-i', 'src.bin',
+        subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-ss', '%.2f' % (dur * 0.1), *形, '-i', 'src.bin',
                         '-frames:v', '1', '-vf', 'scale=640:-2', '-q:v', '3', 'out/thumb.jpg'], check=True)
     except Exception as e:
         print('見本の絵は作れなかった:', e)

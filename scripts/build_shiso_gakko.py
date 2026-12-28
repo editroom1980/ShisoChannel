@@ -29,7 +29,7 @@ def 市の学校一覧():
                   ("https://www.city.shiso.lg.jp/shisetsu/ninteikodomoen/index.html", "こども園"),
                   ("https://www.city.shiso.lg.jp/shisetsu/youtien/index.html", "幼稚園")]:
         try:
-            r = subprocess.run(["curl", "-sL", "--max-time", "40", "-A",
+            r = subprocess.run(["curl", "-sL", "--proto", "=https", "--proto-redir", "=https", "--max-time", "40", "-A",
                                 "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", u],
                                capture_output=True)
             h = r.stdout.decode("utf-8", "replace")

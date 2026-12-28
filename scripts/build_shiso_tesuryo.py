@@ -9,6 +9,7 @@
 ★この表は2列組み（左：戸籍証明書等／右：住民票等・印鑑登録）。
   文字の並び順で読むと、種類と金額の対応が崩れる。
 """
+import ikisaki; ikisaki.限る('www.city.shiso.lg.jp')    # 行き先の門番：決めたサイトだけ開く（2026-12-28 安全の点検 19番）
 import json, pathlib, re, ssl, subprocess, sys, urllib.request
 import certifi
 

@@ -21,6 +21,7 @@
   macOS: scripts/pdf2png.swift（CoreGraphics。sipsは1枚目しか変換できないため不可）
   Linux(GitHub Actions): pdftoppm（poppler-utils）
 """
+import ikisaki; ikisaki.限る('www.city.shiso.lg.jp')    # 行き先の門番：決めたサイトだけ開く（2026-12-28 安全の点検 19番）
 import time
 import sys as _sys, os as _os
 _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))

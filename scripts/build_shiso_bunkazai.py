@@ -12,6 +12,7 @@
 ★表は列の位置（x座標）で分ける。文字の並び順だけで読むと、
   名称の欄に員数や類型が混ざる（ごみの分別表で同じ失敗をしている）。
 """
+import ikisaki; ikisaki.限る('www.city.shiso.lg.jp')    # 行き先の門番：決めたサイトだけ開く（2026-12-28 安全の点検 19番）
 import json, pathlib, re, subprocess, ssl, sys, urllib.request
 import certifi
 
