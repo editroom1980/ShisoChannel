@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>プライバシーポリシー | しそチャンNET</title>
 <link rel="stylesheet" href="sub-lab.css?v=5.06">
+<style>@media(max-width:340px){.topbar-ttl{letter-spacing:.08em}}</style><!-- 幅320で題の終わりが「…」になるので、字の間だけ詰める -->
 <script>
 /* ダウンロード版（iPhone）の中で開いた時だけ：このページの地は緑なので、アプリ側の上下の帯も緑にしてもらう（2026-11-26）。
    本体のページで色を変えていても、ここだけ帯が選んだ色のまま残らないように。本体に戻ると本体が今の色を伝え直す */
@@ -66,7 +67,8 @@ Google Play・App Store で配信するアプリに<span class="nb">当てはま
 この符号から、あなたが誰であるかが分かる<span class="nb">ことはありません。</span></p>
 <p>設定で「新番組のお知らせ」を入れた端末については、
 通知を届けるための宛先（端末の通知の仕組みが発行する、文字の並び）を保存しています。
-この宛先から、お名前や連絡先が分かる<span class="nb">ことはありません。</span></p>
+この宛先から、お名前や連絡先が分かる<span class="nb">ことはありません。</span>
+アイコンに数字を出すため、まだ見ていない新番組の数も、宛先と一緒に<span class="nb">預かります。</span></p>
 
 <p>設定の「ご意見・ご感想を送る」「動画・写真を投稿する」「動画の修正を依頼する」は、
 しそチャンNETの投稿ページか、Googleフォームのページを<span class="nb">開きます。</span>
@@ -76,6 +78,13 @@ Google Play・App Store で配信するアプリに<span class="nb">当てはま
 写真に記録された撮影場所の情報は、送る前に外します。動画は<span class="nb">そのまま届きます。</span>
 いたずらを防ぐため、送られた回数を、
 その日だけの符号で<span class="nb">数えています。</span></p>
+<p><b>お名前とご連絡先は、いただいてから1年で<span class="nb">消します。</span></b>
+文章と写真・動画は、番組づくりのために<span class="nb">残すことがあります。</span></p>
+
+<p>Android版を試していただいているテスターの方には、アプリの中で<span class="nb">アンケートを</span><span class="nb">お願いしています。</span>
+答え（年代や、自由に書いていただいた文を含みます）と、端末の機種・Androidの版・画面の大きさ・通信の種類・アプリの版を<span class="nb">記録します。</span>
+お名前やご連絡先は<span class="nb">お聞きしません。</span>
+<b>答えは、いただいてから1年以内に<span class="nb">消します。</span></b></p>
 </section>
 
 <section class="card">
@@ -85,6 +94,7 @@ Google Play・App Store で配信するアプリに<span class="nb">当てはま
   <li>バナーの数：スポンサーに回数をお知らせする<span class="nb">ための集計だけに使います</span></li>
   <li>通知の宛先：新番組のお知らせを届けるため<span class="nb">だけに使います</span></li>
   <li>フォームの内容：お返事と、番組づくり・修正のため<span class="nb">だけに使います</span></li>
+  <li>アンケートの答え：アプリの直しのため<span class="nb">だけに使います</span></li>
 </ul>
 <p>取得した情報を、一人ひとりに合わせた広告に<span class="nb">使ったり、</span>第三者へ販売・提供したりする<span class="nb">ことはありません。</span></p>
 </section>
@@ -93,20 +103,23 @@ Google Play・App Store で配信するアプリに<span class="nb">当てはま
 <h2>5. 情報を預けている先</h2>
 <p>次のサービスに、情報の保存や配信を<span class="nb">任せています。</span></p>
 <ul class="dots">
-  <li><b>Google（Firestore）</b>：視聴の<span class="nb">記録の保存</span></li>
+  <li><b>Google（Firestore）</b>：視聴の記録と、アンケートの<span class="nb">答えの保存</span></li>
   <li><b>Cloudflare</b>：通知の宛先と、投稿ページから送っていただいた内容の保存、映像の一部の配信。
   配信のために、Cloudflare社が通信に必要な情報（IPアドレスなど）を取得する<span class="nb">場合があります</span></li>
   <li><b>GitHub（GitHub Pages）</b>：このページとアプリの画面の配信。
   配信のために、GitHub社が通信に必要な情報（IPアドレスなど）を取得する<span class="nb">場合があります</span></li>
   <li><b>YouTube（Google）</b>：映像の再生に使用しているため、YouTube側でも情報が取得される<span class="nb">場合があります</span>。
-  詳しくは<a href="https://policies.google.com/privacy?hl=ja">Googleのプライバシーポリシー</a>を<span class="nb">ご確認ください</span></li>
+  詳しくは<a href="https://policies.google.com/privacy?hl=ja"><span class="nb">Googleの</span><span class="nb">プライバシー</span><span class="nb">ポリシー</span></a>を<span class="nb">ご確認ください</span></li>
 </ul>
 <ul class="dots">
   <li><b>Google（Googleフォーム）</b>：フォームに書いていただいた内容の<span class="nb">受け取り</span></li>
   <li><b>Apple・Google（通知の配達）</b>：新番組のお知らせを端末へ届けるため、通知の宛先とお知らせの文を、
   端末の通知の仕組み（Appleの通知サービス、GoogleのFirebase Cloud Messagingなど）に<span class="nb">渡します</span></li>
+  <li><b>気象庁・Google（Google Fonts）</b>：警報や注意報と、文字の形を読み込むため、端末から直接つなぎます。
+  つないだ相手に、通信に必要な情報（IPアドレスなど）が<span class="nb">伝わります</span></li>
+  <li><b>Instagram（Meta）</b>：スポンサーのInstagramをアプリの中で開いた時だけ、端末から直接つなぎます。Instagram側でも情報が取得される<span class="nb">場合があります</span></li>
   <li><b>Google（Gemini）</b>：テレビ版で声で質問したとき、文字にした質問を、答えを作るために<span class="nb">送ります。</span>
-  運営者は質問の内容を集めていません。Google側での扱いは、上の<span class="nb">Googleのプライバシーポリシーに従います</span></li>
+  運営者は質問の内容を集めていません。Google側での扱いは、上のGoogleの<span class="nb">プライバシーポリシーに</span><span class="nb">従います</span></li>
 </ul>
 </section>
 
@@ -114,7 +127,9 @@ Google Play・App Store で配信するアプリに<span class="nb">当てはま
 <h2>6. 消し方・止め方</h2>
 <ul class="dots">
   <li>アプリの記録を消す（ブラウザの保存データ、またはアプリのデータを消す）と、端末ごとの符号も消えます。以後は別の端末として<span class="nb">数えられます</span></li>
-  <li>新番組のお知らせを止めると、通知の宛先はすぐに<span class="nb">削除されます</span></li>
+  <li>新番組のお知らせを止めると、通知の宛先はすぐに<span class="nb">削除されます。</span>
+  通信がつながっていない時は、次にアプリを<span class="nb">開いた時に削除されます</span></li>
+  <li>送っていただいた投稿やアンケートの答えを消してほしい時は、下のお問い合わせから<span class="nb">お知らせください</span></li>
 </ul>
 </section>
 
@@ -131,7 +146,7 @@ Google Play・App Store で配信するアプリに<span class="nb">当てはま
 
 <section class="card">
 <h2>9. お問い合わせ</h2>
-<p>アプリの設定画面にある<b>「ご意見・ご感想を送る」</b>から<span class="nb">お願いいたします。</span></p>
+<p>アプリの設定画面にある<b><span class="nb">「ご意見・</span><span class="nb">ご感想を送る」</span></b>から<span class="nb">お願いいたします。</span></p>
 </section>
 
 </div><!-- /cols -->
