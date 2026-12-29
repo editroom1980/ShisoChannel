@@ -140,14 +140,14 @@ input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;font
   <div class="f" data-for="post" id="f-date"><label for="date">撮影した日<span class="op">任意</span></label><input id="date" type="date"></div>
   <div class="f"><label for="name"><span id="l-name"></span><span class="op">任意</span></label><input id="name" maxlength="50" autocomplete="name"></div>
   <div class="f"><label for="contact">ご連絡先<span class="op">任意</span></label><input id="contact" maxlength="200" autocomplete="email" placeholder="メールか電話番号"></div>
-  <div class="f" data-for="post" id="f-agree"><label class="ag"><input type="checkbox" id="agree"><span><b>番組で使うことに同意します</b><span><i class="p">自分で撮ったものに限ります。</i><i class="p">人が写っていれば、</i><i class="p">了解を得てください。</i></span></span></label><div class="er" hidden></div></div>
+  <div class="f" data-for="post" id="f-agree"><label class="ag"><input type="checkbox" id="agree"><span><b>番組で使うことに同意します</b><span><i class="p">自分で撮ったものに限ります。</i><i class="p">人が写っている場合は、</i><i class="p">その方の了解を得てください。</i></span></span></label><div class="er" hidden></div></div>
 </section>
 </fieldset>
 
 <section class="card" id="prog-card" hidden aria-live="polite"><div class="pg"><span id="pt"></span><span id="pp"></span></div><div class="bar"><i id="pb"></i></div><div class="cnt"><span class="p">送り終わるまで、</span><span class="p">この画面を開いたままにしてください。</span></div></section>
 <section class="card" id="ng-card" hidden role="alert"><div class="er" id="ng" style="margin:0;font-size:15px"></div></section>
 <button type="button" class="go" id="go">送る</button>
-<p class="say"><span class="p">お名前とご連絡先は、</span><span class="p">お返事と番組づくりだけに使います。</span><br><a href="terms.html">ご利用にあたって</a><a href="privacy.html">プライバシーポリシー</a></p>
+<p class="say"><span class="p">お名前とご連絡先は、</span><span class="p">お返事と番組づくりにだけ使います。</span><br><a href="terms.html">ご利用にあたって</a><a href="privacy.html">プライバシーポリシー</a></p>
 </div>
 
 <div id="done" hidden>
@@ -165,7 +165,7 @@ var LIM={n:10,total:500*1048576,photo:15*1048576,edge:3840};   // 受付係（wo
 var K={
   post:{h:'動画・写真を投稿する',l:'宍粟市の景色や行事、｜身近な出来事を｜募集しています。',t:'どんな動画・写真ですか',ph:'例：最上山の紅葉です',n:'お名前（ペンネームでも可）',d:'ありがとうございます。<br>番組づくりの参考にします。'},
   opinion:{h:'ご意見・ご感想を送る',l:'番組やアプリについてお聞かせください。',t:'ご意見・ご感想',ph:'',n:'お名前',d:'ありがとうございます。<br>大切に読ませていただきます。'},
-  fix:{h:'動画の修正を依頼する',l:'内容の誤りや、｜写り込みを消してほしい時など。',t:'修正してほしい内容',ph:'例：車の番号を隠してほしい',n:'お名前',d:'ありがとうございます。<br>確認して対応します。'}
+  fix:{h:'動画の修正を依頼する',l:'内容の誤りの修正や、｜写り込みの削除を｜ご希望の時など。',t:'修正してほしい内容',ph:'例：車の番号を隠してほしい',n:'お名前',d:'ありがとうございます。<br>確認して対応します。'}
 };
 function ph(t){ return String(t).split('｜').map(function(x){ return '<span class="p">'+x.replace(/[&<>"]/g,function(c){return '&#'+c.charCodeAt(0)+';';})+'</span>'; }).join(''); }
 var el=function(i){return document.getElementById(i);}, Q=new URLSearchParams(location.search);
@@ -222,10 +222,10 @@ function addFiles(list){
     if(items.some(function(i){ return i.file.name===f.name&&i.file.size===f.size&&i.file.lastModified===f.lastModified; })) return;   // 同じ物を2回選んだ
     var it={id:++seq,file:f,v:v,st:'read'}; items.push(it);
     chain=chain.then(function(){ if(items.indexOf(it)<0) return; return (v?headOk(f).then(function(y){ if(!y) throw 0; return readVideo(it); }):readPhoto(it)).then(function(){ it.st='ok'; if(it.thumb) it.url=URL.createObjectURL(it.thumb); },function(){ it.st='bad'; }).then(function(){
-      if(it.st==='bad'){ items=items.filter(function(x){return x!==it;}); draw(); lost.push('「'+f.name.slice(0,40)+'」'); mark(el('f-files'),lost.join('')+'は、｜'+(v?'受け取れない形の動画です。｜スマホで撮った動画（MP4・MOV）を｜選んでください。':'読めませんでした。｜別の写真を選んでください。')); return; } draw(); }); });
+      if(it.st==='bad'){ items=items.filter(function(x){return x!==it;}); draw(); lost.push('「'+f.name.slice(0,40)+'」'); mark(el('f-files'),lost.join('')+'は、｜'+(v?'受け取れない形式の動画です。｜スマホで撮った動画（MP4・MOV）を｜選んでください。':'読み込めませんでした。｜別の写真を選んでください。')); return; } draw(); }); });
   });
   draw();
-  mark(el('f-files'),big?'動画は合わせて500MBまでです。｜大きい動画は、｜ギガファイル便などの住所を｜下の説明に書いてください。':over?'一度に送れるのは10個までです。｜残りは、｜送り終えてから続けて送れます。':'');
+  mark(el('f-files'),big?'動画は合わせて500MBまでです。｜大きい動画は、｜ギガファイル便などに預けて、｜そのURLを｜「どんな動画・写真ですか」に｜書いてください。':over?'一度に送れるのは10個までです。｜残りは、｜送り終えてから続けて送れます。':'');
 }
 function mmss(s){ return Math.floor(s/60)+':'+('0'+s%60).slice(-2); }
 function tile(it,x){ return '<div class="it'+(x?'':' ok')+'">'+(it.url?'<img src="'+it.url+'" alt="">':'<div class="ld">'+(it.st==='read'?'読み込み中':'動画')+'</div>')+(it.v&&it.st==='ok'?'<span class="vd">'+(it.sec!=null?mmss(it.sec):'動画')+'</span>':'')+(x?'<button type="button" class="x" data-x="'+it.id+'" aria-label="この'+(it.v?'動画':'写真')+'を外す"></button>':'')+'</div>'; }
@@ -262,7 +262,7 @@ function xhr(m,path,body,type,prog){
 }
 function again(fn,t){ t=t||1; return fn().then(function(r){ if(r.s>=500&&r.s!==503&&r.s!==507) throw new Error('sv'); return r; }).catch(function(e){ if(t>=4||(e.message!=='net'&&e.message!=='sv')) throw e; return new Promise(function(o){ setTimeout(o,[0,1000,3000,6000][t]); }).then(function(){ return again(fn,t+1); }); }); }
 function say(t,r){ el('pt').textContent=t; el('pp').textContent=Math.floor(r*100)+'%'; el('pb').style.width=(r*100)+'%'; }
-var WHY={403:'この画面からは送れませんでした。｜アプリを開き直して、｜もう一度送ってください。',400:'受け付けられない内容が｜ありました。｜書いた内容を確かめて、｜もう一度送ってください。',sv:'ただいま受け付けられません。｜少し待って、｜「もう一度送る」を押してください。',429:'今日の受け付けの回数を超えました。｜明日、もう一度送ってください。',507:'ただいま、受け取りの場所が｜いっぱいです。｜日をあけて、｜もう一度送ってください。',413:'大きすぎて送れません。｜動画を減らして、｜もう一度送ってください。',415:'写真か動画として読めない物が｜入っています。｜選び直してください。'};
+var WHY={403:'この画面からは送れませんでした。｜アプリを開き直して、｜もう一度送ってください。',400:'受け付けられない内容が｜ありました。｜書いた内容を確かめて、｜もう一度送ってください。',sv:'ただいま受け付けられません。｜少し待って、｜「もう一度送る」を押してください。',429:'今日送れる回数を超えました。｜明日、もう一度送ってください。',507:'ただいま、投稿の保存場所が｜いっぱいです。｜日をあらためて、｜もう一度送ってください。',413:'大きすぎて送れません。｜動画を減らして、｜もう一度送ってください。',415:'写真か動画として読めない物が｜入っています。｜選び直してください。'};
 function send(){
   if(busy||!check()) return; busy=true; el('ng-card').hidden=true; el('fs').disabled=true; el('seg').querySelectorAll('button').forEach(function(b){b.disabled=true;}); el('go').hidden=true; el('prog-card').hidden=false; say('準備しています',0);
   el('prog-card').scrollIntoView({block:'center',behavior:'smooth'});
@@ -295,7 +295,7 @@ function send(){
     var m=e&&e.message; if(m==='503') m='sv'; if(m!=='net'&&m!=='sv') up=null;   // 断られた時は、次は初めから。通信切れと受付係の不調（sv）は、送り終えた分の続きから
     if(m==='lost'){ el('f-files').scrollIntoView({block:'center',behavior:'smooth'}); }
     if(m==='nofile') mark(el('f-files'),'写真か動画を選んでください。');
-    el('ng').innerHTML=ph(WHY[m]||(m==='net'?'通信が切れて、送れませんでした。｜電波のよい所で、｜「もう一度送る」を押してください。':m==='nofile'?'写真か動画を選んでください。':m==='lost'?lost.join('')+'が｜読めなかったので、｜まだ送っていません。｜残りだけでよければ、｜「もう一度送る」を押してください。':'送れませんでした。｜少し待って、｜「もう一度送る」を押してください。')); el('ng-card').hidden=false; el('go').textContent='もう一度送る';
+    el('ng').innerHTML=ph(WHY[m]||(m==='net'?'通信が切れて、送れませんでした。｜電波のよい所で、｜「もう一度送る」を押してください。':m==='nofile'?'写真か動画を選んでください。':m==='lost'?lost.join('')+'が｜読み込めなかったので、｜まだ送っていません。｜残りだけを送る時は、｜「もう一度送る」を押してください。':'送れませんでした。｜少し待って、｜「もう一度送る」を押してください。')); el('ng-card').hidden=false; el('go').textContent='もう一度送る';
   }).then(function(){ busy=false; if(lock) lock.release(); el('fs').disabled=false; el('seg').querySelectorAll('button').forEach(function(b){b.disabled=false;}); el('prog-card').hidden=true; el('go').hidden=false; });
 }
 function finish(use){

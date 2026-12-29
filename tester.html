@@ -96,13 +96,13 @@ body.is-ios .lead{display:none;}
 <div class="wrap">
   <div class="logo">しそチャン<em>NET</em></div>
   <h1>アプリの<span class="nb">テストに参加する</span></h1>
-  <p class="lead"><span class="nb">メールを1通送って、</span><span class="nb">届いたメールの</span><span class="nb">ボタンを押すだけです。</span></p>
+  <p class="lead"><span class="nb">メールを1通送って、</span><span class="nb">届いたメールの</span><span class="nb">リンクを押すだけです。</span></p>
 
   <!-- iPhone で開いた人には、ここだけを見せる -->
   <div class="ios">
     <div class="box">
       <h2><span class="nb">iPhone では</span><span class="nb">参加できません</span></h2>
-      <p><span class="nb">このテストは</span><span class="nb">Android のスマホだけが</span><span class="nb">対象です。</span><br><span class="nb">お気持ちだけ、</span><span class="nb">ありがとうございます。</span></p>
+      <p><span class="nb">このテストは</span><span class="nb">Android のスマホだけが</span><span class="nb">対象です。</span><br><span class="nb">ご関心をお寄せいただき、</span><span class="nb">ありがとうございます。</span></p>
     </div>
   </div>
 
@@ -116,7 +116,7 @@ body.is-ios .lead{display:none;}
       <p class="then"><span class="nb">メールの画面が開きます。</span><span class="nb">文はもう入っているので、</span><span class="nb">そのまま右上の</span><span class="nb"><span class="key"><svg class="plane" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.1 15 12 3.4 13.9z"/></svg> 紙飛行機の印</span> を</span><span class="nb">押して送ります。</span></p>
       <div class="tip"><span class="nb">いただいたアドレスは、</span><span class="nb">テストの登録と</span><span class="nb">その連絡にだけ使います。</span></div>
       <div class="tip"><b>メールの画面が開かないとき</b><br><span class="nb">下のアドレスに、</span><span class="nb">スマホの Gmail から</span><span class="nb">「テスター参加」と</span><span class="nb">送ってください。</span>
-        <span class="addr"><code id="addr">info@shisochan.net</code><button class="copy" id="copy" type="button">写す</button></span>
+        <span class="addr"><code id="addr">info@shisochan.net</code><button class="copy" id="copy" type="button">コピー</button></span>
         <span class="inapp"><br><span class="nb">Instagram などの中で</span><span class="nb">開いているときは、</span><span class="nb">右上の <span class="key">︙</span> から</span><span class="nb">ブラウザで開き直すと、</span><span class="nb">開くことがあります。</span></span>
       </div>
     </section>
@@ -149,7 +149,7 @@ body.is-ios .lead{display:none;}
     <div class="done">
       <h2>これで完了です</h2>
       <p><span class="nb">ときどき開いて</span><span class="nb">番組を見ていただけると</span><span class="nb">助かります。</span></p>
-      <p class="then"><span class="nb">アイコンが見えないときは、</span><span class="nb">画面を下から上へ</span><span class="nb">払い上げると、</span><span class="nb">アプリの一覧にあります。</span></p>
+      <p class="then"><span class="nb">アイコンが見えないときは、</span><span class="nb">画面を下から上へ</span><span class="nb">なぞってください。</span><span class="nb">アプリの一覧に出ています。</span></p>
     </div>
   </div>
 
@@ -173,7 +173,7 @@ var MAIL={
   var c=document.getElementById('copy'), a=document.getElementById('addr');
   if(c&&a) c.addEventListener('click',function(){
     function sel(){ var r=document.createRange(); r.selectNodeContents(a); var s=getSelection(); s.removeAllRanges(); s.addRange(r); }
-    function ok(){ c.textContent='写しました'; setTimeout(function(){c.textContent='写す';},2000); }
+    function ok(){ c.textContent='コピーしました'; setTimeout(function(){c.textContent='コピー';},2000); }
     if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(MAIL.to).then(ok,sel); } else { sel(); }
   });
 })();
