@@ -379,7 +379,7 @@ details summary{cursor:pointer;}
         <button class="gold small" id="btnWrite" disabled hidden>この内容で放送する</button>
       </div>
       <div id="vaultBox" hidden></div>
-      <p class="note" style="margin-top:8px">行を押すと編集欄が開きます。長さは動画の実際の長さを自動で読みます（手では入れません）。毎朝の放送開始に1番目から始め、上から順に繰り返します。YouTubeの欄はURLでも構いません（IDだけ取り出します）。</p>
+      <p class="note" style="margin-top:8px">行を押すと編集欄が開きます。長さは動画から自動で読むので、入力は要りません。放送は毎朝1番目の番組から始まり、上から順に繰り返します。YouTubeの欄にはURLをそのまま貼っても構いません（IDだけを取り出します）。</p>
     </div>
   </div>
 </section>
@@ -399,7 +399,7 @@ details summary{cursor:pointer;}
         <span class="sp"></span>
         <button class="gold small" id="btnSponWrite" disabled hidden>アプリに反映する</button>
       </div>
-      <p class="note" style="margin-top:8px">上から順に、上で決めた秒数ごとに切り替わります。行を押すと行き先・期間・表示ON/OFFを編集できます。名前は集計の鍵なので作ったあとは変えられません。</p>
+      <p class="note" style="margin-top:8px">上から順に、上で決めた秒数ごとに切り替わります。行を押すと行き先・期間・表示するかどうかを変えられます。名前は回数の集計に使うので、作ったあとは変えられません。</p>
     </div>
   </div>
   <div class="card">
@@ -433,7 +433,7 @@ details summary{cursor:pointer;}
           <li>Permissions → Repository permissions → <b>Contents</b> を <b>Read and write</b> に</li>
           <li>Generate token を押し、<code>github_pat_…</code> を上の欄に貼って「この端末に保存」</li>
         </ol>
-        <p class="note">鍵はこの端末のブラウザの中だけに保存されます（画像を上げる時に GitHub へ直接渡すだけ）。ログアウトすると消えます。</p>
+        <p class="note">鍵はこの端末のブラウザの中だけに保存されます。使うのは、画像を GitHub へ上げる時だけです。ログアウトすると消えます。</p>
       </details>
     </div>
   </details></div>
@@ -450,7 +450,7 @@ details summary{cursor:pointer;}
         <span>別の番組を選んだ時 <input type="number" id="cmGapPick" min="1" max="1440" inputmode="numeric" style="width:72px"> 分</span>
         <span>続けて見ている時 <input type="number" id="cmGapRun" min="1" max="1440" inputmode="numeric" style="width:72px"> 分</span>
       </div>
-      <p class="note" style="margin-top:6px">CMは番組の頭に流します（番組表には出ません）。「放送開始」では流しません。番組表から別の番組を選んだ時と、続けて見ていて次の番組へ移る時に、前のCMからこの時間がたっていれば1本流します（その日はじめては必ず）。CMが複数ある時は、その端末で流れた回数の少ないものから順に流します。</p>
+      <p class="note" style="margin-top:6px">CMは番組の頭に流します（番組表には出ません）。「放送開始」では流しません。番組表から別の番組を選んだ時と、続けて見ていて次の番組へ移る時に、前のCMからこの時間がたっていれば1本流します。その日の1本目は、間隔に関係なく流します。CMが複数ある時は、その端末で流れた回数の少ないものから順に流します。</p>
     </div>
     <div id="cms"></div>
     <div class="cb">
@@ -501,14 +501,14 @@ details summary{cursor:pointer;}
     <h2>テ ス タ ー <span class="sub">本番の申請用・ログインが必要</span></h2>
     <div class="cb">
       <div class="row"><button class="g small" id="tst-load" type="button">読み込む</button>
-        <label class="note" style="display:flex;align-items:center;gap:4px"><input type="checkbox" id="tst-lab"> lab の試しの答えも入れる</label></div>
+        <label class="note" style="display:flex;align-items:center;gap:4px"><input type="checkbox" id="tst-lab"> 検証版（lab）で試した答えも入れる</label></div>
       <div id="tst-out" style="margin-top:8px"></div>
     </div>
   </div>
   <div class="card">
     <h2>書 き 出 す <span class="sub">Google の申請の答え・控えに使う</span></h2>
     <div class="cb">
-      <div class="note" style="margin-bottom:8px">先に上の「読み込む」を押してください。書き出すのは、読み込んだ時の数です。</div>
+      <div class="note" style="margin-bottom:8px">先に上の「読み込む」を押してください。書き出されるのは、読み込んだ時点の数です。</div>
       <div class="row">
         <button class="g small" id="tst-csv-day" type="button" disabled>毎日の台数（CSV）</button>
         <button class="g small" id="tst-csv-ans" type="button" disabled>アンケートの答え（CSV）</button>
@@ -751,20 +751,20 @@ var sched={airStart:6,airEnd:24,cycle:[]}, schedOK=false, schedLoadedSig='';
 var CATS=['お知らせ','イベント','バラエティ','風景','番組','その他'];
 // 分類は候補から選ぶ（点検 K2-23・2026-12-30）：アプリの色は字が1つ違うと「その他」になるため。候補に無い今までの分類は、そのまま選択肢に残す（消さない）
 function catOpts(cur){ cur=cur||''; return '<option value="">（選ぶ）</option>'+CATS.concat(cur&&CATS.indexOf(cur)<0?[cur]:[]).map(function(c){return '<option value="'+esc(c)+'"'+(c===cur?' selected':'')+'>'+esc(c)+'</option>';}).join(''); }
-var AIR_NG='放送時間の設定が不正。0〜24の整数で、始まりを終わりより前にしてください';
+var AIR_NG='放送時間の設定が正しくありません。0〜24の整数で、始まりを終わりより前にしてください';
 // アプリ（index.html の validSchedule）と同じ規則。ここで通らない物はアプリでも拒まれる
 // ★2026-10-22「合計＝1周」「放送時間が1周で割り切れる」の決まりを廃止（アプリ 3.91 / lab 4.37 と同時）
 function validSchedule(d){
-  if(!d||Object.prototype.toString.call(d.cycle)!=='[object Array]'||d.cycle.length<1)return '番組リストが空か形式不正';
+  if(!d||Object.prototype.toString.call(d.cycle)!=='[object Array]'||d.cycle.length<1)return '番組の一覧が空か、形が正しくありません';
   var s=d.airStart,e=d.airEnd;
   if(typeof s!=='number'||typeof e!=='number'||s!==Math.floor(s)||e!==Math.floor(e)||s<0||e>24||s>=e)return AIR_NG;   // 24時を超えても通っていた（点検 K2-12・2026-12-30）
   for(var i=0;i<d.cycle.length;i++){
     var p=d.cycle[i];
     // ★2026-10-22 YouTube の無い番組（動画保管庫だけ）も書ける（アプリ 本番3.92 / lab4.38 以降が流せる）
-    if(!p||typeof p.title!=='string'||!p.title||typeof p.cat!=='string')return (i+1)+'番目の番組データが不正（題名は必須）';
-    if(p.vid&&!/^[A-Za-z0-9_-]{1,64}$/.test(p.vid))return (i+1)+'番目の動画保管庫の名前が不正（半角の英数字と _ - だけ）';
+    if(!p||typeof p.title!=='string'||!p.title||typeof p.cat!=='string')return (i+1)+'番目の番組の内容が正しくありません（題名は必須です）';
+    if(p.vid&&!/^[A-Za-z0-9_-]{1,64}$/.test(p.vid))return (i+1)+'番目の動画保管庫の名前が正しくありません（使えるのは半角の英数字と _ - だけです）';
     if(!((typeof p.ytId==='string'&&p.ytId)||p.vid))return (i+1)+'番目の番組に、YouTubeも動画保管庫の動画もありません';
-    if(!(plen(p)>0))return (i+1)+'番目の番組の長さが不正（1秒以上）';
+    if(!(plen(p)>0))return (i+1)+'番目の番組の長さが正しくありません（1秒以上にしてください）';
   }
   return '';
 }
@@ -784,9 +784,9 @@ function lenKey(p){ return p.vid ? 'own:'+p.vid : 'yt:'+ytIdFrom(p.ytId); }
 // m3u8 の #EXTINF を足す（自前の動画の長さ）
 function m3uDur(txt){ var t=0; String(txt).replace(/#EXTINF:([\d.]+)/g,function(_,x){t+=parseFloat(x);}); return t; }
 function ownLen(vid){
-  return fetch(VBASE+vid+'/master.m3u8',{cache:'no-store'}).then(function(r){if(!r.ok){var e=new Error(r.status===404?'置き場に無い':'置き場が読めない（'+r.status+'）');e.nai=r.status===404;throw e;}return r.text();})
+  return fetch(VBASE+vid+'/master.m3u8',{cache:'no-store'}).then(function(r){if(!r.ok){var e=new Error(r.status===404?'動画保管庫に無い':'動画保管庫が読めない（'+r.status+'）');e.nai=r.status===404;throw e;}return r.text();})
   .then(function(m){ var v=m.split('\n').map(function(l){return l.trim();}).filter(function(l){return l&&l[0]!=='#';})[0];
-    if(!v)throw new Error('目次が不正'); return fetch(VBASE+vid+'/'+v,{cache:'no-store'}); })
+    if(!v)throw new Error('動画の目次が正しくありません'); return fetch(VBASE+vid+'/'+v,{cache:'no-store'}); })
   .then(function(r){if(!r.ok)throw new Error('目次が読めない');return r.text();})
   .then(function(t){ var d=m3uDur(t); if(!(d>0))throw new Error('長さが0'); return Math.round(d*1000)/1000; });
 }
@@ -819,7 +819,7 @@ function ytLen(id){
     pl=new YT.Player(d,{width:200,height:120,videoId:id,playerVars:{mute:1,controls:0,autoplay:0,playsinline:1},events:{
       onReady:function(){ (function w(n){ if(fin)return; var du=0,vd={}; try{du=pl.getDuration();vd=pl.getVideoData()||{};}catch(_){}
         if(du>0&&vd.video_id===id) end(null,ytSafeLen(du)); else if(n>60) end(new Error('長さが返ってこない')); else setTimeout(function(){w(n+1);},250); })(0); },
-      onError:function(e){ end(new Error(e.data===2?'IDが不正':(e.data===100?'動画が無いか非公開':(e.data===101||e.data===150?'動画が無いか、埋め込みが許可されていない':'再生できない('+e.data+')')))); }}});
+      onError:function(e){ end(new Error(e.data===2?'IDが正しくありません':(e.data===100?'動画が無いか非公開':(e.data===101||e.data===150?'動画が無いか、埋め込みが許可されていない':'再生できない('+e.data+')')))); }}});
     setTimeout(function(){ end(new Error('時間切れ')); },20000);
   }); });
 }
@@ -1145,7 +1145,7 @@ function vaultUpHtml(){
     +'<div class="note"><span class="vph">動画だけが入れ替わります。</span><span class="vph">通知と「新」の印は出ません。</span><span class="vph">変換が終わると自動で切り替わり、</span><span class="vph">それまでは今の動画が流れます。</span><span class="vph">送っている間は、</span><span class="vph">この画面を閉じないでください。</span></div></div>';
   return '<div class="vup"><div class="vt">新しい動画を入れる</div>'
     +'<div class="row"><input type="file" id="vFile" accept="video/*,.mp4,.mov,.m4v"></div>'
-    +'<div><label class="l">題名（ファイル名から入ります。直せます）</label><input type="text" id="vTitle"></div>'
+    +'<div><label class="l">題名（ファイル名から自動で入ります。直すこともできます）</label><input type="text" id="vTitle"></div>'
     +'<div class="row"><button class="gold small" id="vGo">動画保管庫に入れる</button><span class="vprog" id="vProg"></span></div>'
     +'<div class="note">送り終わると、自動で配信用に変換します（目安：番組の長さの2〜3倍。11分の番組で約28分）。終わると下の一覧に出ます。送っている間は、この画面を閉じないでください。</div></div>';
 }
@@ -1233,7 +1233,7 @@ function vaultUpload(){
   .then(function(){ return vaultKick(); })
   .then(function(k){
     VUP.busy=false; VUP.rep=null;
-    VUP.msg=k==='ok'?'✔ 送り終わりました。変換を始めました':'✔ 送り終わりました。変換は見回りで始まります。GitHub の都合で、始まるまで最大1日ほどかかることがあります';
+    VUP.msg=k==='ok'?'✔ 送り終わりました。変換を始めました':'✔ 送り終わりました。変換は次の見回りの時に始まります。GitHub の都合で、始まるまで最大で1日ほどかかることがあります';
     toast(rep?'✔ 送り終わりました。変換が終わると切り替わります':'✔ 送り終わりました。変換が終わると一覧に出ます'); renderVault(); loadVaultJobs(); })
   .catch(function(e){
     VUP.busy=false; VUP.msg='✖ 送れませんでした：'+ja(e.message); renderVault();
@@ -1419,7 +1419,7 @@ function checkSched(){
   var secs=(sched.airEnd-sched.airStart)*3600;
   el('sumLoops').textContent=(tot>0&&secs>0)?(Math.round(secs/tot*10)/10):'—';
   var err=notRead('broadcast/schedule')||validSchedule(schedPayload(sched))||rsvBlock(sched);
-  if(/番組の長さが不正/.test(err)&&(lerr.length||lwait)) err='';   // 足したばかりで、まだ長さを読めていないだけ。下の文で本当のわけを出す（点検 K2-04・2026-12-30）
+  if(/番組の長さが正しくありません/.test(err)&&(lerr.length||lwait)) err='';   // 足したばかりで、まだ長さを読めていないだけ。下の文で本当のわけを出す（点検 K2-04・2026-12-30）
   if(!err&&lerr.length) err=lerr.join('・')+'番目の動画の長さが読めません。「読み直す」を押すか、YouTubeのIDか動画保管庫の動画を確かめてください';
   if(!err&&lwait) err='動画の長さを確認中です（あと'+lwait+'本）。終わるまで書き込めません';
   var changed=schedSig(sched)!==schedLoadedSig;
@@ -1427,7 +1427,7 @@ function checkSched(){
   var st=el('schedStatus');
   if(err) stErr(st,err);
   else if(!changed){st.className='status good';st.textContent='✔ 放送中の内容と同じです（変更なし）';}
-  else{st.className='status good';st.textContent='✔ 形は正しい。書き込むと当日中に全端末へ反映されます';}
+  else{st.className='status good';st.textContent='✔ 入力に問題はありません。書き込むと、当日中に全端末へ反映されます';}
   el('btnWrite').disabled=!(ID_TOKEN&&schedOK&&changed&&!WRITING.sched);
   try{ ntfShowChk(); }catch(_){}
   el('btnUndo').disabled=!undoOk()||!!WRITING.sched;
@@ -1511,7 +1511,7 @@ el('btnUndo').onclick=function(){
   var prev=lsGet('kanri_sched_prev');if(!prev)return;
   var d;try{d=JSON.parse(prev);}catch(_){return;}
   if(!undoOk()){toast('✖ この後に番組表が書き換わっているので戻せません');checkSched();return;}
-  if(validSchedule(d)){toast('✖ 戻す内容の形が不正です');return;}
+  if(validSchedule(d)){toast('✖ 戻す内容の形が正しくありません');return;}
   var rb=rsvBlock(d);if(rb){toast('✖ '+rb);return;}
   if(!confirm('直前の書き込み前の番組表（'+d.cycle.length+'本）に戻しますか？'+undoText(d)))return;
   writing('sched',true);
@@ -1566,7 +1566,7 @@ function writeDoc(path,obj){
     if(x.cut) throw new Error('refresh-net');
     var why=(x.j&&x.j.error&&x.j.error.status)||'';
     if(why==='FAILED_PRECONDITION'||why==='ALREADY_EXISTS'||x.status===409)throw new Error((path==='broadcast/schedule'?'放送予約が始まったか、':'')+'別の画面か別の端末で、先に書き換えられていました。上書きしていません。いまの直しを控えてから「読み直す」を押し、もう一度直してください');
-    if(x.status===401||x.status===403)throw new Error('拒まれました('+x.status+')。ログインし直すか、Firestoreの規則を確認してください');
+    if(x.status===401||x.status===403)throw new Error('保存を断られました（'+x.status+'）。ログインし直してください。直らない時は、Firestoreの規則を確かめてください');
     throw new Error('相手が受け付けませんでした（'+x.status+(why?' '+why:'')+'）。少し待ってから、もう一度お願いします');
   }
 }
@@ -1602,25 +1602,25 @@ function cmSig(){return JSON.stringify([cmPayloadList(cmSt.list).map(function(c)
 function validGap(n){return typeof n==='number'&&n===Math.floor(n)&&n>=1&&n<=1440;}
 // 形の検査（アプリ側は CMPLAN.cmOk で、形の崩れたCMを流さない）
 function validCms(list){
-  if(!Array.isArray(list))return '一覧の形が不正';
+  if(!Array.isArray(list))return '一覧の形が正しくありません';
   var ids={};
   for(var i=0;i<list.length;i++){
     var c=list[i],n=(i+1)+'番目：';
-    if(!c||typeof c.id!=='string'||!/^[A-Za-z0-9_-]{1,64}$/.test(c.id))return n+'名前（英数字）が不正';
+    if(!c||typeof c.id!=='string'||!/^[A-Za-z0-9_-]{1,64}$/.test(c.id))return n+'名前（英数字）が正しくありません';
     if(ids[c.id])return n+'名前「'+c.id+'」が重複';ids[c.id]=1;
     if(typeof c.vid!=='string'||!/^[A-Za-z0-9_-]{1,64}$/.test(c.vid))return n+'動画が選ばれていない';
     if(!(typeof c.sec==='number'&&c.sec>0&&c.sec<=600))return n+'動画の長さが読めない（動画保管庫を確かめてください）';
     if(!(c.title||c.sponsor))return n+'題名かスポンサー名を入れてください';
-    if(typeof c.banner!=='string'||c.banner.length>100)return n+'バナーの形が不正';
-    if(c.from&&!/^\d{4}-\d{2}-\d{2}$/.test(c.from))return n+'開始日の形が不正';
-    if(c.to&&!/^\d{4}-\d{2}-\d{2}$/.test(c.to))return n+'終了日の形が不正';
+    if(typeof c.banner!=='string'||c.banner.length>100)return n+'バナーの形が正しくありません';
+    if(c.from&&!/^\d{4}-\d{2}-\d{2}$/.test(c.from))return n+'開始日の形が正しくありません';
+    if(c.to&&!/^\d{4}-\d{2}-\d{2}$/.test(c.to))return n+'終了日の形が正しくありません';
     if(c.from&&c.to&&c.from>c.to)return n+'開始日が終了日より後';
-    if(c.tFrom&&CMPLAN.hm(c.tFrom)==null)return n+'時間帯の始まりの形が不正';
-    if(c.tTo&&CMPLAN.hm(c.tTo)==null)return n+'時間帯の終わりの形が不正';
+    if(c.tFrom&&CMPLAN.hm(c.tFrom)==null)return n+'時間帯の始まりの形が正しくありません';
+    if(c.tTo&&CMPLAN.hm(c.tTo)==null)return n+'時間帯の終わりの形が正しくありません';
     if(c.tFrom&&c.tTo&&CMPLAN.hm(c.tFrom)>=CMPLAN.hm(c.tTo))return n+'時間帯の始まりが終わりより後';
     var ev=+c.every; if(!(ev===Math.floor(ev)&&ev>=1&&ev<=20))return n+'頻度は「番組1〜20本ごと」';
     var mx=+c.max; if(!(mx===Math.floor(mx)&&mx>=0&&mx<=500))return n+'1日の上限は0〜500（0＝上限なし）';
-    if(!Array.isArray(c.after))return n+'入れる場所の形が不正';
+    if(!Array.isArray(c.after))return n+'入れる場所の形が正しくありません';
     if(c._mode==='sel'&&!c.after.length)return n+'「選んだ番組の前だけ」の時は、番組を1本以上選んでください';
   }
   return '';
@@ -1709,7 +1709,7 @@ function cmRow(c,i,today){
     +'<label><input type="radio" name="cmmode'+i+'" data-k="mode" value="sel"'+(cmMode(c)==='sel'?' checked':'')+'>選んだ番組の前だけ</label></div>'
     +(cmMode(c)==='sel'?'<div class="cmafter" style="margin-top:6px">'+(after||'<span class="note">番組表を読み込み中…</span>')+'</div>':'')+'</div>'
     +'<div class="w"><label class="sw"><input type="checkbox" data-k="on"'+(c.on!==false?' checked':'')+'>アプリで流す</label></div>'
-    +'<div class="w note">名前 '+esc(c.id)+'（回数の集計の鍵・変更不可）</div>'
+    +'<div class="w note">名前 '+esc(c.id)+'（回数の集計に使うので、変えられません）</div>'
     +'</div><div class="actions"><button class="danger small" data-op="del">一覧から外す</button><span class="sp"></span><button class="g small" data-op="close">閉じる</button></div></div></div>';
 }
 function renderCms(){
@@ -1746,7 +1746,7 @@ function checkCm(){
   var st=el('cmStatus');
   if(err) stErr(st,err);
   else if(!changed){st.className='status good';st.textContent='✔ アプリに反映済みの内容と同じです（CM '+cmSt.list.length+'本）';}
-  else{st.className='status good';st.textContent='✔ 形は正しい。反映すると、アプリを開き直した時・1時間ごとの読み直しで届きます';}
+  else{st.className='status good';st.textContent='✔ 入力に問題はありません。反映すると、アプリを開き直した時か、1時間ごとの読み直しの時に届きます';}
   el('btnCmWrite').hidden=!changed; el('btnCmWrite').disabled=!(ID_TOKEN&&cmOK&&changed&&!WRITING.cm);
   barState.cm={changed:changed,ok:cmOK,label:err||('CM '+cmSt.list.length+'本の設定')}; updateBar();
 }
@@ -1786,10 +1786,10 @@ function validSponsors(list){
     var s=list[i];
     if(!s||typeof s.name!=='string'||!s.name.trim())return (i+1)+'番目：名前が空';
     if(names[s.name])return (i+1)+'番目：名前「'+s.name+'」が重複';names[s.name]=1;
-    if(typeof s.img!=='string'||!/^[A-Za-z0-9_.-]+\.(jpg|jpeg|png)$/i.test(s.img))return (i+1)+'番目：画像のファイル名が不正';
+    if(typeof s.img!=='string'||!/^[A-Za-z0-9_.-]+\.(jpg|jpeg|png)$/i.test(s.img))return (i+1)+'番目：画像のファイル名が正しくありません';
     if(s.url&&!/^https?:\/\//.test(s.url))return (i+1)+'番目：行き先は https:// で始めてください';
-    if(s.from&&!/^\d{4}-\d{2}-\d{2}$/.test(s.from))return (i+1)+'番目：開始日の形が不正';
-    if(s.to&&!/^\d{4}-\d{2}-\d{2}$/.test(s.to))return (i+1)+'番目：終了日の形が不正';
+    if(s.from&&!/^\d{4}-\d{2}-\d{2}$/.test(s.from))return (i+1)+'番目：開始日の形が正しくありません';
+    if(s.to&&!/^\d{4}-\d{2}-\d{2}$/.test(s.to))return (i+1)+'番目：終了日の形が正しくありません';
     if(s.from&&s.to&&s.from>s.to)return (i+1)+'番目：開始日が終了日より後';
   }
   return '';
@@ -1862,7 +1862,7 @@ function sponRow(s,i,today){
     +'<div class="w"><label class="sw"><input type="checkbox" data-k="on"'+(s.on!==false?' checked':'')+'>アプリに表示する</label></div>'
     +'<div class="w"><label class="l">画像を差し替える（1170×107。違えば自動で合わせた見本を出します）</label><input type="file" data-k="newimg" accept="image/jpeg,image/png"></div>'
     +'<div class="w" data-k="newprev"></div>'
-    +'<div class="w note">画像 '+esc(s.img)+'　／　名前 '+esc(s.name)+'（集計の鍵・変更不可）</div>'
+    +'<div class="w note">画像 '+esc(s.img)+'　／　名前 '+esc(s.name)+'（回数の集計に使うので、変えられません）</div>'
     +'</div>'
     +'<div class="actions"><button class="danger small" data-op="del">一覧から外す</button><span class="sp"></span><button class="g small" data-op="close">閉じる</button></div>'
     +'</div></div>';
@@ -1912,7 +1912,7 @@ function checkSpon(){
   var st=el('sponStatus');
   if(err) stErr(st,err);
   else if(!changed){st.className='status good';st.textContent='✔ アプリに反映済みの内容と同じです（いま出るのは '+act.length+' 枚）';}
-  else{st.className='status good';st.textContent='✔ 形は正しい。反映すると当日中に全端末へ届きます（いま出るのは '+act.length+' 枚）'+(sponExists?'':'。初回の反映でFirestoreに一覧が作られます');}
+  else{st.className='status good';st.textContent='✔ 入力に問題はありません。反映すると、当日中に全端末へ届きます（いま出るのは '+act.length+' 枚）'+(sponExists?'':'。初回の反映でFirestoreに一覧が作られます');}
   el('btnSponWrite').disabled=!(ID_TOKEN&&sponOK&&changed&&!WRITING.spon);
   barState.spon={changed:changed,ok:sponOK,label:err||(spon.list.length+'件・いま出るのは '+act.length+' 枚')};updateBar();
 }
@@ -2101,7 +2101,7 @@ function replaceImage(i,file,prevBox){
         return waitPublished(SITE+fname).then(function(ok){
           if(!ok){sponLock('');checkSpon();toast('✖ 公開を確かめられず、まだ差し替わっていません。少し待ってから、画面下の「アプリに反映する」を押してください');return;}
           delete pendingImg[fname];LOADSTAMP=Date.now();renderSpons();
-          return sponCheckAndWrite(true).then(function(w){sponLock('');checkSpon();if(w)toast('✔ 画像を差し替えました');else if(el('errb').hidden)toast('✖ 保存できず。画面下のボタンで保存してください');});   // わけ（✖）がもう出ている時は、上書きしない
+          return sponCheckAndWrite(true).then(function(w){sponLock('');checkSpon();if(w)toast('✔ 画像を差し替えました');else if(el('errb').hidden)toast('✖ 保存できませんでした。画面下の「アプリに反映する」を押してください');});   // わけ（✖）がもう出ている時は、上書きしない
         });
       }).catch(function(err){ sponLock(''); checkSpon(); var nt=prevBox.querySelector('.note'); if(nt) nt.textContent='✖ '+ja(err.message); toast('✖ 画像を差し替えられません：'+err.message); });
     };
@@ -2126,7 +2126,7 @@ function ghPut(path,blob,message){
   var api='https://api.github.com/repos/'+GITHUB.owner+'/'+GITHUB.repo+'/contents/'+encodeURIComponent(path);
   var H={'Authorization':'Bearer '+t,'Accept':'application/vnd.github+json'};
   return fetch(api+'?ref='+GITHUB.branch,{headers:H}).then(function(r){
-    if(r.status===200)throw new Error('同じ名前のファイルが既にあります：'+path);
+    if(r.status===200)throw new Error('同じ名前のファイルがすでにあります：'+path);
     return blobToBase64(blob);
   }).then(function(b64){
     return fetch(api,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify({message:message,content:b64,branch:GITHUB.branch})});
@@ -2154,7 +2154,7 @@ el('btnNewSpon').onclick=function(){
   if(!既存&&!/^[a-z0-9-]{2,30}$/.test(slug)){toast('ファイル名用の英字は a-z 0-9 - で2〜30字');return;}
   if(url&&!/^https?:\/\//.test(url)){toast('行き先は https:// で始めてください');return;}
   if(!既存&&!newImg){toast('画像を選んでください');return;}
-  if(spon.list.some(function(s){return s.name===name;})){toast('同じ名前が既にあります');return;}
+  if(spon.list.some(function(s){return s.name===name;})){toast('同じ名前がすでにあります');return;}
   if(SPON_BUSY||WRITING.spon){toast('ほかの画像を公開しています。終わるまでお待ちください');return;}
   readSponFromForm(); var er=sponErr(); if(er){toast('✖ '+er);return;}   // 秒数も、画像を上げる前に確かめる（点検 K2-07・2026-12-30）
   if(!confirm('「'+name+'」のバナーを掲載します。\n'
@@ -2177,7 +2177,7 @@ el('btnNewSpon').onclick=function(){
     el('nStat').textContent='画像が公開されました。一覧に保存しています…';
     return sponCheckAndWrite(true).then(function(w){
       sponLock('');checkSpon();
-      el('nStat').textContent=w?'✔ 掲載しました（全端末へ当日中に届きます）':'✖ 保存できず。画面下のボタンで保存してください';
+      el('nStat').textContent=w?'✔ 掲載しました（全端末へ当日中に届きます）':'✖ 保存できませんでした。画面下の「アプリに反映する」を押してください';
       b.disabled=false; loadExistingBanners();
     });
   }
@@ -2256,7 +2256,7 @@ function tstLoad(){
     h+='</table></div><div class="note" style="margin:4px 0 12px">昨日までの14日で、目標に届いた日：'+ok14+'日</div>';
     var docs=r[1].filter(function(doc){ var id=doc.name.split('/').pop(); return withLab||id.indexOf('lab-')!==0; });
     var A=docs.map(function(doc){var f=fields(doc);return {id:doc.name.split('/').pop(),a:tstObj(f.a),dev:tstObj(f.dev),at:f.at||''};});
-    h+='<div class="note">アンケートの答え：'+A.length+' 人'+(withLab?'（lab の試しを含む）':'')+'</div>'
+    h+='<div class="note">アンケートの答え：'+A.length+' 人'+(withLab?'（検証版で試した答えを含む）':'')+'</div>'
       +(TST_MORE?'<div class="status bad">答えが'+TST_MAX+'件より多いので、新しい'+TST_MAX+'件だけを読みました。いたずらのおそれがあります。下の「答えの一覧」で確かめてください</div>':'');
     if(A.length){
       h+='<div>';   // 問いの名前を1行目、答えと人数を2行目に置く（表の2列だと問いの列が狭く折れる）
@@ -2328,7 +2328,7 @@ function tstSummary(){
   t.push('・目標の'+TST_GOAL+'台に届いた日：14日のうち'+ok+'日');
   t.push('・記録のある日：'+(ds.length?ds[0]+'〜'+ds[ds.length-1]+'（'+ds.length+'日）':'なし'));
   t.push('');
-  t.push('■ アンケート（アプリの中で全12問・答えた人'+L.A.length+'人'+(L.withLab?'・lab の試しを含む':'')+'）');
+  t.push('■ アンケート（アプリの中で全12問・答えた人'+L.A.length+'人'+(L.withLab?'・検証版で試した答えを含む':'')+'）');
   TST_Q.forEach(function(q){ if(q[1].charAt(0)==='　') return; var n=tstCount(L.A,q[0]);
     if(n.any) t.push('・'+q[1]+'：'+n.list.map(function(k){return k[0]+' '+k[1]+'人';}).join('、')); });
   var fx=L.A.map(function(x){return x.a.fix;}).filter(function(v){return typeof v==='string'&&v&&v!=='特になし';});
@@ -2444,7 +2444,7 @@ function regFunnelHtml(reg){
     var heavy=(r.at>=5&&r.quit/r.at>=0.5);
     h+='<tr'+(heavy?' style="background:#fdf3f3"':'')+'><td>'+esc(regNameOf(r.k))+'</td><td class="num">'+r.at+'</td><td class="num">'+r.quit+'</td><td class="num">'+(heavy?'<b style="color:var(--red)">'+rate+'</b>':rate)+'</td></tr>';
   });
-  h+='</table></div><div class="note" style="margin-top:8px">よく通る画面（到達5以上）で半分以上が消えている行は赤。そこが次に直すべき場所です。</div>';
+  h+='</table></div><div class="note" style="margin-top:8px">到達が5以上で、その半分以上がそこで閉じている画面を赤で示しています。そこが次に直す所です。</div>';
   return card('登 録 案 内',h);
 }
 // ★iPhone版（ダウンロード版）の台数（2026-12-28 依頼者「iphoneのダウンロード版を入れている端末数を計測できるか」→「自前で数える」）
@@ -2476,7 +2476,7 @@ function render(kind,days,list,devices){
   //   devs はアプリ（lab 4.96〜・規則の公開後）が送る。まだ無い日は今までの数え方のまま「少なく出ています」と書く
   var oneDay=(kind==='yest'||kind==='pick'), d0=list&&list[0], dayDevs=(oneDay&&d0&&typeof d0.devs==='number'&&d0.devs>=0&&d0.devs<=1e8)?d0.devs:null;
   if(dayDevs!=null) activeDev=dayDevs;
-  var activeNote=(oneDay&&dayDevs==null&&days[0]!==dayStr(new Date()))?'<br>この日の「アクティブ端末」は、日ごとの端末数を記録し始める前の日なので、実際より少なく出ています。':'';
+  var activeNote=(oneDay&&dayDevs==null&&days[0]!==dayStr(new Date()))?'<br>この日の「アクティブ端末」は、日ごとの端末の数を記録し始める前の日の数なので、実際より少なく出ています。':'';
   // ★集計の入れ物は土台（Object の prototype）を持たない箱にする（点検 K-01・2026-12-05）。
   //   誰でも書ける計測に constructor・toString などの名前を入れられると、{} の箱では土台の関数を拾って NaN・関数の文字が出ていた
   var prog=Object.create(null),ban=Object.create(null),hours=Object.create(null),reg=Object.create(null),cmc=Object.create(null),anyData=false;
@@ -2495,7 +2495,7 @@ function render(kind,days,list,devices){
   // ★取れなかった物がある時は、一番上に出す（点検 K-04）。0・「記録なし」を本当の値と取り違えないため
   var failNote=REPORT_FAIL.length?('<div class="err" style="margin-bottom:8px">一部の数字が取れませんでした（'+esc(REPORT_FAIL.join('・'))+'）。下の数字は少なく出ています。しばらくしてから、もう一度押してください。</div>'):'';
   if(TITLE_FAIL&&Object.keys(prog).some(function(id){return !(id in TITLES);})) failNote+='<div class="err" style="margin-bottom:8px">番組の題名の記録が読めませんでした（'+esc(TITLE_FAIL)+'）。題名の出ない番組は「(ID: …)」と出ています。数字は合っています。</div>';
-  if(CNT_NG) failNote+='<div class="err" style="margin-bottom:8px">ありえない大きさの数が'+CNT_NG+'個あったので、合計から除きました。いたずらのおそれがあります。</div>';
+  if(CNT_NG) failNote+='<div class="err" style="margin-bottom:8px">ありえないほど大きな数が'+CNT_NG+'個あったので、合計から除きました。いたずらのおそれがあります。</div>';
   var devNote='<div class="note" style="margin-top:8px">累計ユニーク端末（これまでにアプリを使った端末）：<b>'+totalDev+'</b>台'+(exclDev>0?('　制作側の端末 '+exclDev+' 台は含みません'):'')
     +'<br>ブラウザごとに1台と数えます。iPhoneのSafariは7日間開かないと目印が消えるため、累計は実際より多めに出ます。ホーム画面のアイコンから開く人は対象外です。'+activeNote+'</div>';
   if(!anyData){el('report').innerHTML=card('サ マ リ ー',failNote+'<div class="kpis"><div class="kpi"><div class="n">'+totalDev+'</div><div class="l">累計ユニーク端末</div></div><div class="kpi"><div class="n">'+activeDev+'</div><div class="l">この期間のアクティブ端末</div></div></div><div class="note" style="margin-top:8px">'+(REPORT_FAIL.length?'計測が取れなかったため、数字を出せません。':'この期間の視聴・バナー計測はありません。')+'</div>',esc(label))+iosDevHtml(devices);return;}
