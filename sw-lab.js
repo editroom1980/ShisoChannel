@@ -59,10 +59,20 @@ function bumpBadge() {
   }).catch(function () { return 1; });
 }
 
-self.addEventListener('push', function (e) {
-  e.waitUntil(
+// ★lab 5.29（総点検 J3-09）：受付係の返事を待つのは5秒まで。来なければ「新しい番組が入りました」で出す
+//   （待ち続けると通知が出ない。iPhone は、通知を出さない受け取りが続くと、受け取り自体を止めることがある）
+function latest() {
+  return new Promise(function (ok) {
+    var t = setTimeout(function () { ok({}); }, 5000);
     fetch(API + '/push/latest', { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
+      .then(function (v) { clearTimeout(t); ok(v || {}); });
+  });
+}
+
+self.addEventListener('push', function (e) {
+  e.waitUntil(
+    latest()
       .then(function (info) {
         return bumpBadge().then(function (n) {
           try { if (self.navigator.setAppBadge) self.navigator.setAppBadge(n).catch(function () {}); } catch (_) {}
@@ -94,5 +104,18 @@ self.addEventListener('notificationclick', function (e) {
       }
       return self.clients.openWindow ? self.clients.openWindow(url) : null;
     })
+  );
+});
+
+// ★lab 5.29（総点検 J3-04）：ブラウザが通知の宛先を変えた時に、新しい宛先を受付係へ預け直す。
+//   設定で「切」にした時はこの知らせは来ない。ここで失敗しても、次にアプリを開いた時に本体が確かめて預け直す
+self.addEventListener('pushsubscriptionchange', function (e) {
+  var old = e.oldSubscription, key = old && old.options && old.options.applicationServerKey;
+  function post(p, b) { return fetch(API + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); }
+  if (!e.newSubscription && !key) return;
+  e.waitUntil(
+    Promise.resolve(e.newSubscription || self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }))
+      .then(function (sb) { return post('/push/sub', { sub: sb.toJSON(), lab: true }).then(function (r) { return r.ok && old && old.endpoint !== sb.endpoint ? post('/push/unsub', { endpoint: old.endpoint }) : null; }); })
+      .catch(function () {})
   );
 });

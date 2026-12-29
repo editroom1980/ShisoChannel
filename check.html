@@ -283,7 +283,7 @@ body.ori-l .h-gear svg, body.ori-tp .h-gear svg, body.ori-tl .h-gear svg{width:3
 .sw-ttl{color:#f2efe6;font-size:15px;font-weight:700;letter-spacing:.04em;line-height:1.4;text-align:center;padding:0 6%;max-width:100%;word-break:auto-phrase;text-wrap:balance;}
 .ended-icon{font-size:38px;opacity:0.5;}
 .ended-ttl{font-size:17px;font-weight:700;color:rgba(255,255,255,0.75);letter-spacing:2px;text-align:center;padding:0 20px;}
-.ended-sub{font-size:12px;color:rgba(255,255,255,0.35);letter-spacing:1px;}
+.ended-sub{font-size:12px;color:rgba(255,255,255,0.8);letter-spacing:1px;}   /* ★lab 5.29（総点検 V-13）.35→.8 */
 /* 番組表の読み込み中/失敗オーバーレイ＋再読み込みボタン */
 #loaderr-ov{position:absolute;inset:0;z-index:36;background:var(--forest);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:0 20px;text-align:center;}
 #loaderr-sub{max-width:340px;line-height:1.7;}
@@ -565,7 +565,7 @@ body.fs-open .header{ background:#000; }
    （「タップして詳細へ」等の案内は番組表側と揃えて廃止）。縦向きのみ表示・横向きは非表示 */
 /* テレビ用アプリでは幅が足りず切れる（実測 箱75px・中身76px）ので出さない（2026-08-17指示） */
 html.tvapp .sb-note{display:none;}
-.sb-note{font-size:9px;color:rgba(255,255,255,0.55);letter-spacing:0.5px;margin-left:1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0;text-align:left;}
+.sb-note{font-size:11px;color:rgba(255,255,255,0.88);letter-spacing:0;margin-left:1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0;text-align:left;}
 
 /* 番組リスト：スクロール可能 */
 .sb-list{
@@ -1016,7 +1016,7 @@ body.iphone-mode #fs-mute{
 /* 設定項目の行：見出しと説明を1行にまとめる */
 .set-row{display:flex;align-items:center;justify-content:space-between;gap:10px;
   padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.10);}
-.set-row:last-child{border-bottom:none;padding-bottom:0;}
+.set-row:last-child,.set-row.last{border-bottom:none;padding-bottom:0;}
 .set-row-col{flex-direction:column;align-items:stretch;gap:7px;}
 /* ポインタの大きさはテレビ用アプリ専用の設定。他の環境では行ごと出さない */
 #row-cursor,#row-scroll,#row-aicap{display:none;}
@@ -1519,6 +1519,16 @@ body:not(.ori-p):not(.ori-l):not(.ori-tp):not(.ori-tl):not(.silk-mode) .player-w
    ※旧・縦に長い窓を親でスクロールする方式は、画面の高さ基準で作られたサイトで
      追いつかない/途中に飛ぶ問題があったため廃止（2026-08-11） */
 #sv-frame{width:100%;height:100%;border:0;display:block;background:#fff;}
+/* ★lab 5.29（総点検 J1-04）：パソコンの窓だけ、上に細い帯と「放送にもどる」を出す（JS の _svBarOn が .bar を付ける）。
+   戻る手段が画面に無く、別のサイトへ移ったと思って閉じてしまうおそれがあった。色と札はヘルプ・投稿の頁の「もどる」と同じ。テレビは戻るキーで閉じるので出さない */
+#sv-bar{display:none;}
+#site-viewer.bar.open{display:flex;flex-direction:column;overflow:hidden;}
+#site-viewer.bar #sv-bar{display:flex;flex:none;align-items:center;height:52px;padding:0 16px;background:var(--forest);}
+#site-viewer.bar #sv-frame{flex:1 1 auto;height:auto;min-height:0;order:2;}
+#sv-back{height:38px;padding:0 18px;border:none;border-radius:99px;background:var(--gold);color:var(--ink);font-family:inherit;font-size:15px;font-weight:900;letter-spacing:.06em;line-height:1;cursor:pointer;}
+#sv-back:hover{filter:brightness(1.08);}
+#sv-back:active{opacity:.75;}
+#sv-back:focus-visible{outline:3px solid #fff;outline-offset:2px;}
 /* ★2026-08-19の掃除で削除：窓の中の丸ボタン3つ(◀ ▲ ▼)の指定26行があったが、
    ボタン本体は2026-08-18に廃止済みでHTMLに存在しない＝一度も効いていなかった。
    四隅に逃がす #site-viewer.sv-bl/.sv-tr/.sv-tl の指定も、行き先が無いので一緒に削除 */
@@ -1749,7 +1759,7 @@ html.tvpc body{overflow:hidden;}
 #reg-box.pick.tight3 #reg-btns{row-gap:8px;padding:6px 6px;}
 .reg-btn{border:0;border-radius:10px;padding:13px 14px;font-family:inherit;
   font-size:16px;font-weight:700;cursor:pointer;background:#ececec;color:#41504a;}
-.reg-btn.go{background:var(--gold);color:#fff;}
+.reg-btn.go{background:var(--gold);color:var(--ink);}   /* ★lab 5.29（総点検 V-14）「次へ」と同じ濃い字 */
 .reg-btn:focus{outline:3px solid var(--green);outline-offset:2px;}
 .reg-btn:focus:not(:focus-visible){outline:none;}
 
@@ -2446,7 +2456,7 @@ body.ori-l.hdr-tight2 .h-right .badge-slot{display:none;}   /* 詰めても入�
 /* ── 番組の画面：窓は生成り・角10。札は色 ── */
 .viewing-bar{background:var(--paper);border-radius:var(--rw) var(--rw) 0 0;}
 .live-tap{height:18px;border-radius:99px;background:var(--shu);padding:0 8px;gap:5px;}
-.live-tap:has(.ldot.g){background:#a79e8c;}
+.live-tap:has(.ldot.g){background:#6f685a;}   /* ★lab 5.29（総点検 V-13）白い字との差 2.65→5.52 */
 .live-tap .ldot{width:6px;height:6px;background:#fff;}
 .live-tap .llbl,.live-tap .llbl.r{color:#fff;font-size:10px;letter-spacing:.06em;}
 .viewing-bar .ldiv{display:none;}
@@ -2725,6 +2735,50 @@ body.ori-p .player-wrap.expanded .fs-tag,body.ori-p .player-wrap:fullscreen .fs-
   display:flex;font-size:calc(100cqw * 9.75 / 381);}
 body.ori-p .player-wrap.expanded .fs-sponsor .sponsor-img,body.ori-p .player-wrap:fullscreen .fs-sponsor .sponsor-img,body.ori-p .player-wrap:-webkit-full-screen .fs-sponsor .sponsor-img{
   border-radius:calc(5px - var(--fsl,1.5px));border-bottom-right-radius:0;box-shadow:0 0 0 var(--fsl,1.5px) #d9ab45,0 1px 6px rgba(0,0,0,.45);}
+/* ══ ★lab 5.29（総点検 V・見た目の指摘） ══ */
+.pname.full{max-height:none!important;-webkit-line-clamp:unset!important;}   /* V-02・V-09 */
+.news-ttl.n2{white-space:normal;line-height:1.2!important;max-height:2.4em;}
+.nw{white-space:nowrap;} body.ori-l .news-body.n3{padding-bottom:3px;} body.ori-l .news-body.n3 .news-item{height:47px;} .news-body.n3 .news-ttl.n2{max-height:3.6em;} .news-body.n3 .news-ttl.n2.cl{-webkit-line-clamp:3;}
+.news-ttl.n2.ks{word-break:keep-all;overflow-wrap:anywhere;} .news-ttl.n2.cl{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;}   /* V-06・V-07：行の高さ34の中で2行 */
+html.pstip-on #ps-talk{visibility:hidden;}   /* V-10 */
+#ai-list li.ai-step.ai-cur{color:#fff;}   /* V-23 */
+/* V-05：縦の全画面で、バナーの左4〜5割を透明な覆いが受けていた。覆いの場所と大きさは変えず、バナーを上に重ねる */
+body.ori-p .player-wrap.expanded .fs-sponsor{z-index:2147483647;}body.ori-p .player-wrap:fullscreen .fs-sponsor{z-index:2147483647;}body.ori-p .player-wrap:-webkit-full-screen .fs-sponsor{z-index:2147483647;}
+body.ori-p .player-wrap.expanded #yt-block-top,body.ori-p .player-wrap.expanded .yt-block{z-index:2147483646!important;}body.ori-p .player-wrap:fullscreen #yt-block-top,body.ori-p .player-wrap:fullscreen .yt-block{z-index:2147483646!important;}body.ori-p .player-wrap:-webkit-full-screen #yt-block-top,body.ori-p .player-wrap:-webkit-full-screen .yt-block{z-index:2147483646!important;}   /* 覆い3枚も同じ最大の数なので、後に書いてある覆いが勝っていた。順番だけ1つ下げる（場所と大きさは変えない） */
+body.ori-p.hdr-tight .h-right .test-badge,body.ori-p.hdr-tight .h-right .onair-badge{padding:0 6px;letter-spacing:0;gap:3px;}   /* V-08 */
+body.ori-p.hdr-tight .h-right{gap:12px;}
+/* V-04：パソコンの縦並びで、映像が窓の高さいっぱいになり操作の列が下へ出ていた。映像・題の帯・操作の列を一緒に縮める（16:9のまま・真ん中） */
+html.tvpc.narrowpc .player-col{width:100%;max-width:max(480px,calc((100vh - var(--hdr-h,97px) - 124px) * 16 / 9));margin-left:auto;margin-right:auto;}
+body.ori-l #viewing-title{word-break:keep-all;overflow-wrap:anywhere;}
+#viewing-title.ks{word-break:keep-all;overflow-wrap:anywhere;line-height:1.18;} #viewing-title.ks .pc{white-space:nowrap;}   /* V-17：帯の題を2行にする時 */
+.pdur{white-space:nowrap;}
+body.ori-l.text-2 .pmeta{gap:4px;} body.ori-l.text-2 .pdur{font-size:11.5px;} body.ori-l.text-2 .pcat,body.ori-l.text-2 .prow.active .pmeta::before{padding:0 6px;}
+#video-telop{width:max-content;box-sizing:border-box;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere;}
+/* V-16・V-17：iPad の番組名。大きさの3段を分け、言葉の切れ目で折る */
+body.ori-tl .pname,body.ori-tp .pname{display:block;word-break:keep-all;overflow-wrap:anywhere;}
+body.ori-tl .pname .pc,body.ori-tp .pname .pc{white-space:nowrap;}
+body.ori-tl.text-1 .pname{font-size:15px;} body.ori-tl.text-2 .pname{font-size:17px;}
+/* V-22：10pxより小さい字 */
+body.ori-p .pcat,body.ori-l .pcat{font-size:10.5px;}
+body.ori-p.text-1 .pcat,body.ori-l.text-1 .pcat{font-size:11px;} body.ori-p.text-2 .pcat,body.ori-l.text-2 .pcat{font-size:11.5px;}
+.prow.active .pmeta::before{font-size:10.5px;}
+.pnew{font-size:10.5px;}
+.news-tag{font-size:10.5px;}
+body.ori-p:not(.hdr-tight) .test-badge,body.ori-l:not(.hdr-tight) .test-badge,body.ori-p:not(.hdr-tight) .h-right .onair-badge,body.ori-l:not(.hdr-tight) .h-right .onair-badge,body.ori-tp .test-badge,body.ori-tp .h-right .onair-badge{font-size:10px;padding:0 8px;}
+body.ori-tp.text-1 .pcat,body.ori-tl.text-1 .pcat{height:18px;} body.ori-tp.text-2 .pcat,body.ori-tl.text-2 .pcat{height:20px;}
+/* V-11：横向きの設定。説明を切らずに折る。題は1行のまま縮める */
+body.ori-l #settings-panel .set-line{flex-direction:column;align-items:flex-start;gap:1px;}
+body.ori-l #settings-panel .set-line i,body.ori-l #settings-panel .set-link-txt i{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;}
+body.ori-l #settings-panel .set-line{flex:1 1 auto;} body.ori-l #settings-panel .set-line b,body.ori-l #settings-panel .set-link-txt b{white-space:normal;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere;}
+@media (max-width:700px){ body.ori-l #settings-panel .set-line b,body.ori-l #settings-panel .set-link-txt b{font-size:12px;letter-spacing:-.02em;} }
+@media (max-width:340px){ body.ori-p #settings-panel .set-link-txt i{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;} }
+/* V-19：高さ200ほどの横向き。映像の幅に下限を置き、通信切れの案内はボタンを残す */
+body.ori-l .page{grid-template-columns:max(220px,calc((100vh - var(--hdrL) - 74px) * 16 / 9)) 1fr;}
+@media (max-height:260px){
+  body.ori-l #loaderr-ov{gap:4px;padding:0 10px;} body.ori-l #loaderr-sub{display:none;} body.ori-l #loaderr-ttl{font-size:13px;letter-spacing:.5px;padding:0;}
+  body.ori-l .reload-btn{margin-top:0;padding:7px 18px;font-size:14px;}
+  body.ori-l #viewing-cat{display:none;}   /* 題を2行に収める */
+}
 </style>
 <script>
 // ★lab 4.78：保存した背景色を、最初の描画より前に当てる（依頼者「labのほうは放送開始の画面で上部が緑になってる」2026-11-27）。
@@ -2741,12 +2795,12 @@ var BG_COLORS=[
   {id:'wine',  name:'えんじ',bg:'#3a1f22',band:'#603136',g1:'#5c2e33',g2:'#793f45',g3:'#9c535c',g4:'#d5aaaf',g5:'#f2e3e5'},
   {id:'plum',  name:'濃紫',  bg:'#2e2440',band:'#473765',g1:'#3f305a',g2:'#544176',g3:'#6e5699',g4:'#baabd3',g5:'#e9e3f2'},
   // 明るめの6色（背景が明るいぶん見出し帯は逆に暗くして白文字の読みやすさを保つ）
-  {id:'wakakusa',name:'若草',bg:'#5f7a4e',band:'#3f5333',g1:'#415634',g2:'#577147',g3:'#72925d',g4:'#bccfaf',g5:'#e9f1e4'},
-  {id:'slate', name:'青鼠',  bg:'#42586b',band:'#557590',g1:'#324657',g2:'#455d72',g3:'#5b7a94',g4:'#aec0d0',g5:'#e4ebf1'},
-  {id:'oudo',  name:'黄土',  bg:'#8a7340',band:'#5e4e2a',g1:'#604f2a',g2:'#7e6939',g3:'#a4884c',g4:'#d9c9a6',g5:'#f4eee1'},
+  {id:'wakakusa',name:'若草',bg:'#5f7a4e',band:'#3f5333',g1:'#415634',g2:'#577147',g3:'#72925d',g4:'#bccfaf',g5:'#e9f1e4',au:'#fff6dc'},
+  {id:'slate', name:'青鼠',  bg:'#42586b',band:'#557590',g1:'#324657',g2:'#455d72',g3:'#5b7a94',g4:'#aec0d0',g5:'#e4ebf1',au:'#f4cf78'},
+  {id:'oudo',  name:'黄土',  bg:'#8a7340',band:'#5e4e2a',g1:'#604f2a',g2:'#7e6939',g3:'#a4884c',g4:'#d9c9a6',g5:'#f4eee1',au:'#fff6dc'},
   {id:'sepia', name:'鳶茶',  bg:'#5c4436',band:'#815e49',g1:'#594031',g2:'#755543',g3:'#977059',g4:'#d2baad',g5:'#f2e9e4'},
-  {id:'sakura',name:'桜鼠',  bg:'#8a6b76',band:'#664c56',g1:'#503a42',g2:'#684f58',g3:'#876973',g4:'#c9b5bc',g5:'#efe6e9'},
-  {id:'fuji',  name:'藤',    bg:'#6f6a9e',band:'#504c7a',g1:'#373455',g2:'#4b4770',g3:'#635f91',g4:'#b3b0cf',g5:'#e6e5f1'}
+  {id:'sakura',name:'桜鼠',  bg:'#8a6b76',band:'#664c56',g1:'#503a42',g2:'#684f58',g3:'#876973',g4:'#c9b5bc',g5:'#efe6e9',au:'#fff6dc'},
+  {id:'fuji',  name:'藤',    bg:'#6f6a9e',band:'#504c7a',g1:'#373455',g2:'#4b4770',g3:'#635f91',g4:'#b3b0cf',g5:'#e6e5f1',au:'#fff6dc'}
 ];
 var BG_KEY='shisochan_bg';
 (function(){
@@ -2754,7 +2808,7 @@ var BG_KEY='shisochan_bg';
     var v=localStorage.getItem(BG_KEY); if(!v) return;
     for(var i=0;i<BG_COLORS.length;i++) if(BG_COLORS[i].id===v){
       var c=BG_COLORS[i], de=document.documentElement;
-      de.style.setProperty('--forest',c.bg); de.style.setProperty('--band',c.band);
+      de.style.setProperty('--forest',c.bg); de.style.setProperty('--band',c.band); if(c.au) de.style.setProperty('--gold2',c.au);
       de.style.setProperty('--green',c.g1); de.style.setProperty('--green2',c.g2); de.style.setProperty('--green3',c.g3);
       de.style.setProperty('--green4',c.g4); de.style.setProperty('--green5',c.g5);
       var mt=document.querySelector('meta[name="theme-color"]'); if(mt) mt.setAttribute('content',c.bg);
@@ -2771,7 +2825,7 @@ var BG_KEY='shisochan_bg';
     var u=navigator.userAgent;
     if(!/ShisochanApp\/|ShisochanDroid\//.test(u) || /ShisochanTV\//.test(u)) return;
     var v=JSON.parse(localStorage.getItem('shisochan_opts')||'null');
-    if(v && v.psskip===true) document.documentElement.classList.add('ps-skip');
+    if(v && v.psskip===true && !window.__shisoRecovered) document.documentElement.classList.add('ps-skip');
   }catch(_){}
 })();
 </script>
@@ -2844,7 +2898,7 @@ html.enq-on #tour{visibility:hidden!important;}   /* lab 5.12：お願い・ア�
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 5.27-lab（安全の直し）</div>
+    <div class="ps-version">version 5.29-lab（総点検の直し）</div>
     <div class="ps-badge-slot"><div class="ps-test-badge">試験放送中</div><div class="ps-test-badge ps-onair"><span>ON AIR</span></div></div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -2866,7 +2920,7 @@ html.enq-on #tour{visibility:hidden!important;}   /* lab 5.12：お願い・ア�
       <div class="h-logo-main">しそチャン<em>NET</em></div>
     </div>
     <!-- スポンサーバナー（情報バー内・2300×210の横長） -->
-    <div class="h-banner" id="sponsor-banner" onclick="openSponsorLink()">
+    <div class="h-banner" id="sponsor-banner" data-a11y="協賛店のバナー" onclick="openSponsorLink()">
       <div class="sponsor-img" id="sponsor-img"></div>
     </div>
     <div class="h-right">
@@ -2906,7 +2960,7 @@ html.enq-on #tour{visibility:hidden!important;}   /* lab 5.12：お願い・ア�
     <!-- 左：プレイヤー -->
     <div class="player-col">
       <div class="viewing-bar">
-        <span class="live-tap" id="live-tap" onclick="onLiveClick()">
+        <span class="live-tap" id="live-tap" data-a11y="放送中の番組を見る" onclick="onLiveClick()">
           <div class="ldot g" id="ldot"></div>
           <span class="llbl g" id="llbl">LIVE</span>
         </span>
@@ -2917,7 +2971,7 @@ html.enq-on #tour{visibility:hidden!important;}   /* lab 5.12：お願い・ア�
 
       <div class="player-wrap" id="player-wrap">
         <!-- 全画面時スポンサー（通常バナーと同一デザイン・縦向きのみ表示） -->
-        <div class="fs-sponsor" id="fs-sponsor" onclick="openSponsorLink()">
+        <div class="fs-sponsor" id="fs-sponsor" data-a11y="協賛店のバナー" onclick="openSponsorLink()">
           <div class="sponsor-img" id="fs-sponsor-img"></div>
           <div class="fs-tag" aria-hidden="true"><span class="sp">sponsored</span></div>
         </div>
@@ -2973,7 +3027,7 @@ html.enq-on #tour{visibility:hidden!important;}   /* lab 5.12：お願い・ア�
           <button class="fs-ctrl-btn" id="fs-mute" title="ミュート">
             <svg id="fs-vol-icon" viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
           </button>
-          <input type="range" class="vol-slider" id="fs-vol-slider" min="0" max="100" value="100">
+          <input type="range" class="vol-slider" id="fs-vol-slider" aria-label="音量" min="0" max="100" value="100">
           <button class="fs-ctrl-btn" id="fs-close" title="解除">
             <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/></svg>
           </button>
@@ -3000,7 +3054,7 @@ html.enq-on #tour{visibility:hidden!important;}   /* lab 5.12：お願い・ア�
         <button class="ctrl-btn" id="ctrl-mute" onclick="toggleMute()" title="ミュート">
           <svg id="ctrl-vol-icon" viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
         </button>
-        <input type="range" class="vol-slider" id="vol-slider" min="0" max="100" value="100" oninput="onVolSlider()">
+        <input type="range" class="vol-slider" id="vol-slider" aria-label="音量" min="0" max="100" value="100" oninput="onVolSlider()">
         <!-- 拡大 -->
         <button class="expand-open-btn" id="expand-open-btn" onclick="openExpand()" title="拡大"><svg viewBox="0 0 24 24" width="31" height="31" fill="currentColor"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg></button>
       </div>
@@ -3027,7 +3081,7 @@ html.enq-on #tour{visibility:hidden!important;}   /* lab 5.12：お願い・ア�
 </div>
 
 <!-- ══ 設定画面（アプリの上にかぶせるパネル。別ページにすると戻る時に再読み込みされ動画が止まるため） ══ -->
-<div id="settings-panel">
+<div id="settings-panel" role="dialog" aria-label="設定">
   <div class="set-head">
     <div class="set-ttl">設定</div>
     <button class="set-close" id="set-close" onclick="closeSettings()" aria-label="閉じる">
@@ -3151,7 +3205,7 @@ html.enq-on #tour{visibility:hidden!important;}   /* lab 5.12：お願い・ア�
       <div class="set-about">
         <div><span>バージョン</span><b id="about-ver">-</b></div>
         <div><span>放送時間</span><b>毎日 6:00 〜 24:00</b></div>
-        <div><span>お知らせの出典</span><b class="set-src"><i>宍粟市公式サイト／</i><i>気象庁／</i><i>山崎文化会館／</i><i>しそう森林王国観光協会／</i><i>市内の小中学校</i></b></div>
+        <div><span>お知らせの出典</span><b class="set-src"><i>宍粟市公式サイト／</i><i>気象庁／</i><i>山崎文化会館／</i><i>市内の小中学校</i></b></div>
       </div>
       <button class="set-link" id="lnk-terms">
         <span class="set-link-txt"><b>ご利用にあたって</b><i>免責事項・著作権・視聴データの扱い</i></span>
@@ -3169,7 +3223,7 @@ html.enq-on #tour{visibility:hidden!important;}   /* lab 5.12：お願い・ア�
 <div id="tour">
   <div id="tour-hole"></div>
   <div id="tour-tri"></div>
-  <div id="tour-tip">
+  <div id="tour-tip" role="dialog" aria-labelledby="tour-ttl" aria-describedby="tour-txt">
     <div id="tour-body">
       <div id="tour-ttl"></div>
       <div id="tour-txt"></div>
@@ -3186,7 +3240,7 @@ html.enq-on #tour{visibility:hidden!important;}   /* lab 5.12：お願い・ア�
 
 <!-- ホーム画面への登録案内 -->
 <div id="reg">
-  <div id="reg-box">
+  <div id="reg-box" role="dialog" aria-labelledby="reg-ttl" aria-describedby="reg-txt">
     <div id="reg-icon"></div>
     <div id="reg-body">
       <div id="reg-ttl"></div>
@@ -3246,13 +3300,13 @@ html.enq-on #tour{visibility:hidden!important;}   /* lab 5.12：お願い・ア�
   </div>
   <div id="ig-body"><button id="ig-more" onclick="igMore()">Instagramで続きを見る</button></div>
 </div>
-<div id="site-viewer">
-  
+<div id="site-viewer" role="dialog" aria-label="リンク先のページ">
+  <div id="sv-bar"><button id="sv-back" type="button" onclick="closeSiteViewer()">◀ 放送にもどる</button></div>
 </div>
 
 <script src="cmplan.js?v=20261125b"></script>
 <script>window._ytApiErr=0;window.addEventListener('error',function(e){var t=e&&e.target;if(t&&t.tagName==='SCRIPT'&&/^https:\/\/www\.youtube\.com\//.test(t.src||''))window._ytApiErr=Date.now();},true);</script><!-- ★lab 4.93：YouTube の部品が読めなかったことを覚える（_ytApiWatch が読み直す） -->
-<script src="https://www.youtube.com/iframe_api"></script>
+<script async src="https://www.youtube.com/iframe_api"></script><!-- ★lab 5.28：async＝YouTube の返事が来ない回線でも、画面の組み立て（時計・放送開始）を止めない（総点検 J1-02） -->
 <script>
 // ══ テレビ用アプリ（ShisochanTV）の判定 ══
 // 設定済み機器（キオスク）のWebViewだけが、UAにこの印を付けて開く。
@@ -3585,7 +3639,7 @@ function tourPoint(i, counter, noScroll){
   else if(r.top-P-GAP >= TH){ dir='up'; T=r.top-P-GAP-TH; }
   else if(innerWidth-r.right-P-GAP >= TW){ dir='right'; }
   else if(r.left-P-GAP >= TW){ dir='left'; }
-  else { dir='center'; }
+  else { dir='center'; }   // ★lab 5.29（総点検 V-26）：下で、囲みの中の下の端に寄せる
   // ★画面のふちの余白は8px。16pxだと、端にある物（設定ボタン等）へ三角が届かない
   //   （2026-08-14実測：対象中心372に対し三角は349で止まっていた）
   var EDGE=8;
@@ -3596,7 +3650,10 @@ function tourPoint(i, counter, noScroll){
   }else if(dir==='left'){
     L=r.left-P-GAP-TW; T=Math.max(EDGE, Math.min(innerHeight-TH-EDGE, r.top+r.height/2-TH/2));
   }else{
-    L=Math.max(16,(innerWidth-TW)/2); T=Math.max(16,(innerHeight-TH)/2);
+    // 説明している物の頭（見出しと最初の行）を隠さないよう、囲みの中の下の端に置く。囲みが低くて頭が残らない時は今までどおり真ん中
+    var inT=Math.min(innerHeight-EDGE,r.bottom-8)-TH;
+    if(inT>=r.top+40&&r.width>=TW){ L=Math.max(EDGE,Math.min(innerWidth-TW-EDGE,r.left+r.width/2-TW/2)); T=inT; }
+    else { L=Math.max(16,(innerWidth-TW)/2); T=Math.max(16,(innerHeight-TH)/2); }
   }
   e.tip.style.left=Math.round(L)+'px'; e.tip.style.top=Math.round(T)+'px';
   // 三角で対象を指す（上下左右のどこに置いても必ず指す）
@@ -3774,6 +3831,7 @@ function tourFinish(){
 function tourEnd(){
   // 起動画面の説明を出している時の「とじる」は、これだけ閉じる。
   // 使い方そのものは見ていないので「見た」と記録してはいけない
+  if(_psTipMode) _psTipOn=false;   // ★lab 5.29（総点検 J1-10）：これが残ると、画面の高さが変わるたびにまた出た
   if(_psTipMode){ psTipHide(); return; }
   var e=tourEls(); if(!e.w) return;
   if(_tourWait){ clearInterval(_tourWait); _tourWait=null; }
@@ -4102,25 +4160,51 @@ function fitOne(box, el, min, keep){
 var _fitSeg=null; try{ if(window.Intl&&Intl.Segmenter) _fitSeg=new Intl.Segmenter('ja',{granularity:'word'}); }catch(_){}
 function fitTextAll(){
   // 放送開始の画面の新番組（どの向きでも）
-  [].forEach.call(document.querySelectorAll('#ps-new .ps-new-it span:last-child'),function(e){ fitOne(e,e,12.5,true); });
+  [].forEach.call(document.querySelectorAll('#ps-new .ps-new-it span:last-child'),function(e){
+    if(e.getAttribute('data-f')!=null&&e.textContent===e.getAttribute('data-c')) e.textContent=e.getAttribute('data-f');
+    e.removeAttribute('data-f'); fitOne(e,e,12,true);
+    // ★lab 5.29（総点検 V-20）：それでも入らない時は、同じ名前が並ぶ頭の方を縮め、回の名前（「」の中）を残す
+    var t=e.textContent, i=t.indexOf('「'); if(i<3||e.scrollWidth<=e.clientWidth+0.5) return;
+    for(var n=i-1;n>=2;n--){ e.textContent=t.slice(0,n)+'…'+t.slice(i); if(e.scrollWidth<=e.clientWidth+0.5) break; }
+    e.setAttribute('data-f',t); e.setAttribute('data-c',e.textContent);
+  });
   psBubFit();
   var de=document.documentElement, bc=document.body.classList, tv=de.classList.contains('tvpc');
   var on=(bc.contains('ori-p')&&!tv) || bc.contains('ori-l') || tv;   // 番組表とお知らせ：縦のスマホ（1段目）・横向きのスマホとテレビ（2段目 lab 4.75）。iPad は変えない
+  var ipad=!tv&&(bc.contains('ori-tl')||bc.contains('ori-tp'));
   var onVt=bc.contains('ori-p')&&!tv;   // LIVE の帯の題は縦のスマホだけ（横とテレビは帯の高さが決まっているので今の折り方のまま）
   [].forEach.call(document.querySelectorAll('.pname'),function(e){
     [].forEach.call(e.querySelectorAll('.pc'),function(pc){ if(pc.getAttribute('data-t')!=null){ pc.textContent=pc.getAttribute('data-t'); pc.removeAttribute('data-t'); } pc.style.whiteSpace=''; });
-    if(!on){ e.style.fontSize=''; e.style.whiteSpace=''; return; }
+    if(!on){ e.style.fontSize=''; e.style.whiteSpace=''; if(ipad) pcSplit(e,true); return; }   // ★lab 5.29（総点検 V-17）：iPad は字の大きさは変えず、折る所だけ言葉の切れ目にする
+    e.classList.remove('full');
     if(fitOne(e,e,12,false)!==2) return;
     pcSplit(e,false);
+    // ★lab 5.29（総点検 V-02・V-09）：2行に入らない題は、終わりが断りなく消えていた（「特大」の横向きでは6本が同じ題に見えた）。その行だけ高くして全部見せる
+    if(e.scrollHeight>e.clientHeight+2) e.classList.add('full');
   });
-  [].forEach.call(document.querySelectorAll('.news-ttl'),function(e){ if(on&&!tv) fitOne(e,e,11,true); else e.style.fontSize=''; });   // テレビのお知らせは3行まで折って全部見せる作りのまま。下限は 11.5→11px（幅320で終わりの1字が切れていた・lab 5.24）
+  [].forEach.call(document.querySelectorAll('.news-ttl'),function(e){ e.classList.remove('n2','ks','cl'); var nb=e.closest('.news-body'); if(nb) nb.classList.remove('n3'); if(e.textContent.indexOf('\u200b')>=0) e.textContent=e.textContent.replace(/​/g,''); if(on&&!tv){ fitOne(e,e,11,true);
+      // ★lab 5.29（総点検 V-06・V-07）：1行に入らない題は「…」で切らず、同じ高さの行の中で2行にする（行の高さは変わらない）
+      if(e.scrollWidth>e.clientWidth+0.5){ e.classList.add('n2'); e.style.whiteSpace='normal'; e.style.fontSize='';
+        var tx=e.textContent, sz=Math.min(14,parseFloat(getComputedStyle(e).fontSize)||12.5), ok=false;
+        var tryFit=function(){ var mh=nb&&nb.classList.contains('n3')?47:35; for(var f2=sz;f2>=11;f2-=0.25){ e.style.fontSize=f2+'px'; if(e.scrollHeight<=e.clientHeight+1&&e.offsetHeight<=mh&&e.scrollWidth<=e.clientWidth+1) return true; } return false; };
+        if(_fitSeg){ try{ e.innerHTML=nwHtml(newsWords(tx)); e.classList.add('ks'); ok=tryFit(); }catch(_){} }   // まず言葉の切れ目で
+        // 横向きのスマホは行の下に16の空きがあるので、2行に入らない題はそこを使って3行にする（欄の高さは変わらない。検品 2026-12-30）
+        if(!ok&&nb&&bc.contains('ori-l')){ nb.classList.add('n3'); ok=e.classList.contains('ks')&&tryFit(); if(ok&&e.offsetHeight<=35) nb.classList.remove('n3'); }
+        if(!ok){ e.classList.remove('ks'); e.textContent=tx; ok=tryFit(); }   // 入らなければどこででも折る
+        if(!ok) e.classList.add('cl'); }   // それでも入らない題だけ「…」
+    } else e.style.fontSize=''; });   // テレビのお知らせは3行まで折って全部見せる作りのまま。下限は 11.5→11px（幅320で終わりの1字が切れていた・lab 5.24）
   try{ newsNoteFit(); }catch(_){}
   // LIVE の帯の題：なるべく1行（12.5→11px）。それでも入らない題だけ、番組名と同じ折り方で2行にする（「…」で切らない。縦のスマホだけ）
   var vt=document.getElementById('viewing-title');
   if(vt){
     if(vt.firstElementChild) vt.textContent=vt.textContent.replace(/​/g,'');   // 前に入れた折り目を外して元の題に戻す
     vt.style.whiteSpace='';
-    if(!onVt) vt.style.fontSize='';
+    if(!onVt){ vt.style.fontSize='';
+      // ★lab 5.29（総点検 V-17）：横向きのスマホと iPad は帯の高さが決まっているので、2行に収まる時だけ言葉の切れ目で折る
+      if((ipad||bc.contains('ori-l'))&&vt.scrollWidth<=vt.clientWidth+0.5){
+        var t0=vt.textContent, h0=vt.getBoundingClientRect().height, lh=parseFloat(getComputedStyle(vt).lineHeight)||h0;
+        vt.classList.remove('ks'); if(h0>lh*1.5){ vt.innerHTML=nmHtml(t0); vt.classList.add('ks'); pcSplit(vt,true); if(vt.getBoundingClientRect().height>Math.max(34,h0)+1||vt.scrollWidth>vt.clientWidth+0.5){ vt.textContent=t0; vt.classList.remove('ks'); } }
+      } }
     else if(fitOne(vt,vt,11,false)===2){
       vt.innerHTML=nmHtml(vt.textContent); pcSplit(vt,true);
       // 折っても行が多い時は、行の数が減る所まで字を小さくする（下限は 1行の時と同じ。幅 360・375 で3行→2行）
@@ -4135,20 +4219,45 @@ function fitTextAll(){
 // 区切りの1つが窓の幅より長い時だけ、その区切りの中を言葉の切れ目で折る（カタカナ同士・助詞の前・開き括弧の後では折らない）
 //   行の頭に閉じ括弧・「！」「、」などが来る所でも折らない。題の最後の3字以内だけが次の行に残る所でも折らない（行末の余り）
 //   soft：言葉の切れ目が分からない古い端末（Intl.Segmenter が無い）では、その区切りだけどこででも折って全部見せる
+// 言葉の並び w を、折ってよい所にだけ幅の無い区切りを入れてつなぐ
+function zwJoin(w,len,last){
+  var o=w[0]||'', pos=o.length;
+  for(var i=1;i<w.length;i++){
+    var kk=/[ァ-ヶー]$/.test(w[i-1])&&/^[ァ-ヶー]/.test(w[i]);
+    var no=kk||/^[のをにはがとでへもや&＆]$/.test(w[i])||/^[「『（(［【〔]$/.test(w[i-1])
+         ||/^[」』）)］】〕、。，．,.！!？?‼⁉…‥・]/.test(w[i])||(last&&len-pos<=3);
+    o+=(no?'':'​')+w[i]; pos+=w[i].length;
+  }
+  return o;
+}
+function nwHtml(z){ return z.split('\u200b').map(function(x){ var m=/^([ 　]*)(.*?)([ 　]*)$/.exec(x); return m[1]+(m[2]?'<span class="nw">'+escHtml(m[2])+'</span>':'')+m[3]; }).join('\u200b'); }   // 空白は固まりの外（中に入れると、折った行の頭が下がる）
+// お知らせの題の固まり：言葉の切れ目で分け、「」の中の短い名前（9字まで）は1つにまとめる
+function newsWords(tx){
+  var w=[], z=[]; for(var s of _fitSeg.segment(tx)) w.push(s.segment);
+  zwJoin(w,tx.length,true).split('\u200b').forEach(function(x){ z.push(x); });
+  var o=[]; for(var i=0;i<z.length;i++){ var a=z[i].lastIndexOf('「');
+    if(a>=0&&z[i].indexOf('」',a)<0){ var j=i, t=z[i].slice(a); while(j+1<z.length&&t.indexOf('」')<0) t+=z[++j]; if(t.indexOf('」')>0&&t.indexOf('」')<=8){ if(a>0) o.push(z[i].slice(0,a)); o.push(t); i=j; continue; } }
+    if(a>0){ o.push(z[i].slice(0,a)); o.push(z[i].slice(a)); } else o.push(z[i]); }
+  return o.join('\u200b');
+}
+// ★lab 5.29（総点検 V-11）：設定の題と説明に、折ってよい所の区切りを入れる（1回だけ）。送り仮名の「て・し・ます」などの前では折らない
+function setPhrase(){
+  if(!_fitSeg||setPhrase.done) return; setPhrase.done=true;
+  [].forEach.call(document.querySelectorAll('#settings-panel .set-line b,#settings-panel .set-line i,#settings-panel .set-link-txt b,#settings-panel .set-link-txt i'),function(e){
+    if(e.firstElementChild) return; var tx=e.textContent, w=[];
+    try{ for(var s of _fitSeg.segment(tx)){ if(w.length&&((/^[ぁ-ん]+$/.test(s.segment)&&!/^(お|ご|ひと)$/.test(s.segment))||/(^お|^ご|ひと|写り)$/.test(w[w.length-1]))) w[w.length-1]+=s.segment; else w.push(s.segment); } }catch(_){ return; }
+    e.textContent=zwJoin(w,tx.length,true);
+  });
+}
 function pcSplit(e,soft){
   var pcs=e.querySelectorAll('.pc'), lastPc=pcs[pcs.length-1];
   [].forEach.call(pcs,function(pc){
     if(pc.offsetWidth<=e.clientWidth+0.5) return;
     if(!_fitSeg){ if(soft) pc.style.whiteSpace='normal'; return; }
     var tx=pc.textContent, w=[]; try{ var it=_fitSeg.segment(tx); for(var s of it) w.push(s.segment); }catch(_){ return; }
-    var o=w[0]||'', pos=o.length;
-    for(var i=1;i<w.length;i++){
-      var kk=/[ァ-ヶー]$/.test(w[i-1])&&/^[ァ-ヶー]/.test(w[i]);
-      var no=kk||/^[のをにはがとでへもや&＆]$/.test(w[i])||/^[「『（(［【〔]$/.test(w[i-1])
-           ||/^[」』）)］】〕、。，．,.！!？?‼⁉…‥・]/.test(w[i])||(pc===lastPc&&tx.length-pos<=3);
-      o+=(no?'':'​')+w[i]; pos+=w[i].length;
-    }
-    pc.setAttribute('data-t',tx); pc.textContent=o; pc.style.whiteSpace='normal'; });
+    // 折らない固まりごとに包む（iPhone のブラウザは、区切りの印だけだと「「」の後や「」」の前でも折った。検品 2026-12-30）
+    pc.setAttribute('data-t',tx); pc.innerHTML=nwHtml(zwJoin(w,tx.length,pc===lastPc)); pc.style.whiteSpace='normal';
+    if(e.scrollWidth>e.clientWidth+1) pc.textContent=zwJoin(w,tx.length,pc===lastPc); });   // 固まりが欄の幅より長い時だけ、今までの折り方
 }
 var _fitT=null;
 function fitTextSoon(){ if(_fitT) clearTimeout(_fitT); _fitT=setTimeout(function(){ _fitT=null; try{ fitTextAll(); }catch(_){} },30); }
@@ -4273,7 +4382,7 @@ function psTipInit(){
   psTipSync();
 }
 function psTipHide(){
-  _psTipMode=false;
+  _psTipMode=false; document.documentElement.classList.remove('pstip-on');
   try{
     var e=tourEls();
     e.w.classList.remove('on','dim','pass');
@@ -4291,7 +4400,7 @@ function psTipSync(){
     if(_tourMode!==0){ if(_psTipMode) psTipHide(); return; }   // 使い方が動いている間は譲る
     if(getComputedStyle(ps).display==='none'){ if(_psTipMode) psTipHide(); return; }
     psFit();
-    _psTipMode=true;
+    _psTipMode=true; document.documentElement.classList.add('pstip-on');   // ★lab 5.29（総点検 V-10）：説明の窓が吹き出しに丸ごと重なるので、窓が出ている間は吹き出しを隠す
     var e=tourEls();
     // ★横並び（細い形）にするのは「横向き」かつ幅が足りる時だけ。
     //   縦向きは今までどおりの縦並び（2026-08-14指示：縦は戻せ）。
@@ -4384,7 +4493,9 @@ function regHome(){                       // ホーム画面から開いてい�
 }
 function regInApp(){                      // LINEやXの中のブラウザか（分かる範囲だけ）
   var u=navigator.userAgent;
-  return /Line\/|FBAN|FBAV|Instagram|Twitter for|MicroMessenger/.test(u);
+  // ★lab 5.29（総点検 J1-07）：iPhone の Google アプリ・Yahoo! アプリと、Android のほかのアプリの中の窓（; wv)）も。そこには「ホーム画面に追加」が無い
+  if(IS_STOREAPP||IS_TVAPP) return false;
+  return /Line\/|FBAN|FBAV|Instagram|Twitter for|MicroMessenger|GSA\/|YJApp-IOS|Android.*; wv\)/.test(u);
 }
 // ★iPhone・iPadか。全体で使う isIOS は「iPad」の文字を探すため iPad で外れる。
 //   iPadOS 13以降のSafariは自分を Macintosh と名乗るため（2026-08-12 iPadOS 26.5の
@@ -4419,6 +4530,9 @@ var REG={
         b:[{l:'とじる',go:null,p:1}]},
  ntfNg:{t:'お知らせは届きません',
         d:['通知が止められています。','受け取る時は、端末の設定','で通知を許可してください。'],
+        b:[{l:'とじる',go:null,p:1}]},
+ ntfLater:{t:'あとからでも入れられます',
+        d:['設定の「新番組のお知らせ」を','押すと、もう一度聞きます。'],
         b:[{l:'とじる',go:null,p:1}]},
  ntfErr:{t:'うまくいきませんでした',
         d:['通信を確かめて、設定の','「新番組のお知らせ」から','もう一度お試しください。'],
@@ -4575,6 +4689,13 @@ var REG={
  // ★Chrome公式ヘルプで確認（2026-08-13）。Safariと道筋が違う。
  //   Chromeのメニュー(⋯)に「共有」は上の方に無く、Safariの手順では詰まる。
  //   正しくは アドレスバーの右の共有 →「ホーム画面に追加」→「追加」
+ // ★lab 5.29（総点検 J1-07）：iPhone の Edge・Firefox など。ボタンの場所は実物で確かめていないので、矢印で指さず、探す物の名前だけを書く
+ sOtherI:{strip:1, tr:'troubleI', h:'この順に押します',
+        s:[{n:1,t:'{share}「共有」を押す'},
+           {sub:'無い時は、メニューの中にあります'},
+           {n:2,t:'「ホーム画面に追加」を押す'},
+           {sub:'無い時は「表示を増やす」を押す'},
+           {n:3,t:'「追加」を押す'}]},
  sChromeI:{strip:1, arw:'ur', tr:'troubleI', h:'この順に押します',
         s:[{n:1,t:'{share}を押す'},
            {sub:'アドレスバーの右にあります'},
@@ -4758,6 +4879,7 @@ function regShow(key){
       //   縦のiPhoneは Safari の版で入口が違う：27は≡、26は…、25以前は共有マーク
       var _iu=navigator.userAgent, _sv=regSafariVer();
       if(/CriOS\//.test(_iu))                         key='sChromeI';
+      else if(/EdgiOS\/|FxiOS\/|OPiOS\//.test(_iu))    key='sOtherI';   // ★lab 5.29（J1-07）：Safari のボタンの絵と矢印を出していた
       else if(innerWidth>innerHeight || !/iPhone/.test(_iu)) key='sShare';
       else if(_sv>=27)                                key='sLines';
       else if(_sv>=26)                                key='sDots';
@@ -4817,7 +4939,7 @@ function regShow(key){
     if(b.zone) el.setAttribute('data-zone', b.zone);
     if(b.bar && REG_BAR[b.bar]){ el.className+=' pic'; el.innerHTML=REG_BAR[b.bar]; el.setAttribute('aria-label',b.l); }
     else el.textContent=b.l;
-    el.addEventListener('click', function(ev){ ev.stopPropagation(); regPick(b); });
+    el.addEventListener('click', function(ev){ ev.stopPropagation(); regPick(b,el); });
     e.btns.appendChild(el);
   });
   regFit();
@@ -5138,6 +5260,34 @@ function regStripHide(){
   try{ regAuxOff(); }catch(_){}
 }
 // ── 呼び戻し用の「？」。出してよい場面だけ出す（毎秒の同期＝冪等・誤発動しても無害）──
+// ★lab 5.29（総点検 V-03・V-07）：①大きい札が消音・拡大などのボタンに重なる画面では、小さい「？」にする ②小さい「？」がお知らせの行の終わりに乗る時は、縦は行の右をその分あけ、横は番組表の右下へ移す
+function regFabRoom(f,show){
+  var hit=function(a,b){ return a.width>0&&b.width>0&&a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1; };
+  if(show&&f.classList.contains('big')){
+    var r=f.getBoundingClientRect(), bs=document.querySelectorAll('.custom-ctrl button,.custom-ctrl input');
+    for(var i=0;i<bs.length;i++) if(hit(r,bs[i].getBoundingClientRect())){ f.classList.remove('big'); break; }
+  }
+  // 横向きは行が狭く、右をあけると題が入らない。番組表の右下（指で送れる所）へ移し、最後の行も「？」の上まで送れるように下をあける
+  var sb=document.querySelector('.sidebar'), ls=document.getElementById('sb-list'), bt='', rt='', lp='';
+  if(show&&!f.classList.contains('big')&&document.body.classList.contains('ori-l')&&sb&&ls){
+    var s=sb.getBoundingClientRect(); if(s.width>0&&s.height>90){ bt=Math.round(innerHeight-s.bottom+6)+'px'; rt=Math.round(innerWidth-s.right+6)+'px'; lp='54px'; }
+  }
+  // 縦で、下の番組表とお知らせが入らないほど低い画面：操作の列（全画面のボタン）に乗るので、列の上へ上げる
+  if(show&&!bt&&!f.classList.contains('big')&&document.body.classList.contains('ori-p')){
+    var ex=document.getElementById('ctrl-play-icon'), cr=ex&&ex.closest('button').parentNode.getBoundingClientRect();
+    if(cr&&cr.height>0&&cr.bottom>innerHeight-60&&cr.top>70) bt=Math.round(innerHeight-cr.top+6)+'px';
+  }
+  if(f.style.bottom!==bt) f.style.bottom=bt; if(f.style.right!==rt) f.style.right=rt; if(ls&&ls.style.paddingBottom!==lp) ls.style.paddingBottom=lp;
+  var nb=document.getElementById('sb-news-body'), it=nb&&nb.querySelector('.news-item'), pad='';
+  if(show&&it&&!f.classList.contains('big')){
+    var a=f.getBoundingClientRect(), b=it.getBoundingClientRect(), n=nb.getBoundingClientRect();
+    if(a.top<b.bottom&&a.bottom>b.top&&a.left<n.right&&a.right>n.left) pad=Math.ceil(n.right-a.left+6)+'px';
+  }
+  if(nb&&nb.style.paddingRight!==pad){ nb.style.paddingRight=pad; fitTextSoon(); }
+  var hd=nb&&nb.parentNode.querySelector('.sb-head'), hp='';   // 見出しの帯の発表時刻・出典にも乗るので、同じだけあける
+  if(show&&hd&&!f.classList.contains('big')){ var a2=f.getBoundingClientRect(), h2=hd.getBoundingClientRect(); if(a2.top<h2.bottom-1&&a2.bottom>h2.top&&a2.left<h2.right) hp=Math.ceil(h2.right-a2.left+6)+'px'; }
+  if(hd&&hd.style.paddingRight!==hp){ hd.style.paddingRight=hp; fitTextSoon(); }
+}
 function regFabSync(){
   try{
     var f=document.getElementById('reg-fab'); if(!f) return;
@@ -5160,6 +5310,7 @@ function regFabSync(){
     var 誘い = !!(show && regOfferBig() && !JMA_WARN.length);
     if(誘い) regFabIcon();
     f.classList.toggle('big', 誘い);
+    try{ regFabRoom(f,!!show); }catch(_){}
   }catch(_){}
 }
 // 箱の高さを実測し、画面に入らない時だけ詰める。入るなら何も変えない＝誤発動しても無害
@@ -5196,7 +5347,8 @@ function regFitTo(天井,床){
 }
 function regFit(){ regFitTo(regCeil(), regFloor()); }
 
-function regPick(b){
+var NTF_RES={ok:'ntfOk',denied:'ntfNg',later:'ntfLater'};
+function regPick(b,el){
   if(b.zone){                       // 6か所ピッカーで場所を選んだ
     _regArwAns=b.zone;
     try{
@@ -5214,7 +5366,11 @@ function regPick(b){
   if(b.go==='@fix'){ _regPickFrom=_regAt; _regPickGo=_regStripLast; regShow('whereMark'); return; }  // 矢印の場所を選び直す
   if(b.go==='@prompt'){ regDoPrompt(); return; }
   // 「受け取る」：通知の許可は、押したこの時（指の操作の中）で聞く必要がある＝ntfEnable の最初で聞く
-  if(b.go==='@notify'){ ntfEnable().then(function(r){ regShow(r==='ok'?'ntfOk':(r==='denied'?'ntfNg':'ntfErr')); try{ renderOpts(); }catch(_){} }); return; }
+  if(b.go==='@notify'){
+    // ★lab 5.29（総点検 J1-09）：登録が終わるまで画面が変わらず、2度押せて、「今はしない」で閉じても後から結果の窓が番組の上に出ていた。
+    //   待つ間はボタンに「登録しています」と出して押せなくし、結果はこの窓がまだ出ている時だけ見せる
+    var _nb=el; if(_nb){ if(_nb.disabled) return; _nb.disabled=true; _nb.textContent='登録しています'; _nb.style.opacity='.8'; }
+    ntfEnable().then(function(r){ if(_regAt==='ntfAsk') regShow(NTF_RES[r]||'ntfErr'); try{ renderOpts(); }catch(_){} }); return; }
   if(b.go==='@escape'){ regDoEscape(); return; }
   if(b.go==='@back'){                 // 「手順にもどる」＝直前の帯へ
     if(_regStripLast && REG[_regStripLast]) regShow(_regStripLast);
@@ -5382,6 +5538,8 @@ function openSagasu(){
     }
   }catch(_){}
 }
+// テレビのブラウザ・キオスクで開いているか（名乗りで見る。IS_TVAPP＝テレビ用アプリも含む）
+function isTvBrowser(){ return !!(IS_TVAPP||/\b(?:Smart-?TV|SMART-TV|GoogleTV|Google TV|Android TV|BRAVIA|AFT[A-Z0-9]+|Silk|CrKey|Web0S|webOS|Tizen|NetCast|VIERA|AQUOS|HbbTV|TV Safari)\b/i.test(navigator.userAgent)); }
 function isTvPcMode(){
   // ★テレビ用アプリは常にTV/PC扱い。WebViewの見かけの寸法（960x540等）に
   //   左右されない＝アプリがテレビだと知っているので推測しない
@@ -5417,18 +5575,22 @@ function canEmbed(url){
     return EMBED_OK.some(function(d){ return h===d || h.slice(-(d.length+1))==='.'+d; });
   }catch(_){ return false; }
 }
-var _svPushed=false, _svWasPlaying=false;
+var _svPushed=false, _svStay='';
+// ★lab 5.28（2026-12-30 総点検 J1-03 依頼者「年内に直す」）：窓を開いたまま別のタブから戻る・番組を選んですぐ窓を開く・
+//   窓を開いたまま朝6時になる、のどれでも、窓の裏で番組が流れ出した。設定・使い方と同じ止めの仕組み（holdStart／holdRelease／playHeld）に入れる
+function siteViewerOpen(){ try{ var v=document.getElementById('site-viewer'); return !!(v&&v.classList.contains('open')); }catch(_){ return false; } }
+function _svBarOn(){ return !IS_TVAPP&&!isTvBrowser(); }   // 「放送にもどる」の帯を出すか（パソコンだけ）
 function openSiteViewer(url){
   var v=document.getElementById('site-viewer');
   if(!v) return false;
-  // 再生中なら一時停止（もどった時に再開するため状態を覚える）
-  _svWasPlaying=false;
-  try{
-    if(typeof ytPlayer!=='undefined' && ytPlayer && ytReady &&
-       ytPlayer.getPlayerState && ytPlayer.getPlayerState()===1){
-      _svWasPlaying=true; ytPlayer.pauseVideo();
-    }
-  }catch(_){}
+  v.classList.toggle('bar',_svBarOn());
+  // キーボードの再生キーやイヤホンで止めていた番組（画面のボタンを通らないので userWantsPlay は true のまま）は、
+  // 窓の間は止めておき、閉じても流さない。その番組の名前を覚えておく（窓の間に別の番組へ替わったら、ふつうに流す）
+  if(!siteViewerOpen()){
+    _svStay='';
+    try{ if(!_holdPlay&&!isOff&&ytPlayer&&ytReady&&ytPlayer.getPlayerState()===2) _svStay=vCurrentId||''; }catch(_){}
+  }
+  holdStart(false);   // 流れていたら止める（読み込み中の番組も流れ出さない）。閉じた時に holdRelease が続きを流す
   // 窓の枠は毎回作り直す。新品の枠の最初の読み込みは履歴に残らない仕様のため、
   // 履歴が汚れず、リモコンの「戻る」1回でスッと放送へ戻れる（src差し替え方式の
   // 「間に何もないページが挟まる」問題の対策・2026-08-11）
@@ -5453,7 +5615,9 @@ function closeSiteViewer(fromPop){
   v.classList.remove('open');
   var f=document.getElementById('sv-frame');
   if(f) f.remove();   // 枠ごと削除＝読み込み・音も確実に止まり、履歴も汚さない
-  if(_svWasPlaying){ _svWasPlaying=false; try{ ytPlayer.playVideo(); }catch(_){} }
+  if(_svStay&&_svStay===vCurrentId&&!playHeld()) _holdPlay=false;   // 窓を開く前から止まっていた番組は、止めたままにする
+  _svStay='';
+  holdRelease();   // 止めたのがこちらなら続きを流す（自分で止めていた時・放送時間の外は流さない）
   if(!fromPop && _svPushed){ _svPushed=false; try{ history.back(); }catch(_){} }
   else { _svPushed=false; }
 }
@@ -5473,6 +5637,43 @@ function _svFocus(){
 // ボタン本体が廃止済みで、付けていたクラス(sv-bl等)に対応する指定も無くなったため
 // 「何も起きない処理を毎回走らせるだけ」になっていた
 window.addEventListener('popstate',function(){ closeSiteViewer(true); });
+// ★lab 5.29（総点検 J1-06）：Android の「戻る」で、設定・使い方・登録の案内・全画面を閉じる。
+//   履歴を積んでいなかったので、閉じるつもりの「戻る」でアプリごと出てしまい、番組も止まっていた。
+//   どれかが開いたら履歴を1段だけ積み、「戻る」で一番上の物だけを閉じる。まだ開いている物があれば、また1段積む。
+//   本物の全画面は、端末の「戻る」がそのまま解くので積まない。iPhone・パソコン・テレビには無いボタンなので何もしない
+(function(){
+  if(!/Android/.test(navigator.userAgent)||IS_TVAPP||isTvBrowser()) return;
+  var on=false, skip=0;
+  function el(id){ var e=document.getElementById(id); return e&&e.classList.contains('on')?e:null; }
+  function top(){
+    if(el('tour')&&!_psTipMode) return 'tour';
+    if(el('reg')||el('reg-strip')) return 'reg';
+    var s=document.getElementById('settings-panel'); if(s&&s.classList.contains('open')) return 'set';
+    if(isExpanded&&!_droidFsEl()) return 'fs';
+    return '';
+  }
+  function mine(){ try{ return !!(history.state&&history.state.bk); }catch(_){ return false; } }
+  function sync(){
+    var t=top();
+    if(t&&!on){ try{ if(!mine()) history.pushState({bk:1},''); on=true; }catch(_){} }
+    else if(!t&&on&&mine()){ on=false; skip++; try{ history.back(); }catch(_){ skip=0; } }   // ボタンで閉じた時は、積んだ1段を片付ける
+  }
+  window.addEventListener('popstate',function(){
+    if(skip){ skip--; return; }
+    if(mine()){ setTimeout(sync,0); return; }   // 上に開いていた窓（サイト・Instagram・アンケート）が閉じただけ
+    if(!on) return;
+    on=false;
+    var t=top();
+    if(t==='tour') tourEnd(); else if(t==='reg') regEnd(); else if(t==='set') closeSettings(); else if(t==='fs') closeExpand();
+    setTimeout(sync,0);
+  });
+  try{ if(mine()) history.replaceState(null,''); }catch(_){}   // 読み直した時に残っていた印
+  function watch(){
+    var ob=new MutationObserver(function(){ setTimeout(sync,0); });
+    ['tour','reg','reg-strip','settings-panel','player-wrap'].forEach(function(id){ var e=document.getElementById(id); if(e) ob.observe(e,{attributes:true,attributeFilter:['class']}); });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',watch); else watch();
+})();
 document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeSiteViewer(); });
 
 // ══ TV/PCのレイアウト固定（2026-08-11指示）══
@@ -5659,12 +5860,17 @@ function appOpenOutside(url,alt){   // alt＝窓を開けなかった時に、�
 //   確保したまま全画面にすると、帯が緑で残り、指の位置もボタンから帯の高さ（62pt）ずれて縮小が押せない（シミュレータで実測）
 function appFsNative(on){
   try{ if(IS_STOREAPP==='ios'&&window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.scFullscreen) webkit.messageHandlers.scFullscreen.postMessage(!!on); }catch(_){}
+  // ★lab 5.29（総点検 A2-12）：Android 1.4.4 からは、アプリが 0.1 秒ごとに見に来なくて済むように頁から知らせる。
+  //   pageTells を呼ぶとアプリの見張りが止まる。1.4.3 までのアプリには pageTells が無く、今までどおりアプリが見に来る
+  try{ if(IS_STOREAPP==='droid'&&window.ShisoNative&&typeof ShisoNative.pageTells==='function'){ ShisoNative.setFs(!!on); ShisoNative.pageTells(); } }catch(_){}
 }
 appFsNative(false);   // 全画面のまま読み直された時に、アプリ側を元に戻す
 // ・上下の帯（時計の所・ホームバーの所）はアプリ側が塗っている（ページの外）。設定で色を変えたら、アプリ側にも同じ色を伝える
 //   （以前は緑のままだった。2026-11-26 実機）。アプリ側は色を覚え、次に開いた時も最初からその色で塗る
 function appThemeNative(hex){
   try{ if(IS_STOREAPP==='ios'&&window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.scTheme&&/^#[0-9a-fA-F]{6}$/.test(hex)) webkit.messageHandlers.scTheme.postMessage(hex); }catch(_){}
+  // ★lab 5.29（総点検 A2-12）：Android 1.4.4 から。アプリの受け口は rgb(…) の形だけを読む
+  try{ if(IS_STOREAPP==='droid'&&window.ShisoNative&&typeof ShisoNative.pageTells==='function'&&/^#[0-9a-fA-F]{6}$/.test(hex)){ var n=parseInt(hex.slice(1),16); ShisoNative.setBg('rgb('+(n>>16)+','+((n>>8)&255)+','+(n&255)+')'); } }catch(_){}
 }
 
 // ══════════════════════════════════════════════
@@ -5686,13 +5892,11 @@ function imgBanner(src){return '<img src="'+src+'?v=252" alt="" style="display:b
 //    Firestore(broadcast/city_news)を読む loadCityNews も撤去した（2026-08-10の点検。復活が必要になったら
 //    backup/lab_v2.28.html に残っている）。
 // ══════════════════════════════════════════════
-var CITY_NEWS=[
-  {type:'event',  title:'（サンプル）シソイチライドイベント2026', date:'2026.02.20'},
-  {type:'notice', title:'（サンプル）ここに市からのお知らせが表示されます', date:''}
-];
+// ★lab 5.29（総点検 J2-08・D2-12）：取れない時に、作りかけの頃の見本「（サンプル）シソイチライドイベント2026」が市の催しのように出ていた。見本をやめ、状態を1行で出す
+var CITY_NEWS=[{type:'notice', title:'お知らせを読み込んでいます', date:''}];
 var cityNewsIndex=0;   // ※_cityNewsReal/_cityNewsSrc は補足文の廃止で使い道が消えたため削除(2026-08-19)
-var CIVIC_NEWS=[], _civicSig='';   // 市公式サイトの新着（くらし/イベント/募集/重要）
-var JMA_WARN=[], _jmaSig='';       // 発表中の気象警報（宍粟市・優先表示）
+var CIVIC_NEWS=[], _civicSig='', _civicTryAt=0;   // 市公式サイトの新着（くらし/イベント/募集/重要）
+var JMA_WARN=[], _jmaSig='', _jmaTryAt=0, _jmaOkAt=0;       // 発表中の気象警報（宍粟市・優先表示）
 // いま表示すべきリスト（優先順位を一元化）
 // 警報の間は、警報→市のお知らせの順につなぐ（頭の JMA_WARN.length 件が警報。サンプルはつながない）
 function newsDisplayList(){
@@ -5729,13 +5933,17 @@ function _newsClean(items){
 function _newsFromCache(){
   try{
     var c=JSON.parse(localStorage.getItem('shiso_news_cache')||'null');
-    if(c && c.items && c.items.length && (Date.now()-c.t) < 24*60*60*1000){ var a=_newsClean(c.items); return a.length?a:null; }
+    if(c && c.items && c.items.length){ var a=_newsClean(c.items);
+      // ★lab 5.29（J2-08）：1日より古い控えは、開催日がまだ来ていない催しだけ使う（30日まで）
+      if((Date.now()-c.t)>=24*60*60*1000) a=(Date.now()-c.t)<30*864e5?a.filter(function(n){ return n.when&&n.when>=_spDay(); }):[];
+      return a.length?a:null; }
   }catch(_){}
   return null;
 }
 // 市公式の新着を読む（同一オリジンのcity_news.json・番組表と同じSWR方式）
 function loadCivicNews(){
   // まず控えで埋める＝取得を待つ間もサンプルを見せない（取れたら上書き）
+  _civicTryAt=Date.now();
   if(!CIVIC_NEWS.length){
     var c=_newsFromCache();
     if(c){ CIVIC_NEWS=c; _civicSig=JSON.stringify(c); try{ renderCityNews(); }catch(_){} }
@@ -5749,7 +5957,9 @@ function loadCivicNews(){
       var sig=JSON.stringify(L);
       if(sig!==_civicSig){ _civicSig=sig; CIVIC_NEWS=L; cityNewsIndex=0; renderCityNews(); }
     }
-  }).catch(function(){ /* 取得失敗時は現状維持（控えがあればそれが出ている） */ });
+    else throw new Error('お知らせが空');
+  }).catch(function(){ /* 取得失敗時は現状維持（控えがあればそれが出ている） */
+    if(!CIVIC_NEWS.length&&CITY_NEWS[0]){ CITY_NEWS[0].title='お知らせを読み込めませんでした'; try{ renderCityNews(); }catch(_){} } });
 }
 // 気象庁の警報（兵庫県280000のJSONから宍粟市2822700を抽出。CORS開放済み＝直接取得可・実測確認）
 // ★lab 4.92：読み先を data/r8/ に替えた。前の data/warning/ は 2026-05-26 で更新が止まり、
@@ -5766,10 +5976,12 @@ var JMA_NAMES={'02':'暴風雪警報','03':'大雨警報','04':'洪水警報','0
   '39':'土砂災害特別警報'};
 var JMA_ADVISORY={'10':1,'12':1,'13':1,'14':1,'15':1,'16':1,'17':1,'18':1,'19':1,'20':1,'21':1,'22':1,'23':1,'24':1,'25':1,'26':1,'29':1};
 function loadJmaWarn(){
+  _jmaTryAt=Date.now();
   fetch('https://www.jma.go.jp/bosai/warning/data/r8/280000.json',{cache:'no-store'})
   .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
   .then(function(j){
     if(!Array.isArray(j)) throw new Error('JMA: 形が違う');   // 形が変わった時は現状維持（下の catch へ）
+    var _late=_jmaStale(); _jmaOkAt=Date.now();
     var names=[], dts={};
     j.forEach(function(rep){
       if(!rep || rep.infoType==='取消') return;   // 取り消された報は読まない
@@ -5793,8 +6005,12 @@ function loadJmaWarn(){
     });
     var sig=JSON.stringify(list);
     if(sig!==_jmaSig){ _jmaSig=sig; JMA_WARN=list; cityNewsIndex=0; renderCityNews(); try{ regFabSync(); }catch(_){} }
-  }).catch(function(){ /* 取得失敗時は現状維持（警報の誤消去はしない） */ });
+    else if(_late) renderCityNews();   // 「確認できていません」を元の発表時刻へ戻す
+  }).catch(function(){ /* 取得失敗時は現状維持（警報の誤消去はしない） */ if(_jmaStale()) try{ renderCityNews(); }catch(_){} });
 }
+// ★lab 5.29（総点検 J2-09）：警報を30分取れていない時は、警報は消さずに、発表時刻の所へ「確認できていない」と出す
+//   （通信が切れたままだと、終わった警報が何時間でも「発表中」と出続け、古いことが分からなかった）
+function _jmaStale(){ return !!(JMA_WARN.length&&_jmaOkAt&&Date.now()-_jmaOkAt>30*60000); }
 // 見出しの帯の「発表時刻＋出典」：入る中で一番長い文を出す（「…」で切らない）。字の大きさ・画面の向きが変わった時も fitTextAll から選び直す
 var _newsNote=null;
 function newsNoteFit(){
@@ -5828,7 +6044,8 @@ function renderCityNews(){
       // 狭いスマホ用の短い文も持たせる：「12月28日 10:00 発表　出典：気象庁」→「12/28 10:00 気象庁発表」（lab 5.24）
       _newsNote=[(n.date? n.date+'　':'')+(n.src||'出典：気象庁')];
       var ds=/^(\d+)月(\d+)日 (\d+:\d+) 発表$/.exec(n.date||'');
-      if(ds) _newsNote.push(ds[1]+'/'+ds[2]+' '+ds[3]+' 気象庁発表', ds[1]+'/'+ds[2]+' '+ds[3]+' 気象庁');
+      if(ds) _newsNote.push(ds[1]+'/'+ds[2]+' '+ds[3]+' 気象庁発表', ds[1]+'/'+ds[2]+' '+ds[3]+' 気象庁', ds[3]+' 気象庁');
+      if(_jmaStale()) _newsNote=['最新の情報を確認できていません','最新を確認できていません','最新は未確認'];
       note.style.display=''; newsNoteFit();
     }
     else { _newsNote=null; note.textContent=''; note.style.display='none'; }
@@ -5880,7 +6097,11 @@ function attachNewsSwipe(el){
         // テレビ用アプリ以外（PC・テレビのブラウザ）は今までどおり窓で開く。
         // 窓に入れられない相手は開かない＝戻れない袋小路を作らない
         if(canEmbed(n.url)){ if(openSiteViewer(n.url)) return; }
+        // ★lab 5.29（総点検 J1-05）：窓に入れられない行き先（会館・学校・気象庁）は、押しても何も起きなかった。
+        //   パソコンでは新しいタブで開く（放送の頁は残るので迷わない）。テレビのブラウザは戻れなくなる心配があるので今までどおり開かない
+        else if(!isTvBrowser()) window.open(n.url,'_blank','noopener,noreferrer');
         else return;
+        return;
       }
       // ※http（暗号化されていない）の行き先も、スマホ・PCではそのまま開く（2026-08-19指示）。
       //   ブラウザが「この接続は安全ではありません」と出すが、続ければ見られる。
@@ -7044,6 +7265,7 @@ function applyBg(id, save){
   var de=document.documentElement;
   de.style.setProperty('--forest', c.bg);
   de.style.setProperty('--band',   c.band);
+  if(c.au) de.style.setProperty('--gold2',c.au); else de.style.removeProperty('--gold2');   // ★lab 5.29（総点検 V-15・X-04）：明るい背景では金の字が地に溶けるので、その色だけ明るい金にする
   // アクセント5段階も差し替える（放送中の行・時刻チップ・ジャンルタグ・シークバー等の色が背景と揃う）
   de.style.setProperty('--green',  c.g1);
   de.style.setProperty('--green2', c.g2);
@@ -7129,17 +7351,30 @@ function loadOpts(){
 function saveOpts(){ try{ localStorage.setItem(OPT_KEY, JSON.stringify(OPTS)); }catch(_){} }
 
 // 見ている間は画面を消さない（既定の動作。対応していない端末では何も起きない）
+// ★lab 5.29（総点検 J2-04）：スマホとタブレットは、番組が流れている間だけ頼み、止まって3分たったら外す
+//   （放送開始を押す前・一時停止・放送終了の画面のまま置いても画面がつきっぱなしで、電池が減っていた）。
+//   パソコンとテレビは今までどおり（朝6時に自分で始まるよう、終了の画面でも眠らせない）
+var _wakeIdleAt=0;
+function _wakeWanted(){
+  if(document.hidden) return false;
+  try{ if(isTvPcMode()) return true; }catch(_){}
+  var on=false; try{ on=!!(hasPoweredOn&&!isOff&&ytPlayer&&ytReady&&[1,3].indexOf(ytPlayer.getPlayerState())>=0); }catch(_){}
+  if(on){ _wakeIdleAt=0; return true; }
+  if(!_wakeLock) return false;
+  if(!_wakeIdleAt) _wakeIdleAt=Date.now();
+  return Date.now()-_wakeIdleAt<3*60000;
+}
 function applyWakeLock(){
   try{
     if(!('wakeLock' in navigator)) return;
-    if(!document.hidden){
+    if(_wakeWanted()){
       if(!_wakeLock){
         navigator.wakeLock.request('screen').then(function(w){
           _wakeLock=w;
           try{ w.addEventListener('release', function(){ _wakeLock=null; }); }catch(_){}
         }).catch(function(){});
       }
-    }else if(_wakeLock){ try{ _wakeLock.release(); }catch(_){} _wakeLock=null; }
+    }else if(_wakeLock){ try{ _wakeLock.release(); }catch(_){} _wakeLock=null; _wakeIdleAt=0; }
   }catch(_){}
 }
 
@@ -7227,6 +7462,7 @@ function applyOpts(){
   }catch(_){}
 }
 function renderOpts(){
+  try{ setPhrase(); }catch(_){}
   try{
     var seg=function(id,val){
       var box=document.getElementById(id); if(!box) return;
@@ -7246,6 +7482,8 @@ function renderOpts(){
     var io=document.getElementById('opt-intro');   if(io)  io.classList.toggle('on', OPTS.intro!==false);
     var sr=document.getElementById('row-pskip');   if(sr)  sr.style.display=appPsSkipOk()?'':'none';
     var so=document.getElementById('opt-pskip');   if(so)  so.classList.toggle('on', !!OPTS.psskip);
+    // ★lab 5.29（総点検 V-21）：後ろに隠れた行があると、欄の一番下に余りの線が残っていた。見えている最後の行に印を付ける
+    [].forEach.call(document.querySelectorAll('#settings-panel .set-sec'),function(s){ var l=null; [].forEach.call(s.querySelectorAll('.set-row'),function(r){ r.classList.remove('last'); if(getComputedStyle(r).display!=='none') l=r; }); if(l) l.classList.add('last'); });
     var v=document.getElementById('about-ver');
     if(v){ var m=(document.querySelector('.ps-version')||{}).textContent||''; v.textContent=(m.match(/version\s*([0-9.]+[^（(]*)/)||[])[1]||'-'; }
   }catch(_){}
@@ -7276,7 +7514,8 @@ function openForm(key){
   if(isTapBlocked()) return;
   var url=FORMS[key];
   if(!url) return;                       // 準備中は何もしない
-  if(isTvPcMode() && canEmbed(url) && openSiteViewer(url+(IS_TVAPP?'&w=1':''))) return;
+  if(isTvPcMode() && canEmbed(url) && openSiteViewer(url+((IS_TVAPP||_svBarOn())?'&w=1':'')))   /* ★lab 5.29：パソコンの窓は上の帯に「放送にもどる」があるので、頁の中の「もどる」は出さない */
+     return;
   if(appOpenOutside(url+'&w=1',url)) return;   // ダウンロード版はアプリの中の窓で開く（窓を開けなかった時は「もどる」の出る住所で移る）
   setResumeFlag();
   try{ sessionStorage.setItem('shiso_fromSet','1'); }catch(_){}   // 使い方・規約と同じ：「もどる」で設定の画面に戻す（C-1）
@@ -7373,6 +7612,7 @@ function playHeld(){
   if(_holdTour||_holdWin) return true;
   try{ var sp=document.getElementById('settings-panel'); if(sp&&sp.classList.contains('open')) return true; }catch(_){}
   if(igPanelOpen()) return true;   // ★lab 5.01 Instagram の窓
+  if(siteViewerOpen()) return true;   // ★lab 5.28 パソコン・テレビのサイトの窓
   if(document.getElementById('enq-ov')) return true;   // ★lab 5.10 テスターのアンケート（答えている間は裏で流さない）
   return false;
 }
@@ -7485,6 +7725,11 @@ function fixHeaderBalance(){
         if(low()){ b.classList.add('hdr-tight');
           if(low()) b.classList.add('hdr-tight2'); } }   // ★それでも入らない画面（540px より狭い横向き）だけ札を隠す。歯車は残す
     }
+    // ★lab 5.29（総点検 V-08）：縦の幅350以下でも、札と歯車がロゴの下へ落ちていた。横向きと同じ順で詰める
+    if(key==='p' && rt.offsetHeight>0){
+      var low2=function(){ return rt.getBoundingClientRect().top >= lg.getBoundingClientRect().bottom-1; };
+      if(low2()){ lg.style.minWidth=''; rt.style.minWidth=''; if(low2()) b.classList.add('hdr-tight'); }
+    }
   }catch(_){}
 }
 
@@ -7571,11 +7816,11 @@ function applySponsorList(list,interval){
 //   （つけっぱなしの画面で終了日を過ぎたバナーが出続ける。点検 W3-02・W3-03）。
 //   1時間ごと・通信が戻った時に取り直し（_remoteRefresh）、失敗したら1分・2分…最大10分おきに取り直す。
 //   当て直すのは「中身か今日の日付」が変わった時だけ（同じならバナーは飛ばない）
-var _spSig='', _spFails=0, _spRetryT=null;
+var _spSig='', _spFails=0, _spRetryT=null, _spTryAt=0;
 function _spDay(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
 function loadRemoteSponsors(){
   if(!FIREBASE.projectId||!FIREBASE.apiKey)return;
-  clearTimeout(_spRetryT);
+  clearTimeout(_spRetryT); _spTryAt=Date.now();
   var cached=null;try{cached=JSON.parse(localStorage.getItem(_spKEY)||'null');}catch(_){}
   if(cached&&cached.list&&validSponsorList(cached.list)===''){ var cs=JSON.stringify([cached.list,cached.interval,_spDay()]); if(cs!==_spSig&&applySponsorList(cached.list,cached.interval))_spSig=cs; }
   var url='https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(FIREBASE.projectId)+'/databases/(default)/documents/broadcast/sponsors?key='+encodeURIComponent(FIREBASE.apiKey);
@@ -7873,6 +8118,9 @@ function applySchedule(d){
   //   並びが変わると選んでいない番組が流れた。見つからなければ -1＝CMのあとは放送へ戻る（onEnded）
   var _cmNextId=null; try{ if(CM_NEXT&&CYCLE[CM_NEXT.p]) _cmNextId=CYCLE[CM_NEXT.p].ytId; }catch(_){}
   CYCLE=_normCycle(_liveCycle(d.cycle));
+  // ★lab 5.29（総点検 J2-06）：番組表から選んで見ている番組も番号で持っている。並びが替わったら名札で引き直す
+  //   （上に番組が足されると番号がずれ、行の色が消え、終わった後に同じ番組がもう一度流れることがあった）。無くなっていたら -1＝終わったら放送へ
+  if(!CUR_CM&&typeof vCurrentId!=='undefined'&&vCurrentId&&!(CYCLE[vP]&&CYCLE[vP].ytId===vCurrentId)){ var _nv=-1; for(var _j=0;_j<CYCLE.length;_j++){ if(CYCLE[_j].ytId===vCurrentId){ _nv=_j; break; } } if(_nv>=0||isManual) vP=_nv; }
   if(_cmNextId){ var _ni=-1; for(var _i=0;_i<CYCLE.length;_i++){ if(CYCLE[_i].ytId===_cmNextId){ _ni=_i; break; } } CM_NEXT.p=_ni; }
   try{ _ownMap(CYCLE); }catch(_){}   // ★自前の動画の対応表（ytId→vid）を作る（2026-10-02）
   if(d.airStart!=null)S=d.airStart;
@@ -7903,6 +8151,9 @@ function showLoadErr(state){
   var ov=document.getElementById('loaderr-ov'); if(!ov)return;
   if(state==='hide'){ ov.style.display='none'; return; }
   var eo=document.getElementById('ended-ov'); if(eo)eo.style.display='none';
+  // ★lab 5.29（総点検 V-01）：映像の上の帯は「本日の放送は終了しました」、番組表の欄は「読み込み中」のままで、真ん中の案内と食い違っていた。3か所を同じ文にそろえる
+  _sbMsg=state==='error'?'番組表を\u200b読み込めませんでした':'番組表を\u200b読み込み中…';
+  try{ document.getElementById('viewing-title').textContent=_sbMsg; fitTextSoon(); if(!CYCLE.length) renderSB(); }catch(_){}
   var ttl=document.getElementById('loaderr-ttl'), sub=document.getElementById('loaderr-sub'), btn=document.getElementById('reload-btn');
   if(state==='error'){
     ttl.textContent='番組表を読み込めませんでした';
@@ -7916,7 +8167,8 @@ function showLoadErr(state){
 }
 // 番組表の内容シグネチャ（同一データの無駄な再適用＝再生の巻き戻しを防ぐための比較用）
 function schedSig(d){
-  var s=d.airStart+'|'+d.airEnd+'|'+_liveCycle(d.cycle).length+'/'+d.cycle.length+'|';   // ★lab 4.96 期限で外れる数も印に入れる（K-05）
+  // ★lab 4.96 期限で外れる番組も印に入れる（K-05）。lab 5.29（総点検 J2-07）：本数だけだと、1本を戻して別の1本を切った時に同じになり、開いたままの端末に届かなかった。1本ずつの入・切で見る
+  var _lv=_liveCycle(d.cycle), s=d.airStart+'|'+d.airEnd+'|'+d.cycle.map(function(p){ return _lv.indexOf(p)>=0?1:0; }).join('')+'|';
   for(var i=0;i<d.cycle.length;i++){var p=d.cycle[i];s+=progKey(p)+':'+p.dur+':'+(p.sec||'')+':'+p.title+':'+p.cat+':'+(p.telop||'')+':'+(p.vid||'')+';';}
   return s;
 }
@@ -7962,7 +8214,7 @@ function loadRemoteSchedule(){
     setTimeout(function(){ scheduleFailed=false; try{showLoadErr('loading');}catch(_){} attempt=0; tryFetch(); }, 15000);
   }
   function tryFetch(){
-    attempt++; busy=true;
+    attempt++; busy=true; window._schedTryAt=Date.now();
     fetch(url,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
     .then(function(doc){
       var d={},f=doc.fields||{};for(var k in f)d[k]=fsVal(f[k]);
@@ -8146,6 +8398,19 @@ function statsSessionEnd(){
   if(!_stCanRecord()||!_stSes.id)return;
   _stCloseSeg();_stCheckView();_stCommitSecs();
   _stSes={id:'',playing:false,t0:0,acc:0,sent:0,counted:false};
+}
+// ★lab 5.29（総点検 J2-01）：裏に回った時は、秒を締めて送るだけにし、いま見ている番組の印は残す。
+//   以前は印まで消していて、一瞬別のアプリへ切り替えて戻ると、続きを見ている分が次の番組まで1秒も数えられなかった（36秒が8秒）。
+//   30分より長く離れて戻った時は、新しい1回として数える
+function statsSessionPause(){
+  if(!_stCanRecord()||!_stSes.id)return;
+  _stCloseSeg();_stCheckView();_stCommitSecs(); _stSes.leftAt=Date.now();
+}
+function statsSessionResume(){
+  if(!_stCanRecord()||!_stSes.id)return;
+  if(_stSes.leftAt&&Date.now()-_stSes.leftAt>30*60000){ _stSes.acc=0; _stSes.sent=0; _stSes.counted=false; }
+  _stSes.leftAt=0;
+  try{ if(!_stSes.playing&&ytPlayer&&ytReady&&ytPlayer.getPlayerState()===1) statsOnState(1); }catch(_){}   // パソコンは裏でも止まらず、流れ始めの合図が来ない
 }
 function statsOnState(st){
   if(!_stCanRecord()||!_stSes.id)return;
@@ -8408,8 +8673,9 @@ function statsInit(){
     //   1日1回・数バイトなので負荷にならない（2026-08-15）
     setTimeout(function(){ try{ statsFlush(false); }catch(_){} }, 3000);
     setInterval(function(){try{statsFlush(false);}catch(_){}},600000); // 10分毎
-    document.addEventListener('visibilitychange',function(){if(document.hidden){try{statsSessionEnd();statsFlush(true);}catch(_){}}});
-    window.addEventListener('pagehide',function(){try{statsSessionEnd();statsFlush(true);}catch(_){}});
+    document.addEventListener('visibilitychange',function(){try{ if(document.hidden){statsSessionPause();statsFlush(true);} else statsSessionResume(); }catch(_){}});
+    window.addEventListener('pagehide',function(){try{statsSessionPause();statsFlush(true);}catch(_){}});
+    window.addEventListener('pageshow',function(e){ if(e&&e.persisted) try{statsSessionResume();}catch(_){} });
   }catch(_){}
 }
 
@@ -8538,7 +8804,8 @@ var isManual=false,isOff=false;
 var hasPoweredOn=false; // 放送開始ボタンを一度でも押したか（未操作での自動再生を防ぐ）
 // TV/キオスクモード(?tv または ?tv=1)。Google TV Streamer等に載せ、開くだけで自動放送・
 // カーソル非表示・スリープ抑止にする。通常URL(?tvなし)には一切影響しない。
-var TVMODE=/[?&]tv\b/.test(location.search);
+// ★lab 5.29（総点検 S2-04）：?tv はスマホやパソコンでも効き、送られたリンクを開いただけで番組が始まった。効くのはテレビと、手元の試しだけにする
+var TVMODE=/[?&]tv\b/.test(location.search)&&(isTvBrowser()||!_stOnPublicHost());
 var vC=0,vP=0,lC=0,lP=0;
 var ytPlayer=null,ytReady=false;
 var pendingYtId='',pendingSec=0;
@@ -8830,6 +9097,13 @@ function _ownCantPlay(){
   document.getElementById('loaderr-sub').textContent='番組表から、もう一度選んでください';
   document.getElementById('reload-btn').style.display='none';
   ov.style.display='flex'; _ownCantPlay.on=true;
+  // ★lab 5.29（総点検 J3-08）：誰も触らないテレビは、この案内のまま止まり続けた。テレビだけ、1分たったら放送中の番組へ戻す（スマホ・パソコンは選んだ人が居るので今のまま）
+  clearTimeout(_ownCantPlay.t);
+  if(isTvBrowser()) _ownCantPlay.t=setTimeout(function f(){
+    if(!_ownCantPlay.on||isOff) return;
+    if(playHeld()||pageHidden()){ _ownCantPlay.t=setTimeout(f,10000); return; }
+    onLiveClick();
+  },60000);
 }
 function _ownCantHide(){ if(_ownCantPlay.on){ _ownCantPlay.on=false; try{ showLoadErr('hide'); }catch(_){} } }
 window.addEventListener('online',function(){ _ownClearMarks(); if(OWN.waitNet) _ownWaitAgain(); });
@@ -8922,11 +9196,76 @@ function _ownDebugBox(){
       +((OWN.log&&OWN.log.length)?'\n'+OWN.log.join('\n'):'');
   },1000);
 }
+// ══ YouTube につながらない時も、自前の動画を流す（★lab 5.28・2026-12-30 総点検 J1-01 依頼者「年内に直す」）══
+//   番組表は全部自前の動画なのに、YouTube の部品がそろうまで準備完了にならず、YouTube を止めている回線や
+//   YouTube の障害の時は、放送開始を押しても1本も流れなかった。
+//   ・部品が読めなかった時はすぐ、返事が無い時は開いてから YT_WAIT_MS で、中身の無い代わり（中継ぎ）を土台にして始める
+//   ・YouTube が後からそろったら、中継ぎの先を本物に替える（流れている自前の動画には触らない）
+//   ・YouTube でしか流せない番組は8秒だけ待ち、来なければ「YouTube の動画が読めない時」（onError）と同じ扱いにする
+var YT_WAIT_MS=10000, _ytT0=Date.now(), _ytRelay=null;
+function _ytMakeRelay(){
+  var R={real:null,want:null}, r={__relay:R};
+  function fw(n,def){ r[n]=function(){ if(R.real&&typeof R.real[n]==='function') return R.real[n].apply(R.real,arguments); return typeof def==='function'?def():def; }; }
+  ['playVideo','pauseVideo','stopVideo','seekTo','mute','unMute','setVolume','unloadModule','setOption'].forEach(function(n){ fw(n); });
+  fw('getCurrentTime',0); fw('getDuration',0); fw('getPlayerState',-1);
+  fw('isMuted',function(){ return OWN.muted; }); fw('getVolume',function(){ return OWN.vol; });
+  ['loadVideoById','cueVideoById'].forEach(function(n){ r[n]=function(a,b){
+    if(R.real) return R.real[n](a,b);
+    var w=R.want={a:a,b:b,id:(a&&typeof a==='object')?a.videoId:a};
+    setTimeout(function chk(){
+      if(R.want!==w||R.real) return;
+      if(OWN.req!==w.id||isOff){ R.want=null; return; }                      // 別の番組に替わった・放送終了
+      if(playHeld()||bgHeld()||!userWantsPlay){ setTimeout(chk,2000); return; }   // 止めている間は決めない
+      R.want=null;
+      if(isManual) _ownCantPlay(); else _ownSkip();
+    },8000);
+  }; });
+  return r;
+}
+// 準備完了（本物の部品でも中継ぎでも同じ）
+function _ytBegin(raw){
+  ytReady=true;ytPlayer=_ownWrap(raw);   // ★自前の動画への振り分け役で包む（2026-10-02）
+  try{ applySavedVolume(); }catch(_){}   // 前回の音量・消音状態を思い出す
+  armStartBtn();   // API準備完了 → 放送開始ボタンを有効化
+  killCaptions();  // 字幕を無効化
+  try{ fitPlayer(); }catch(_){} // ★動画ロード前に内部サイズを1920x1080へ固定（回転ズレ根治の肝）
+  if(pendingYtId){
+    var id=pendingYtId,sec=pendingSec;
+    pendingYtId='';pendingSec=0;
+    ytPlayer.loadVideoById({videoId:id,startSeconds:sec,suggestedQuality:'hd1080'});
+    try{ ytPlayer.playVideo(); }catch(_){} // 遅延ロード時も再生を試みる
+    clearSpinnerTimer();
+    spinnerTimer=setTimeout(function(){showSpinner(false);},60000);
+    setTimeout(killCaptions,600); // ロード後に再度字幕を無効化
+  }else{
+    showSpinner(false);
+  }
+}
+function _ytFall(){
+  if(ytReady) return;
+  _ytRelay=_ytMakeRelay();
+  _ownLog('YouTube を待たずに始める');
+  _ytBegin(_ytRelay);
+}
+function _ytFallWatch(){
+  if(ytReady) return;
+  if(window._ytApiErr||Date.now()-_ytT0>YT_WAIT_MS){ _ytFall(); return; }
+  setTimeout(_ytFallWatch,300);
+}
+// 中継ぎで始めた後に、本物の部品がそろった
+function _ytLate(real){
+  var R=_ytRelay.__relay; R.real=real;
+  _ownLog('YouTube が後からそろった');
+  try{ real.setVolume(OWN.vol); if(OWN.muted) real.mute(); else real.unMute(); }catch(_){}
+  try{ if(OWN.active) _ownShow(true); fitPlayer(); }catch(_){}   // 部品が作った枠を、自前の動画の裏に隠して位置を合わせる
+  var w=R.want; R.want=null;
+  if(w&&OWN.req===w.id&&!OWN.active&&!isOff){ var h=false; try{ h=playHeld()||bgHeld()||!userWantsPlay; }catch(_){} try{ real[h?'cueVideoById':'loadVideoById'](w.a,w.b); }catch(_){} }
+}
 var ytInitialized=false;
 function onYouTubeIframeAPIReady(){
   if(ytInitialized)return; // キャッシュ等による二重呼び出しを防止
   ytInitialized=true;
-  ytPlayer=new YT.Player('yt-player-api',{
+  var _pl=new YT.Player('yt-player-api',{
     width:_fitW0,height:_fitH0,
     playerVars:{autoplay:0,playsinline:1,rel:0,modestbranding:1,fs:0,controls:0,disablekb:1,cc_load_policy:0},
     events:{
@@ -8947,26 +9286,11 @@ function onYouTubeIframeAPIReady(){
         if(isManual){ try{ _ownCantPlay(); }catch(_){} return; }
         try{ _ownSkip(); }catch(_){}
       },
-      onReady:function(e){
-        ytReady=true;ytPlayer=_ownWrap(e.target);   // ★自前の動画への振り分け役で包む（2026-10-02）
-        try{ applySavedVolume(); }catch(_){}   // 前回の音量・消音状態を思い出す
-        armStartBtn();   // API準備完了 → 放送開始ボタンを有効化
-        killCaptions();  // 字幕を無効化
-        try{ fitPlayer(); }catch(_){} // ★動画ロード前に内部サイズを1920x1080へ固定（回転ズレ根治の肝）
-        if(pendingYtId){
-          var id=pendingYtId,sec=pendingSec;
-          pendingYtId='';pendingSec=0;
-          ytPlayer.loadVideoById({videoId:id,startSeconds:sec,suggestedQuality:'hd1080'});
-          try{ ytPlayer.playVideo(); }catch(_){} // 遅延ロード時も再生を試みる
-          clearSpinnerTimer();
-          spinnerTimer=setTimeout(function(){showSpinner(false);},60000);
-          setTimeout(killCaptions,600); // ロード後に再度字幕を無効化
-        }else{
-          showSpinner(false);
-        }
-      }
+      onReady:function(e){ if(_ytRelay) _ytLate(e.target); else _ytBegin(e.target); }
     }
   });
+  if(!_ytRelay) ytPlayer=_pl;   // ★lab 5.28：中継ぎで流している時は、準備前の部品で上書きしない
+  else { try{ if(OWN.active) _ownShow(true); fitPlayer(); }catch(_){} }
 }
 
 // ★段4（lab 4.76）：Android の指で触る端末（テレビのアプリは除く）は、全画面を本物の全画面にする
@@ -9322,7 +9646,9 @@ function repinFsSponsor(){
 //   どちらも得られない場合のみ、従来どおり表示領域の縦横比で判定する。
 //   【使ってはいけない値】window.innerWidth/innerHeight と matchMedia('(orientation:...)')
 //    ＝iOSのアプリ内ブラウザから戻ると凍結し、縦なのに横と誤判定する（実機データで確定）。
-function isLandscapeNow(){
+// ★lab 5.29（総点検 V-18）：画面を2つに割った低い窓（390×335 など）は、横向きの並べ方だと番組表が35pxの柱になる。幅が480より狭い時は縦の並べ方にする
+function isLandscapeNow(){ return _landRaw()&&!(window.innerWidth<480&&window.innerWidth>window.innerHeight); }
+function _landRaw(){
   var so=null, od=null;
   try{ if(screen.orientation && screen.orientation.type) so=(screen.orientation.type.indexOf('landscape')===0); }catch(_){}
   if(window.outerWidth && window.outerHeight) od=(window.outerWidth>window.outerHeight);
@@ -9459,6 +9785,9 @@ function _vpWatch(){
 var _barTop=null;
 function calibBar(){
   if(_barTop!==null) return;
+  // ★lab 5.29（総点検 J3-05）：補うのは、上下の帯が無いホーム画面のアプリだけ（この補いの元の目的）。ブラウザの中では帯が伸び縮みするので、
+  //   途中の値を「正しい」と覚え、帯が戻った後に画面が実際より高くなって、一番下のお知らせが外へ出るおそれがあった
+  if(!(IS_STOREAPP||window.navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))) return;
   if(window.outerWidth>window.outerHeight) return;      // 縦向きでのみ較正
   var d=(window.outerHeight||0)-(window.innerHeight||0);
   if(d>=0 && d<=120) _barTop=d;
@@ -9536,7 +9865,7 @@ function closeExpand(){
           // ★自分で一時停止していた時・番組が終わった所（状態0）・放送終了に変わった後は流さない（2026-11-26）
           if(isOff||!userWantsPlay) return;
           var stp=ytPlayer.getPlayerState();
-          if(stp!==YT.PlayerState.PLAYING&&stp!==0){
+          if(stp!==1&&stp!==0){
             ytPlayer.playVideo();
           }
         }catch(_){}
@@ -9585,7 +9914,7 @@ function closeExpand(){
         // ★自分で一時停止していた時・番組が終わった所（状態0）・放送終了に変わった後は流さない（2026-11-26）
         if(isOff||!userWantsPlay) return;
         var stt=ytPlayer.getPlayerState();
-        if(stt!==YT.PlayerState.PLAYING&&stt!==0){
+        if(stt!==1&&stt!==0){
           ytPlayer.playVideo();
         }
       }catch(_){}
@@ -9707,12 +10036,19 @@ function fitTelop(videoW){
   if(!el || el.style.display==='none' || !el.textContent) return;
   var availW=Math.max(80,(videoW||el.parentNode.clientWidth)-20); // 動画幅から左右マージン
   var pad=20; // 座布団の左右パディング合計(概算)
-  el.style.maxWidth='none'; el.style.fontSize='16px';
+  if(el.textContent.indexOf('\u200b')>=0) el.textContent=el.textContent.replace(/\u200b/g,'');
+  el.style.maxWidth='none'; el.style.fontSize='16px'; el.style.whiteSpace='nowrap'; el.style.width='';
   var natW=el.offsetWidth; // 16px時の自然な1行幅
   var f=16;
-  if(natW>availW){ f=Math.max(8, Math.floor(16*(availW-pad)/Math.max(1,natW-pad))); }
+  if(natW>availW){ f=Math.floor(16*(availW-pad)/Math.max(1,natW-pad)); }
+  var two=f<10; if(two) f=10;   // ★lab 5.29（総点検 V-22）：8〜9pxまで小さくしていた。10pxで入らない時は2行にする
   el.style.fontSize=f+'px';
   el.style.maxWidth=availW+'px';
+  if(two){   // 言葉の切れ目で折り、座布団は字の幅に合わせる
+    el.style.whiteSpace='normal';
+    if(_fitSeg) try{ var w=[]; for(var s of _fitSeg.segment(el.textContent)){ if(w.length&&/^[ぁ-ん]+$/.test(s.segment)) w[w.length-1]+=s.segment; else w.push(s.segment); } el.textContent=zwJoin(w,el.textContent.length,true); }catch(_){}
+    try{ var rg=document.createRange(); rg.selectNodeContents(el); var rw=rg.getBoundingClientRect().width; if(rw>0) el.style.width=Math.min(availW,Math.ceil(rw)+21)+'px'; }catch(_){}
+  }
 }
 // 出典テロップ：番組(ytId)を新規に読み込んだ時だけ、見始めから10秒表示（同一ytIdの再読込=シークでは出さない）
 var _telopYtId='';
@@ -9906,7 +10242,8 @@ function _verTry(){
   var idle=Date.now()-_verLastTouch, off=false;
   if(hasPoweredOn&&isOff&&idle>=60*1000) off=true;
   // ★放送開始の10分前からは、放送終了の画面での読み直しをしない（lab 4.69）：読み直しが6時をまたぐと、人が押していないのに放送開始が走る
-  if(off){ var _toS=S*3600-nowS(); if(_toS>=0&&_toS<10*60) return; }
+  if(off){ try{ if(nowPos()) return; }catch(_){}   // ★lab 5.29（総点検 J3-12）：6時を過ぎて放送に切り替わるまでの数秒も読み直さない
+    var _toS=S*3600-nowS(); if(_toS>=0&&_toS<10*60) return; }
   else if(!(!hasPoweredOn&&(document.hidden||idle>=10*60*1000))) return;
   try{
     var last=JSON.parse(localStorage.getItem('shiso_verup_last')||'null');
@@ -9931,7 +10268,8 @@ function forceResync(){
   if(isManual){
     if(typeof vCurrentId!=='undefined' && vCurrentId){
       // ★lab 4.93：読み込んだ時の位置（0など）でなく、今の位置から読み直す（戻りで頭に巻き戻っていた。W4-05）
-      var cur=0; try{ cur=(rT!=null)?rT:(ytPlayer.getCurrentTime()||0); }catch(_){}
+      // ★lab 5.29（総点検 J3-02）：通信待ちの間は、待っている位置を使う（裏の 0 秒を読んで、つながった時に頭から流れていた）
+      var cur=0; try{ cur=(rT!=null)?rT:(OWN.waitNet?(OWN.waitNet.t||0):(ytPlayer.getCurrentTime()||0)); }catch(_){}
       loadVideo(vCurrentId, cur>0?Math.floor(cur):((typeof vCurrentSec!=='undefined'?vCurrentSec:0)||0), '読み込み中...');
     }
   }else{
@@ -9997,6 +10335,23 @@ function hlSB(c,p){
 // ══════════════════════════════════════════════
 //  タップ判定（スクロールと区別）
 // ══════════════════════════════════════════════
+// ★lab 5.29（総点検 J1-11・X-03）：番組の行・バナー・LIVE は、読み上げで「押せる物」と伝わらず、キーボードでも選べなかった。
+//   役の印と、Tab キーで止まる印と、Enter・スペースの受け口を足す。見た目は変えない（キーボードで選んだ時だけ、ブラウザの枠が出る）。テレビ用アプリはリモコンの仕組みがあるので足さない
+function a11yBtn(el,name){
+  if(!el||IS_TVAPP) return;
+  el.setAttribute('role','button'); el.tabIndex=0; if(name) el.setAttribute('aria-label',name);
+  el.addEventListener('keydown',function(e){ if(e.target!==el||(e.key!=='Enter'&&e.key!==' ')) return; e.preventDefault(); el.click(); });
+}
+(function(){
+  function go(){
+    [].forEach.call(document.querySelectorAll('[data-a11y]'),function(e){ a11yBtn(e,e.getAttribute('data-a11y')); });
+    // 入・切のスイッチ：今どちらかを伝える。色（.on）と同じ合図で動かすので、ずれない
+    var ob=new MutationObserver(function(ms){ ms.forEach(function(m){ sw(m.target); }); });
+    function sw(b){ var v=b.classList.contains('on')?'true':'false'; if(b.getAttribute('aria-checked')!==v) b.setAttribute('aria-checked',v); }
+    [].forEach.call(document.querySelectorAll('.set-sw'),function(b){ b.setAttribute('role','switch'); sw(b); ob.observe(b,{attributes:true,attributeFilter:['class']}); });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
+})();
 function addTap(el,onTap){
   // ★テレビ用アプリはリモコン操作＝指が無い。touch対応を名乗るWebViewでも
   //   必ずclickで受ける。タッチ扱いにすると、リモコンの決定(click)を受ける口が
@@ -10230,6 +10585,16 @@ if(NTF.on==='sc_ntf_on_lab'&&nvGet(NTF.on)==null){ try{   // 名前を分ける�
   }).catch(function(){});
 }catch(_){} }
 setTimeout(function(){ try{ ntfSync(); }catch(_){} },3000);
+// ★lab 5.29（総点検 J3-04）：ブラウザの側で宛先が消えたり変わったりしても気づかず、設定は「入」のまま届かなくなっていた。
+//   開いた時に1回、本物の宛先と控えを比べ、違えば預け直す（許可は出ているので、窓は出ない）
+function _ntfWebCheck(){
+  if(NTF_APP||!ntfOn()||navigator.onLine===false) return;
+  navigator.serviceWorker.getRegistration(location.href).then(function(reg){ return reg?reg.pushManager.getSubscription():null; }).then(function(sb){
+    var c=_ntfCur(); if(sb&&c&&c.b.endpoint===sb.endpoint) return;
+    if(ntfOn()) return ntfEnable().then(function(){ try{ renderOpts(); }catch(_){} });
+  }).catch(function(){});
+}
+setTimeout(function(){ try{ _ntfWebCheck(); }catch(_){} },6000);
 window.addEventListener('online',function(){ try{ ntfSync(); }catch(_){} });
 document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'){ try{ ntfSync(); }catch(_){} } });
 // 続けて押された時は、動いている1回を一緒に待つ。間に「切」を押していたら、前の1回は取りやめて（go が偽になる）新しく始める
@@ -10254,6 +10619,7 @@ function ntfEnable(){
   var pr=null; try{ pr=Notification.requestPermission(); }catch(_){}
   return Promise.resolve(pr).then(function(p){
     p=p||Notification.permission;
+    if(p==='default') return 'later';   // ★lab 5.29（総点検 J1-08）：答えずに閉じただけ。止められてはいない
     if(p!=='granted') return 'denied';
     return _ntfOnce(function(go){ return navigator.serviceWorker.register(NTF.sw,{scope:NTF.scope})
       .then(function(){ return _ntfLim(navigator.serviceWorker.ready,15000); })
@@ -10424,13 +10790,14 @@ function renderNewMarks(){
 // 番組の長さの表示（例「12分」「1分30秒」「30秒」）
 function lenText(sec){ sec=Math.round(sec); var m=Math.floor(sec/60), r=sec%60;
   return m&&r ? m+'分'+r+'秒' : (m ? m+'分' : r+'秒'); }
+var _sbMsg='番組表を\u200b読み込み中…';
 function renderSB(){
   var list=document.getElementById('sb-list');
   list.innerHTML='';
   if(!CYCLE.length){ // 番組表がまだ取得できていない（初回起動＋通信待ち等）
     var m=document.createElement('div');
-    m.style.cssText='padding:26px 16px;color:var(--text3);font-size:13px;text-align:center;line-height:1.7;';
-    m.textContent='番組表を読み込み中…';
+    m.style.cssText='padding:26px 16px;color:var(--ink2);font-size:13px;text-align:center;line-height:1.7;word-break:keep-all;';   // ★lab 5.29（総点検 V-13）薄くて読みにくかった
+    m.textContent=_sbMsg;
     list.appendChild(m);
     return;
   }
@@ -10449,6 +10816,7 @@ function renderSB(){
         '<div class="pname">'+nmHtml(prog.title)+'</div>'+
         '<div class="pmeta"><span class="pcat '+catCls(prog.cat)+'">'+escHtml(prog.cat)+'</span>'+
         '<span class="pdur">'+lenText(plen(prog))+'</span></div>';   // ★A案：題は折り目つき・ジャンルは色の札・長さの前の「/」は外す（lab 4.74）
+      a11yBtn(pinfo);
       addTap(pinfo,function(){playPick(pIdx);});   // ★番組表から選んだ時はCMの判断を通す（2026-11-25）
 
       row.appendChild(pinfo);
@@ -10457,6 +10825,7 @@ function renderSB(){
   }
   try{ newMarksUpdate(); }catch(_){}    // 新しく入った番組を数え直す
   try{ renderNewMarks(); }catch(_){}    // その印を行と見出しに出す
+  try{ if(hasPoweredOn&&!isOff&&!CUR_CM&&vP>=0) hlSB(vC,vP); }catch(_){}   // ★lab 5.29（総点検 J2-06）：作り直すと、見ている番組の行の色が消えていた
   fitTextSoon();                         // ★なるべく1行（lab 4.74）
 }
 
@@ -10654,7 +11023,8 @@ function seekRel(delta){
   if(dur<=0)return;
   var t=cur+delta; if(t<0)t=0; if(t>dur-2)t=dur-2; // 終端の手前までに制限（シークで即終了→切替を防ぐ）
   _seekVisual(t/dur); _lastSeekAt=Date.now();
-  if(isIOS&&vCurrentId){iosFirstPlay=true;try{ytPlayer.loadVideoById({videoId:vCurrentId,startSeconds:Math.floor(t)});}catch(_){}}
+  // ★lab 5.29（総点検 J3-03）：iPhone の「読み込み直して位置を合わせる」は YouTube の番組だけ。自前の動画でも使うと、一時停止中に位置を動かしただけで音つきで流れ出した
+  if(isIOS&&vCurrentId&&!OWN.active){iosFirstPlay=true;try{ytPlayer.loadVideoById({videoId:vCurrentId,startSeconds:Math.floor(t)});}catch(_){}}
   else{try{ytPlayer.seekTo(t,true);}catch(_){}}
   setTimeout(function(){seekInProgress=false;},450);
 }
@@ -10680,10 +11050,23 @@ function attachSeekDrag(barEl,commit){
     if(cx!=null)commit(cx);
     setTimeout(function(){seekInProgress=false;},450);
   },{passive:false});
+  // ★lab 5.29（総点検 J3-06）：棒に触れている間に端末が操作を取り上げると（通知など）、棒と再生の印の更新が止まったままだった
+  barEl.addEventListener('touchcancel',function(){ if(!barEl._dragging)return; barEl._dragging=false; seekInProgress=false; });
   barEl.addEventListener('click',function(e){e.stopPropagation();if(seekBlocked())return;commit(e.clientX);}); // PCマウス
 }
 
+// ★lab 5.29（2026-12-30 総点検 J2-02 依頼者「直すべきところは全て直せ」）：放送予約の番組は、時刻を過ぎてから番組表に入る。
+//   開いたままの端末は1時間ごとにしか取り直さず、朝6時に古い番組表で始まり、新しい番組が最大1時間おくれた（元日の「新春のお知らせ」も当たる）。
+//   放送が始まる時刻をまたいだら、すぐ後・1〜2分後・4〜5分後の3回取り直す。端末ごとに秒をずらして、一度に集まらないようにする
+var _airWas=null, _airT=[];
+function _airWatch(){
+  var h=nowS(), on=(h>=S*3600&&h<E*3600), was=_airWas; _airWas=on;
+  if(was!==false||!on) return;
+  _airT.forEach(clearTimeout);
+  _airT=[[4,16],[70,50],[240,60]].map(function(w){ return setTimeout(function(){ try{ if(window._schedRefetch) window._schedRefetch(); }catch(_){} },(w[0]+Math.random()*w[1])*1000); });
+}
 function periodicCheck(){
+  try{ _airWatch(); }catch(_){}
   if(!hasPoweredOn)return; // 放送開始前は一切の自動再生・状態変更をしない（PCで裏面音声再生になる不具合対策）
   if(isManual){refreshLive();return;}
   var pos=nowPos();
@@ -10705,7 +11088,7 @@ function periodicCheck(){
   // ★番組境界の変化では強制切替しない：今の動画を最後まで再生し、終了時にonEndedがライブへ復帰させる。
   if(wasOff){
     // ★設定・使い方を開いたまま6時になった時は、裏で流さず閉じた時に流す（2026-11-26 lab 4.60 総点検）
-    try{ var _sp=document.getElementById('settings-panel'); if((_sp&&_sp.classList.contains('open'))||tourShown()||_holdWin||igPanelOpen()) _holdPlay=true; }catch(_){}   // ★お知らせの窓を開いたままの時も（lab 4.69）
+    try{ var _sp=document.getElementById('settings-panel'); if((_sp&&_sp.classList.contains('open'))||tourShown()||_holdWin||igPanelOpen()||siteViewerOpen()) _holdPlay=true; }catch(_){}   // ★お知らせの窓を開いたままの時も（lab 4.69）
     playSchedule(pos.c,pos.p);
   }
 }
@@ -10720,6 +11103,7 @@ function updateClock(){
   el=document.getElementById('ps-date');if(el)el.textContent=dsJP;
   el=document.getElementById('h-time');if(el)el.textContent=t;
   el=document.getElementById('h-date');if(el)el.textContent=ds;
+  el=document.getElementById('today-date');if(el&&el.textContent!==dsJP)el.textContent=dsJP;   // ★lab 5.29（総点検 J2-05）：開いたまま日付をまたぐと、番組表の見出しだけ前の日のままだった
 }
 // 放送開始ボタンを有効化（YT API準備完了で呼ぶ）
 function armStartBtn(){
@@ -10787,7 +11171,9 @@ var _ytApiAt=Date.now();
 function _ytApiWatch(){
   if(ytInitialized) return;
   if(window.YT&&window.YT.Player){ onYouTubeIframeAPIReady(); return; }
-  if(window._ytApiErr||Date.now()-_ytApiAt>20000){
+  // ★lab 5.28：中継ぎで流れている間は急がない（1分ごと）。YouTube の番組を待っている時だけ今までどおり
+  var _slow=!!(_ytRelay&&!_ytRelay.__relay.want);
+  if(_slow?Date.now()-_ytApiAt>60000:(window._ytApiErr||Date.now()-_ytApiAt>20000)){
     window._ytApiErr=0; _ytApiAt=Date.now();
     try{ var o=document.querySelectorAll('script[src^="https://www.youtube.com/"]'); for(var i=0;i<o.length;i++) o[i].parentNode.removeChild(o[i]); }catch(_){}
     try{ window.YT=undefined; }catch(_){}   // 途中まで読めた印（YT.loading）が残ると、入口が本体を読みに行かない
@@ -10827,6 +11213,8 @@ function togglePlayPause(){
     ourPlaying=false;
     userWantsPlay=false;
     try{ytPlayer.pauseVideo();}catch(_){}
+    // ★lab 5.29（総点検 J3-11）：読み込みの途中で止めると、絵と回る印の覆いが最大60秒残り、読み込み中なのか止まっているのか分からなかった
+    if(_shownSinceLoad||OWN.active){ clearSpinnerTimer(); showSpinner(false); }
   }else{
     // 再生マーク→停止マークに即座に切替
     if(icon)icon.innerHTML=pausePath;
@@ -10975,6 +11363,17 @@ function init(){
   loadRemoteSponsors(); // スポンサー一覧も同じく（無ければ内蔵の一覧のまま）
   // ★lab 4.93：番組表とスポンサーも CM と同じく1時間ごと・通信が戻った時に取り直す（点検 W3-02）
   try{ setInterval(_remoteRefresh,3600000); window.addEventListener('online',_remoteRefresh); }catch(_){}
+  // ★lab 5.29（総点検 J2-02）：番組表だけは15分ごと（昼などの放送予約も、開いたままの端末に早く届くように）
+  try{ setInterval(function(){ if(Date.now()-(window._schedTryAt||0)>10*60000&&window._schedRefetch) window._schedRefetch(); },15*60000); }catch(_){}
+  // ★lab 5.29（総点検 J2-03）：裏から戻った時、前に取ってから時間がたっていれば取り直す。
+  //   ホーム画面のアイコンから使う人は前の画面の続きから始まるので、警報は最大5分・番組表は最大1時間古いままだった
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden) return; var n=Date.now();
+    try{ if(n-_jmaTryAt>60000) loadJmaWarn(); }catch(_){}
+    try{ if(n-_civicTryAt>5*60000) loadCivicNews(); }catch(_){}
+    try{ if(!IS_STOREAPP&&n-(window._schedTryAt||0)>10*60000&&window._schedRefetch) window._schedRefetch(); }catch(_){}   // ダウンロード版は appBadge の所で毎回取り直している
+    try{ if(n-_spTryAt>60*60000) loadRemoteSponsors(); }catch(_){}
+  });
   try{ loadRemoteCms(); setInterval(function(){ try{ loadRemoteCms(); }catch(_){} },3600000); }catch(_){}   // ★CMの設定（2026-11-21）
   statsInit(); // 視聴計測（未設定なら何もしない）
   addTap(document.getElementById('ps-btn'),function(){ if(droidApplyColor(_bgNow.bg, true)) return; powerOn(); });   // ★Android 1.0.1：アプリの色と設定の色がずれていたら、そろえてから流す（lab 4.73）
@@ -11125,6 +11524,7 @@ function init(){
 
   // 再読み込み時にYT APIが既にロード済みの場合の対応
   setTimeout(initYTPlayer, 100);
+  _ytFallWatch();   // ★lab 5.28：YouTube がそろわなくても、自前の動画で始める
   setTimeout(_ytApiWatch, 5000);   // ★lab 4.93：YouTube の部品が読めなかった時に読み直す（W4-02）
 
   // スポンサーページから戻って再読込された場合: 電源画面をスキップして放送再開
@@ -11150,7 +11550,8 @@ function init(){
     //   4.88 の「5秒たっても準備ができない時は出す」はやめた：通信が遅い時（毎秒300KB で測って約4秒）に、押せない
     //   「準備中…」の放送開始の画面が映った。前から YouTube が読めない時は押せない画面が出たままだったので、出さなくても失う物は無い
     try{ var _de=document.documentElement;
-      if(OPTS.psskip && appPsSkipOk()){ _resume=true; _de.classList.add('ps-skip'); }
+      if(OPTS.psskip && appPsSkipOk() && !window.__shisoRecovered){   // ★lab 5.29（総点検 A2-04）：Android のアプリが画面を作り直した時は、勝手に始めず放送開始の画面を見せる
+        _resume=true; _de.classList.add('ps-skip'); }
       else _de.classList.remove('ps-skip'); }catch(_){}
     // sessionStorageが消える環境（TVのブラウザ・テレビ用アプリ）向けの控え。30分以内だけ有効。
     // ★スマホでこの控えを使うと、アプリを終了して起動し直した時まで「戻ってきた」と
@@ -11171,6 +11572,7 @@ function init(){
     }catch(_){}
     if(_resume){
       var _resumeWait=function(){
+        if(hasPoweredOn) return;   // ★lab 5.29（総点検 J3-07）：待つ間に人が放送開始を押していたら、選んだ番組を放送中の番組に替えない
         if(ytReady){ powerOn(); if(_reSet){ try{ _ownLog('設定から戻った（読み直し）：設定を開き直す'); _openSettingsPanel(); }catch(_){} } }
         else setTimeout(_resumeWait,150);
       };
@@ -11259,7 +11661,7 @@ function init(){
     if(nb2) nb2.addEventListener('click', function(){
       if(ntfOn()){ ntfDisable().then(function(){ renderOpts(); }); nb2.classList.remove('on'); return; }
       // 入れる時：許可はこの押した時に聞く（ntfEnable の最初）。結果は案内の箱で知らせる
-      ntfEnable().then(function(r){ renderOpts(); if(r!=='ok') try{ regShow(r==='denied'?'ntfNg':'ntfErr'); }catch(_){} });
+      ntfEnable().then(function(r){ renderOpts(); if(r!=='ok') try{ regShow(NTF_RES[r]||'ntfErr'); }catch(_){} });
     });
     var vb=document.getElementById('opt-volsave');
     if(vb) vb.addEventListener('click', function(){
@@ -11338,6 +11740,7 @@ function init(){
 
   // 画面を消さない設定は、他アプリから戻った時に取り直す必要がある
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) applyWakeLock(); });
+  setInterval(applyWakeLock,10000);   // 流れ始めた時に頼み、止まって3分で外す（lab 5.29）
 
   // fs-ctrl-bar の初期化
   addTap(document.getElementById('fs-play'), togglePlayPause);
@@ -11367,7 +11770,7 @@ function init(){
     var pb=document.getElementById('p-bar');var pbfs=document.getElementById('p-bar-fs');
     if(pb)pb.style.width=(ratio*100)+'%';
     if(pbfs)pbfs.style.width=(ratio*100)+'%';
-    if(isIOS&&vCurrentId){
+    if(isIOS&&vCurrentId&&!OWN.active){   // ★lab 5.29（J3-03）自前の動画は seekTo
       iosFirstPlay=true;
       try{ytPlayer.loadVideoById({videoId:vCurrentId,startSeconds:Math.floor(seekPos)});}catch(_){}
     }else{
@@ -11480,7 +11883,7 @@ init();
       if(pb){pb.classList.add('no-transition');pb.style.width=(ratio*100)+'%';}
       if(pbfs){pbfs.classList.add('no-transition');pbfs.style.width=(ratio*100)+'%';}
       requestAnimationFrame(function(){if(pb)pb.classList.remove('no-transition');if(pbfs)pbfs.classList.remove('no-transition');});
-      if(isIOS&&vCurrentId){
+      if(isIOS&&vCurrentId&&!OWN.active){   // ★lab 5.29（J3-03）自前の動画は seekTo
         iosFirstPlay=true;
         try{ytPlayer.loadVideoById({videoId:vCurrentId,startSeconds:Math.floor(seekPos)});}catch(_){}
       }else{
@@ -11564,7 +11967,9 @@ document.addEventListener('touchstart', function(){}, {passive:true});
 //   ・どちらも Firestore の規則に欄を足してから本番へ移すこと（足す前に出すと 403 で送れない）
 (function(){
 if(!IS_TESTER) return;
-var ENQ_VER='2026-12a', K_DONE='sc_enq_done', K_ANS='sc_enq_ans', K_DAY='sc_tester_day', K_EID='sc_enq_id';
+// ★lab 5.29（総点検 J3-10）：答えの番号と途中の答えの控えは、版ごとに分ける。同じままだと、次の版の答えが「もう届いている」（409）と断られ、送れた顔をして届かない。
+//   今の版（2026-12a）は、もう答えた人・途中の人の控えを引き継ぐため、前の名前のまま
+var ENQ_VER='2026-12a', _EV=ENQ_VER==='2026-12a'?'':'_'+ENQ_VER, K_DONE='sc_enq_done', K_ANS='sc_enq_ans'+_EV, K_DAY='sc_tester_day', K_EID='sc_enq_id'+_EV;
 // ★lab 5.16（2026-12-20 依頼者「インスタとかで案内を出した後にアンケートを出すようにしろ」）：始めの合図 enquete_start.json が true の時だけ、お願いと設定の入口を出す。
 //   本番のページは "index"、lab は "lab" の値を見る。読めない時（通信切れ）は、前に読めた値を使う（初めてなら出さない）。毎日開いた台数の数えは合図と関係なく今までどおり
 var K_GO='sc_enq_go', _enqGo=nvGet(K_GO)===true, _enqT=false;
