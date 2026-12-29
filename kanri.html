@@ -433,7 +433,7 @@ details summary{cursor:pointer;}
           <li>Permissions → Repository permissions → <b>Contents</b> を <b>Read and write</b> に</li>
           <li>Generate token を押し、<code>github_pat_…</code> を上の欄に貼って「この端末に保存」</li>
         </ol>
-        <p class="note">鍵はこの端末のブラウザの中だけに保存されます。使うのは、画像を GitHub へ上げる時だけです。ログアウトすると消えます。</p>
+        <p class="note">鍵はこの端末のブラウザの中だけに保存されます。使うのは、画像を GitHub へ上げる時と、動画の変換を始める時です。ログアウトすると消えます。</p>
       </details>
     </div>
   </details></div>
@@ -512,7 +512,7 @@ details summary{cursor:pointer;}
       <div class="row">
         <button class="g small" id="tst-csv-day" type="button" disabled>毎日の台数（CSV）</button>
         <button class="g small" id="tst-csv-ans" type="button" disabled>アンケートの答え（CSV）</button>
-        <button class="g small" id="tst-copy" type="button" disabled>申請用のまとめを写す</button>
+        <button class="g small" id="tst-copy" type="button" disabled>申請用のまとめをコピー</button>
       </div>
       <pre id="tst-sum" style="margin-top:8px" hidden></pre>
       <div class="note" id="tst-msg" style="margin-top:4px"></div>
@@ -2205,7 +2205,7 @@ function fmtSec(s){s=Math.round(s||0);var m=Math.floor(s/60),ss=s%60;if(m>=60){v
 //   ・アンケート：enquete/{端末番号}。lab の試しは名前の頭が「lab-」。書いてもらった文は必ず esc() を通して出す
 // ══════════════════════════════════════════════════════════════════════
 var TST_GOAL=10, TST_LAST=null;   // TST_LAST：読み込んだ時の数（書き出しに使う）
-var TST_Q=[['age','問1 年代'],['ease','問2 使いやすいか'],['wait','問3 番組が始まるまでの待ち時間'],['wait_where','　└ どこで待つか'],
+var TST_Q=[['age','問1 年代'],['ease','問2 使いやすいか'],['wait','問3 番組が始まるまでの待ち時間'],['wait_where','　└ どこで長く感じるか'],
  ['stall','問4 映像が止まった・読み込みが長い'],['stall_when','　└ いつ'],['stall_freq','　└ どのくらい'],['stall_net','　└ その時の通信'],
  ['sound','問5 音が出ない・小さい'],['sound_when','　└ いつ'],['sound_vol','　└ 音量を上げていたか'],
  ['freeze','問6 固まった・勝手に閉じた'],['freeze_when','　└ 何をしていた時か'],['button','問7 動かない・押し間違えたボタン'],['button_which','　└ どれか'],
@@ -2337,7 +2337,7 @@ function tstSummary(){
   return t.join('\n');
 }
 el('tst-copy').addEventListener('click',function(){ if(!TST_LAST) return; var s=tstSummary(), pre=el('tst-sum'); pre.textContent=s; pre.hidden=false;
-  var done=function(ok){ el('tst-msg').textContent=ok?'まとめを写しました。申請の画面などに貼れます':'写せませんでした。下の文を選んで写してください'; };
+  var done=function(ok){ el('tst-msg').textContent=ok?'まとめをコピーしました。申請の画面などに貼れます':'コピーできませんでした。下の文を選んでコピーしてください'; };
   try{ navigator.clipboard.writeText(s).then(function(){done(true);},function(){done(false);}); }catch(_){ done(false); } });
 function authGet(path){
   return authFetch(DOCBASE+path+'?key='+encodeURIComponent(FIREBASE.apiKey))
