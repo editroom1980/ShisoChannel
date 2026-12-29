@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
 <title>投稿・ご意見 | しそチャンNET</title>
-<link rel="stylesheet" href="sub.css?v=4.10">
+<link rel="stylesheet" href="sub.css?v=2026-12-30">
 <style>
 [hidden]{display:none!important;}
 body{touch-action:manipulation;}
@@ -82,7 +82,10 @@ input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;font
 .go:focus-visible{outline:3px solid #fff;outline-offset:3px;}
 .go.sub{background:none;color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.6);font-size:16px;min-height:50px;}
 .say{margin-top:14px;font-size:13px;line-height:1.7;color:rgba(255,255,255,.78);text-align:center;}
-.say a{color:#fff;text-underline-offset:3px;}
+.say a{display:inline-flex;align-items:center;min-height:44px;padding:0 9px;color:#fff;text-underline-offset:3px;}
+/* 規約・プライバシーは、このページの中で開く（ページを移ると、選んだ写真が消えるため） */
+#yomu.wrap{max-width:460px;}
+#yomu .head{padding:6px 2px 14px;}
 .bar{height:12px;border-radius:99px;background:#e2d8c3;overflow:hidden;}
 .bar i{display:block;height:100%;width:0;border-radius:99px;background:#1f6b52;transition:width .25s linear;}
 .pg{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px;font-weight:700;font-variant-numeric:tabular-nums;}
@@ -90,8 +93,9 @@ input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;font
 .big svg{width:64px;height:64px;}
 .big strong{display:block;margin:10px 0 6px;font-size:22px;font-weight:900;letter-spacing:.06em;}
 .big .grid{margin-top:16px;grid-template-columns:repeat(auto-fit,72px);justify-content:center;}
+@media (max-width:340px){.topbar-ttl{letter-spacing:.06em;}}
 @media (max-width:350px){.seg button{font-size:13px;}.pick b{font-size:17px;}}
-@media (min-width:760px){.wrap{max-width:520px;}.head{max-width:none;}}
+@media (min-width:760px){.wrap{max-width:520px;}.head{max-width:none;}#yomu.wrap{max-width:936px;}}
 @media (prefers-reduced-motion:reduce){.bar i{transition:none;}}
 </style>
 <script>
@@ -102,10 +106,11 @@ input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;font
 </head>
 <body>
 <div class="topbar">
-  <button class="back-btn" id="back" onclick="goBack()">◀ もどる</button>
-  <span class="topbar-ttl">投稿・ご意見</span>
+  <button class="back-btn" id="back" onclick="modoru()">◀ もどる</button>
+  <span class="topbar-ttl" id="ttl">投稿・ご意見</span>
 </div>
-<div class="wrap">
+<div class="wrap" id="yomu" hidden></div>
+<div class="wrap" id="main">
 
 <div id="form">
 <div class="seg" id="seg">
@@ -142,7 +147,7 @@ input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;font
 <section class="card" id="prog-card" hidden aria-live="polite"><div class="pg"><span id="pt"></span><span id="pp"></span></div><div class="bar"><i id="pb"></i></div><div class="cnt"><span class="p">送り終わるまで、</span><span class="p">この画面を開いたままにしてください。</span></div></section>
 <section class="card" id="ng-card" hidden role="alert"><div class="er" id="ng" style="margin:0;font-size:15px"></div></section>
 <button type="button" class="go" id="go">送る</button>
-<p class="say"><span class="p">お名前とご連絡先は、</span><span class="p">お返事と番組づくりだけに使います。</span><br><a href="terms.html">ご利用にあたって</a>　<a href="privacy.html">プライバシーポリシー</a></p>
+<p class="say"><span class="p">お名前とご連絡先は、</span><span class="p">お返事と番組づくりだけに使います。</span><br><a href="terms.html">ご利用にあたって</a><a href="privacy.html">プライバシーポリシー</a></p>
 </div>
 
 <div id="done" hidden>
@@ -153,7 +158,7 @@ input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;font
 </div>
 
 </div>
-<script src="sub.js?v=4.10"></script>
+<script src="sub.js?v=2026-12-30"></script>
 <script>
 var API='https://vault.shisochan.net/toukou';
 var LIM={n:10,total:500*1048576,photo:15*1048576,edge:3840};   // 受付係（worker/src/toukou.js の TK）と同じ数
@@ -230,7 +235,7 @@ function draw(){
   (g.querySelector('.add')||el('pick')).appendChild(inp);   // 選ぶ部品は1つだけ。場所を移して使う
   g.querySelectorAll('[data-x]').forEach(function(b){ b.onclick=function(){ items=items.filter(function(i){ if(i.id===+b.dataset.x){ if(i.url) URL.revokeObjectURL(i.url); return false; } return true; }); mark(el('f-files'),''); draw(); }; });
   var p=items.filter(function(i){return !i.v;}).length, v=n-p, sz=items.reduce(function(a,i){return a+(i.v?i.file.size:(i.blob?i.blob.size:0));},0);
-  el('cnt').hidden=!n; el('cnt').innerHTML=ph([p?'写真'+p+'枚':'',v?'動画'+v+'本':''].filter(Boolean).join('・')+'（約'+(sz>=1048576?Math.round(sz/1048576)+'MB':'1MB未満')+'）'+(sz>50*1048576?'。｜Wi-Fi のある所で送るのが｜おすすめです。':''));
+  el('cnt').hidden=!n; el('cnt').innerHTML=ph([p?'写真'+p+'枚':'',v?'動画'+v+'本':''].filter(Boolean).join('・')+'（'+(sz>=1048576?'約'+Math.round(sz/1048576)+'MB':'1MB未満')+'）'+(sz>50*1048576?'。｜Wi-Fi のある所で送るのが｜おすすめです。':''));
 }
 
 // ── 送る ──
@@ -255,9 +260,9 @@ function xhr(m,path,body,type,prog){
     x.onload=function(){ var j={}; try{ j=JSON.parse(x.responseText); }catch(_){} fin(ok,{s:x.status,j:j}); };
     x.onerror=x.onabort=function(){ fin(ng,new Error('net')); }; x.send(body); });
 }
-function again(fn,t){ t=t||1; return fn().then(function(r){ if(r.s>=500&&r.s!==503&&r.s!==507) throw new Error('net'); return r; }).catch(function(e){ if(t>=4||e.message!=='net') throw e; return new Promise(function(o){ setTimeout(o,[0,1000,3000,6000][t]); }).then(function(){ return again(fn,t+1); }); }); }
+function again(fn,t){ t=t||1; return fn().then(function(r){ if(r.s>=500&&r.s!==503&&r.s!==507) throw new Error('sv'); return r; }).catch(function(e){ if(t>=4||(e.message!=='net'&&e.message!=='sv')) throw e; return new Promise(function(o){ setTimeout(o,[0,1000,3000,6000][t]); }).then(function(){ return again(fn,t+1); }); }); }
 function say(t,r){ el('pt').textContent=t; el('pp').textContent=Math.floor(r*100)+'%'; el('pb').style.width=(r*100)+'%'; }
-var WHY={429:'今日の受け付けの回数を超えました。｜明日、もう一度送ってください。',507:'ただいま、受け取りの場所が｜いっぱいです。｜日をあけて、｜もう一度送ってください。',413:'大きすぎて送れません。｜動画を減らして、｜もう一度送ってください。',415:'写真か動画として読めない物が｜入っています。｜選び直してください。'};
+var WHY={403:'この画面からは送れませんでした。｜アプリを開き直して、｜もう一度送ってください。',400:'受け付けられない内容が｜ありました。｜書いた内容を確かめて、｜もう一度送ってください。',sv:'ただいま受け付けられません。｜少し待って、｜「もう一度送る」を押してください。',429:'今日の受け付けの回数を超えました。｜明日、もう一度送ってください。',507:'ただいま、受け取りの場所が｜いっぱいです。｜日をあけて、｜もう一度送ってください。',413:'大きすぎて送れません。｜動画を減らして、｜もう一度送ってください。',415:'写真か動画として読めない物が｜入っています。｜選び直してください。'};
 function send(){
   if(busy||!check()) return; busy=true; el('ng-card').hidden=true; el('fs').disabled=true; el('seg').querySelectorAll('button').forEach(function(b){b.disabled=true;}); el('go').hidden=true; el('prog-card').hidden=false; say('準備しています',0);
   el('prog-card').scrollIntoView({block:'center',behavior:'smooth'});
@@ -287,7 +292,7 @@ function send(){
     }
     return Promise.resolve(step()).then(function(){ say('仕上げています',.99); return again(function(){ return xhr('POST','/done',JSON.stringify({rid:up.rid,parts:up.parts}),'application/json'); }); }).then(function(r){ if(!r.j.done) throw new Error(String(r.s)); });
   }).then(function(){ say('届きました',1); finish(use); },function(e){
-    var m=e&&e.message; if(m!=='net') up=null;   // 断られた時は、次は初めから
+    var m=e&&e.message; if(m==='503') m='sv'; if(m!=='net'&&m!=='sv') up=null;   // 断られた時は、次は初めから。通信切れと受付係の不調（sv）は、送り終えた分の続きから
     if(m==='lost'){ el('f-files').scrollIntoView({block:'center',behavior:'smooth'}); }
     if(m==='nofile') mark(el('f-files'),'写真か動画を選んでください。');
     el('ng').innerHTML=ph(WHY[m]||(m==='net'?'通信が切れて、送れませんでした。｜電波のよい所で、｜「もう一度送る」を押してください。':m==='nofile'?'写真か動画を選んでください。':m==='lost'?lost.join('')+'が｜読めなかったので、｜まだ送っていません。｜残りだけでよければ、｜「もう一度送る」を押してください。':'送れませんでした。｜少し待って、｜「もう一度送る」を押してください。')); el('ng-card').hidden=false; el('go').textContent='もう一度送る';
@@ -296,7 +301,9 @@ function send(){
 function finish(use){
   el('dm').innerHTML=K[kind].d; el('dg').innerHTML=use.map(function(i){return tile(i,false);}).join(''); el('dg').hidden=!use.length;
   el('form').hidden=true; el('done').hidden=false; scrollTo(0,0); el('dn').focus({preventScroll:true});
-  up=null; items=[]; draw(); ['text','prog','min','place','date'].forEach(function(i){ el(i).value=''; }); setAbout(''); el('agree').checked=false; el('go').textContent='送る'; keep();   // お名前と連絡先は、続けて送る時のために残す
+  // 送った種類の分だけを空にする（写真を選んだまま、ご意見だけ送った時に、写真を消さない）。お名前と連絡先は、続けて送る時のために残す
+  up=null; el('text').value=''; if(kind==='post'){ items=[]; draw(); el('place').value=el('date').value=''; el('agree').checked=false; } else if(kind==='opinion') setAbout(''); else el('prog').value=el('min').value='';
+  el('go').textContent='送る'; keep();
 }
 
 el('seg').querySelectorAll('button').forEach(function(b){ b.onclick=function(){ setKind(b.dataset.k); }; });
@@ -308,6 +315,27 @@ el('go').onclick=send;
 el('again').onclick=function(){ el('done').hidden=true; el('form').hidden=false; scrollTo(0,0); };
 window.addEventListener('beforeunload',function(e){ if(busy){ e.preventDefault(); e.returnValue=''; } });
 if(Q.get('w')==='1'){ el('back').hidden=true; el('home').hidden=true; }
+
+// ── 規約・プライバシーを、このページの中で開く（2026-12-30 総点検 P2-03）──
+// ページを移ると、選んだ写真と動画が消える。文は terms.html・privacy.html をそのまま読むので、2か所に書かない
+var yTop=0, yNo=0, yOff=0;   // yOff：読む画面を閉じた時刻
+function yomuShow(href){
+  var y=el('yomu'), no=++yNo, on=!!href;
+  if(on&&y.hidden) yTop=window.scrollY;
+  y.hidden=!on; el('main').hidden=on; el('back').hidden=!on&&Q.get('w')==='1';
+  if(!on){ yOff=Date.now(); y.textContent=''; el('ttl').textContent='投稿・ご意見'; scrollTo(0,yTop); return; }
+  el('ttl').textContent=/privacy/.test(href)?'プライバシーポリシー':'ご利用にあたって'; y.innerHTML='<p class="lead">読み込んでいます</p>'; scrollTo(0,0);
+  fetch(href).then(function(r){ if(!r.ok) throw 0; return r.text(); }).then(function(t){
+    var d=new DOMParser().parseFromString(t,'text/html'), p=[d.querySelector('.head'),d.querySelector('.cols')]; if(!p[0]||!p[1]) throw 0;
+    if(no!==yNo) return; y.textContent=''; p.forEach(function(x){ y.appendChild(document.importNode(x,true)); });
+    y.querySelectorAll('a[href^="http"]').forEach(function(a){ a.target='_blank'; a.rel='noopener'; }); if(window.subFix) subFix(y);
+  }).catch(function(){ if(no===yNo) y.innerHTML='<p class="lead">'+ph('読み込めませんでした。｜電波のよい所で、｜もう一度開いてください。')+'</p>'; });
+}
+document.addEventListener('click',function(e){ var a=e.target.closest&&e.target.closest('a[href="terms.html"],a[href="privacy.html"]'); if(!a||e.metaKey||e.ctrlKey||e.shiftKey) return; e.preventDefault(); var h=a.getAttribute('href'); history.pushState({yomu:h,n:((history.state&&history.state.n)||0)+1},''); yomuShow(h); });
+window.addEventListener('popstate',function(e){ var h=e.state&&e.state.yomu; if(h||!el('yomu').hidden) yomuShow(h); });
+if(history.state&&history.state.yomu) history.go(-(history.state.n||1));   // 開いたまま読み直された時は、書く画面から。積んだ履歴も戻す（次の「もどる」が空振りしないように）
+// 読む画面を閉じた直後の「もどる」は受けない：同じ場所にあるので、続けて2回たたくとアプリまで戻り、写真が消えた
+function modoru(){ if(!el('yomu').hidden) history.back(); else if(Date.now()-yOff>900) goBack(); }
 back(); setKind(Q.get('k')); draw();
 </script>
 </body>

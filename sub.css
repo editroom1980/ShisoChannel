@@ -10,7 +10,7 @@
   color-scheme: only light;                 /* テレビのブラウザの強制ダークモードで色が反転しないように */
   --forest:#1e3a28;                         /* 地（アプリの深緑） */
   --paper:#fbf6ea; --ink:#1f2a24; --ink2:#57524a; --rule:#ebe2d0; --hl:#fdf0cf;  /* 札（設定の画面と同じ） */
-  --gold:#c8992a; --gold2:#e8b84a; --shu:#c24a24;
+  --gold:#c8992a; --gold2:#e8b84a; --shu:#c24a24; --shu-ji:#a83a18;   /* shu-ji：クリーム色の面に乗る朱の字（#c24a24 は 4.31 で薄い。2026-12-30） */
 }
 *{box-sizing:border-box;margin:0;padding:0;}
 html{background:var(--forest);-webkit-text-size-adjust:100%;text-size-adjust:100%;}
@@ -41,12 +41,13 @@ body{
   background:var(--forest);
 }
 .back-btn{
-  display:inline-flex;align-items:center;gap:6px;flex:none;
+  position:relative;display:inline-flex;align-items:center;gap:6px;flex:none;
   height:38px;padding:0 18px;border:none;border-radius:99px;
   background:var(--gold);color:var(--ink);
   font-family:inherit;font-size:15px;font-weight:900;letter-spacing:.06em;line-height:1;
   cursor:pointer;-webkit-tap-highlight-color:transparent;
 }
+.back-btn::after{content:"";position:absolute;inset:-4px -4px;border-radius:99px;}   /* 押せる範囲だけを広げる（見た目は38pxのまま・46px） */
 .back-btn:active{opacity:.75;}
 .back-btn:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px;}
 .topbar-ttl{font-size:16px;font-weight:900;letter-spacing:.2em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -73,7 +74,7 @@ h1{font-size:22px;font-weight:900;letter-spacing:.06em;line-height:1.4;word-brea
 .card a{color:#1f6b52;text-underline-offset:3px;}
 .small{font-size:13px;color:var(--ink2);line-height:1.65;}
 .note{background:var(--hl);border-radius:8px;padding:10px 12px;margin:10px 0;font-size:14px;line-height:1.7;}
-.note b{color:var(--shu);}
+.note b{color:var(--shu-ji);}
 .card ul.dots{margin:0 0 9px 1.2em;}
 .card ul.dots li{margin-bottom:5px;}
 
@@ -105,8 +106,11 @@ figcaption{font-size:12px;color:var(--ink2);margin-top:6px;}
 /* ── 規約・プライバシーの囲みと、折らない塊（元のページの .box・.nb をそのまま受ける） ── */
 .box{background:var(--hl);border-radius:8px;padding:10px 12px;margin:0 0 10px;}
 .box p:last-child{margin-bottom:0;}
-.box b{color:var(--shu);}
+.box b{color:var(--shu-ji);}
 .nb{white-space:nowrap;}
+.box ul{padding-left:1.2em;}
+/* 200%に拡大して見る人（幅240px以下になる）：ひと続きの言葉も中で折って、横へはみ出さない */
+@media (max-width:240px){.nb,.nw,.bk,.card span{white-space:normal !important;}.card,.card h2,.topbar-ttl{overflow-wrap:anywhere;}.topbar-ttl{white-space:normal;letter-spacing:.04em;line-height:1.3;font-size:14px;}}
 .card h3{font-size:14.5px;font-weight:700;margin:12px 0 4px;}
 
 .foot{font-size:13px;color:rgba(255,255,255,.62);line-height:1.8;text-align:center;margin-top:16px;}

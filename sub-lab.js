@@ -9,7 +9,7 @@
    ══════════════════════════════════════════════════════════════ */
 (function(){
   var TAIL = 6;
-  var SEL = '.card p, .note, .t>span, .t>b, figcaption, .lead, .foot, .card ul.dots li, .card td, .card dd';
+  var SEL = '.card h2, .box li, .card p, .note, .t>span, .t>b, figcaption, .lead, .foot, .card ul.dots li, .card td, .card dd';
   var UNIT = /[0-9０-９]+(?:[.,][0-9]+)?[秒分時日件本色つ回年月人円％%]/g;
 
   function wrapRange(node, start, end){
@@ -56,9 +56,9 @@
     });
   }
   // ファイルの中の改行は、日本語どうしの間では空きとして描かれる（「…ます。 宍粟市」）。字は変えず、描く時だけ詰める
-  function joinLines(){
+  function joinLines(root){
     // 囲み（太字など）の境目をまたぐ改行もあるので、字の並びの前後で判断する
-    var tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n, list = [];
+    var tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n, list = [];
     while ((n = tw.nextNode())){ if (!/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)) list.push(n); }
     var JA = /[^\x00-\x7F]/;
     function lastCh(k){ for (var i = k; i >= 0; i--){ var d = list[i].data.replace(/\s+$/,''); if (d) return d.slice(-1); } return ''; }
@@ -75,7 +75,9 @@
       t.data = d;
     });
   }
-  function run(){ joinLines(); document.querySelectorAll(SEL).forEach(fix); }
+  function run(){ joinLines(document.body); document.querySelectorAll(SEL).forEach(fix); }
+  // あとから足した文（投稿のページの中で開く規約など）にも、同じ直しをかける
+  window.subFix = function(root){ joinLines(root); root.querySelectorAll(SEL).forEach(fix); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 
   // 長押し・右クリックのメニューは出さない（アプリ本体と同じ扱い）。ピンチ拡大は止めない
@@ -84,6 +86,7 @@
 
 // 「もどる」：直前のページがあれば戻る。直接開かれた時は検証版のアプリへ（本番へ移す時は './' にする）
 function goBack(){
-  try{ if(document.referrer && history.length>1){ history.back(); return; } }catch(_){}
+  // 戻るのは、しそチャンNETの中から来た時だけ（検索やLINEから直接開いた人を、よそのページへ戻さない。2026-12-30 総点検 P2-04）
+  try{ if(document.referrer && new URL(document.referrer).origin===location.origin && history.length>1){ history.back(); return; } }catch(_){}
   location.href='lab.html';
 }
