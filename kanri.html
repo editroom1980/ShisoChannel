@@ -50,7 +50,7 @@ main{max-width:960px;margin:0 auto;padding:10px 10px calc(84px + env(safe-area-i
 .cb{padding:10px 12px;}
 .note{color:var(--text3);font-size:12px;line-height:1.6;}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
-input[type=text],input[type=email],input[type=password],input[type=url],input[type=number],input[type=date],select{
+input[type=text],input[type=email],input[type=password],input[type=url],input[type=number],input[type=date],input[type=time],select{
   width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:#fff;color:var(--text);
   font-size:16px;/* 16px未満だと iPhone が入力時に画面を拡大する */min-height:40px;}
 input:focus,select:focus{outline:2px solid var(--green3);outline-offset:1px;}
@@ -99,6 +99,7 @@ button:disabled{opacity:.4;cursor:default;}
 #vaultBox .vt,#cmVaultBox .vt{font-size:14px;font-weight:700;line-height:1.3;}
 #vaultBox .vm,#cmVaultBox .vm{font-size:11px;color:var(--text3);margin-top:2px;display:flex;gap:6px;flex-wrap:wrap;}
 #vaultBox .vm .tag,#cmVaultBox .vm .tag{border:1px solid var(--border);border-radius:3px;padding:0 4px;}
+#vaultBox .vm .tag.on{border-color:var(--green3);color:var(--forest);font-weight:700;}
 #vaultBox .vmsg{font-size:13px;padding:10px;color:var(--text2);}
 /* 動画保管庫に入れる */
 #vaultBox .vup{padding:10px;border-bottom:1px solid var(--border);display:grid;gap:8px;}
@@ -109,6 +110,31 @@ button:disabled{opacity:.4;cursor:default;}
 #vaultBox .vjobs .vj b{font-weight:700;}
 #vaultBox .vjobs .vn{padding:0 10px 8px;font-size:12px;line-height:1.6;color:var(--text2);}
 #vaultBox .vup.rep{background:#fff8e6;}
+/* ── 放送予約（2026-12-29） ── */
+#vaultBox .vup.rsv{background:var(--green5);}
+#vaultBox .vup.rsv .vt,#rsvBox .rt{word-break:keep-all;overflow-wrap:anywhere;}
+.vup.rsv .rk{font-size:12px;font-weight:700;color:var(--forest);}
+.vup.rsv select{height:42px;}
+.vup.rsv .f{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.vup.rsv .f .w{grid-column:1/-1;}
+.vup.rsv .f>div{min-width:0;}
+.vup.rsv input[type=date],.vup.rsv input[type=time]{min-width:0;height:42px;-webkit-appearance:none;appearance:none;text-align:left;}
+.vup.rsv input::-webkit-date-and-time-value{text-align:left;}
+#rWhen{font-size:14px;font-weight:700;color:var(--forest);line-height:1.5;}
+#rWhen.bad{color:var(--red);}
+#rsvBox{border-bottom:1px solid var(--border);}
+#rsvBox[hidden]{display:none;}
+#rsvBox .rv{display:grid;grid-template-columns:74px 1fr auto;gap:4px 10px;align-items:center;padding:9px 12px;border-top:1px solid var(--border);}
+#rsvBox .band+.rv{border-top:0;}
+#rsvBox .rd{text-align:center;color:var(--forest);line-height:1.2;border-right:1px solid var(--border);padding-right:10px;}
+#rsvBox .rd small{display:block;font-size:12px;font-weight:700;white-space:nowrap;}
+#rsvBox .rd b{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;}
+#rsvBox .rt{font-size:14px;font-weight:700;line-height:1.35;text-wrap:balance;}
+#rsvBox .band .sub,#vaultBox .vm .tag{white-space:nowrap;}
+#rsvBox .rm{font-size:11px;color:var(--text3);display:flex;flex-wrap:wrap;gap:2px 8px;margin-top:3px;}
+#rsvBox .rm .err{font-size:12px;}
+#rsvBox .rb{display:flex;gap:6px;}
+#rsvBox .rmsg{font-size:13px;padding:9px 12px;}
 .vph{display:inline-block;}   /* 言葉の切れ目でだけ折る */
 #vaultBox .vjobs .st{white-space:nowrap;font-weight:700;}
 #vaultBox .vjobs .st.wait{color:#7a5200;} #vaultBox .vjobs .st.ng{color:var(--red);} #vaultBox .vjobs .st.ok{color:var(--green2);}
@@ -262,6 +288,8 @@ details summary{cursor:pointer;}
   .r1 .thumb{width:64px;height:36px;}
   .s1{grid-template-columns:18px 1fr auto;gap:6px;padding:8px 8px;}
   .kpi{min-width:44%;}
+  #rsvBox .rv{grid-template-columns:66px 1fr;}
+  #rsvBox .rb{grid-column:2;justify-content:flex-end;}
 }
 </style>
 </head>
@@ -314,6 +342,7 @@ details summary{cursor:pointer;}
       <div id="schedEnd"></div>
       <div id="schedStatus" class="status wait">読み込み中…</div>
     </div>
+    <div id="rsvBox" hidden></div>
     <div id="progs"></div>
     <div class="cb">
       <div class="actions">
@@ -545,6 +574,7 @@ function setWho(){
   if(ID_TOKEN){el('btnOut').onclick=function(){ logout(); };el('login').hidden=true;}else{el('btnIn').onclick=showLogin;if(el('btnOut'))el('btnOut').onclick=function(){ logout(); };}   // ログインを確かめられない時も、この端末に残った鍵を消せる
   updateBar();
   try{ if(ID_TOKEN&&!VAULT.list) loadVault(); }catch(_){}   // ログインしたら目録を読む
+  try{ if(!ID_TOKEN) rsvClear(); else if(!RSV.list) loadRsv(); }catch(_){}
   try{ if(!el('vaultBox').hidden&&!VUP.busy){ renderVault(); loadVaultJobs(); } }catch(_){}   // ログインの状態が変わったら「入れる」欄を描き直す
   el('btnWrite').disabled=!(ID_TOKEN&&schedOK);
   el('btnSponWrite').disabled=!(ID_TOKEN&&sponOK);
@@ -780,7 +810,7 @@ function loadSchedule(){
     LOADED_KEYS=sched.cycle.map(progKeyK);   // 読み込んだ時の番組＝これに無い番組が「新番組」
     applyLens();   // すでに読んだ長さがあれば入れる（読み直しの時）
     el('schedInfo').textContent='更新 '+jst(doc.updateTime);
-    LOADED_UT['broadcast/schedule']=doc.updateTime||'';
+    LOADED_UT['broadcast/schedule']=doc.updateTime||''; if(UNDO_MARK){ UNDO_MARK=false; lsSet('kanri_sched_prev_ut',doc.updateTime||null); }
     renderSched(); if(!el('vaultBox').hidden&&!VUP.busy) renderVault();   // 保管庫の一覧の札と「消す」を読み直した中身に合わせる（2026-12-20 検品）
   }).catch(function(e){READ_NG['broadcast/schedule']=1;el('schedStatus').className='status bad';el('schedStatus').textContent='番組表が読めません：'+e.message;});
 }
@@ -820,7 +850,8 @@ function vaultFind(vid){ return (VAULT.list||[]).filter(function(v){return v.vid
 // 編集欄の「動画保管庫の動画」：目録から選ぶ。目録に無い名前が入っていれば、その名前も選択肢に残す（消さない）
 function vaultSelect(cur){
   var h='<select data-k="vid"><option value="">（使わない＝YouTubeで流す）</option>', found=false;
-  (VAULT.list||[]).forEach(function(v){ var on=v.vid===cur; if(on)found=true;
+  (VAULT.list||[]).forEach(function(v){ var on=v.vid===cur; if(on)found=true; else if(rsvOf(v.vid)) return;   // 予約中の動画は選ばせない
+   
     h+='<option value="'+esc(v.vid)+'"'+(on?' selected':'')+'>'+esc(v.title)+'（'+esc(lenText(v.sec))+'）</option>'; });
   if(cur&&!found) h+='<option value="'+esc(cur)+'" selected>'+esc(cur)+(VAULT.list?'（目録に無い名前）':ID_TOKEN?'（目録を読んでいます）':'（ログインすると題名が出ます）')+'</option>';
   return h+'</select>';
@@ -829,19 +860,118 @@ function vaultSelect(cur){
 // ══ 動画保管庫に入れる（2026-10-22）══
 // 元の動画を受付係（vault.shisochan.net）へ50MBずつ送る → GitHub の自動処理が変換して動画保管庫に置き、目録に足す
 var VAPI='https://vault.shisochan.net';
-var VUP={busy:false,msg:'',jobs:null,timer:null,rep:null};   // rep：差し替える先（目録の1件）
+var VUP={busy:false,msg:'',jobs:null,timer:null,rep:null,rsv:null};   // rep：差し替える先（目録の1件）　rsv：放送予約の欄（{v:目録の1件, r:直す予約か null}）
 // ══ 番組の差し替え（2026-12-24 依頼者「すでにある番組を差し替えられる機能をつけろ　今の作りだと上げ直すしかなく、毎回未視聴の通知がいってしまう」）══
 // 動画の番号を変えずに中身だけを入れ替える。変換が終わると受付係が切り替える（それまでは今の動画が流れる）。番号が同じなので「新」の印も通知も出ない
 function vaultRepBusy(vid){ return (VUP.jobs||[]).some(function(j){ return j.rep===vid&&/queued|converting/.test(j.state); }); }
-function vaultRepOff(){ if(!VUP.busy&&VUP.rep){ VUP.rep=null; VUP.msg=''; } }   // 閉じた時・「動画保管庫に入れる」を押した時は、普通の入れる欄に戻す（新しい番組を、放送中の番組へ送らない）
+function vaultRepOff(){ if(!VUP.busy&&(VUP.rep||VUP.rsv)){ VUP.rep=VUP.rsv=null; VUP.msg=''; } }   // 閉じた時・「動画保管庫に入れる」を押した時は、普通の入れる欄に戻す（新しい番組を、放送中の番組へ送らない）
 function vaultRepStart(v){
   if(!v) return;
   if(!ID_TOKEN){ try{ showLogin(); }catch(_){} toast('差し替えるには、先にログインしてください'); return; }
   if(VUP.busy){ toast('いま送っている動画が終わってからお願いします'); return; }
   if(vaultRepBusy(v.vid)){ toast('この動画は、いま差し替えの変換中です'); return; }
-  VUP.rep=v; VUP.msg=''; var b=el('vaultBox'); if(b.hidden) el('btnVault').onclick(); else renderVault();
+  VUP.rep=v; VUP.rsv=null; VUP.msg=''; var b=el('vaultBox'); if(b.hidden) el('btnVault').onclick(); else renderVault();
   el('vaultUp').scrollIntoView({block:'center'});
 }
+// ══ 放送予約（2026-12-29 依頼者「放送開始時間を指定し、その日にちの時間から放送開始されるように」「間違って放送日前に放送されたりすることが絶対にないように」）══
+// 予約は番組表には書かず、受付係の見えない箱にだけ置く。時間が来たら、受付係が番組表に入れる（この画面を閉じていてもよい）。
+// 日時はいつも日本の時刻で見せる（端末の地域や時計には左右されない）
+var RSV={list:null,log:[],err:'',off:0}, RSV_SEQ=0;
+function rsvOf(vid){ return (RSV.list||[]).filter(function(x){return x.vid===vid;})[0]||null; }
+function rsvNow(){ return Date.now()+RSV.off; }   // 受付係の時計
+function rsvStr(ms){ return new Date(ms+9*3600e3).toISOString().slice(0,16); }   // 2027-01-05T18:00
+function rsvDay(tx){ return (+tx.slice(5,7))+'月'+(+tx.slice(8,10))+'日（'+'日月火水木金土'[new Date(tx.slice(0,10)+'T00:00:00Z').getUTCDay()]+'）'; }
+function rsvHm(tx){ return (+tx.slice(11,13))+':'+tx.slice(14,16); }
+function rsvWhen(tx){ var y=tx.slice(0,4); return (y!==rsvStr(rsvNow()).slice(0,4)?y+'年':'')+rsvDay(tx)+rsvHm(tx); }
+function rsvShort(tx){ return rsvDay(tx).replace('月','/').replace('日','')+rsvHm(tx); }   // 1/5（火）18:00
+// 放送時間（6時〜24時など）の外なら、実際に流れ始める日時。中なら ''
+function rsvLate(tx){ var h=+tx.slice(11,13), s=sched.airStart, e=sched.airEnd; if(!(s>=0&&e>s)||(h>=s&&h<e)) return '';
+  var d=new Date(tx.slice(0,10)+'T00:00:00Z'); if(h>=e) d.setUTCDate(d.getUTCDate()+1); return d.toISOString().slice(0,10)+'T'+pad(s)+':00'; }
+function rsvPlace(a){ if(a==='') return '一番上'; var p=a==='*'?null:sched.cycle.filter(function(p){return progKeyK(p)===a;})[0]; return p?'「'+p.title+'」の後':'一番下'; }
+// 書き込む直前に、受付係から予約を読み直して確かめる（ほかの画面で予約されたばかりの動画を書き込まないため）。読めない時は、足した動画保管庫の番組がある時だけ止める
+function rsvCheck(d){ return authFetch(VAPI+'/yoyaku',{cache:'no-store'}).then(rsvBody).then(function(j){ rsvTake(j); },function(){ RSV.list=null; RSV.err='読めない'; }).then(function(){ var e=rsvBlock(d); renderRsv(); if(e) throw new Error(e); }); }
+function rsvBody(r){ return r.json().catch(function(){return {};}).then(function(j){ if(!r.ok) throw new Error(j.error||('HTTP '+r.status)); return j; }); }
+function rsvTake(j){ RSV={list:j.list||[],log:j.log||[],err:'',off:(+j.now||Date.now())-Date.now()}; }
+function loadRsv(){
+  var q=++RSV_SEQ, sq=AUTH_SEQ; if(!ID_TOKEN){ rsvClear(); return Promise.resolve(); }
+  return authFetch(VAPI+'/yoyaku',{cache:'no-store'}).then(rsvBody).then(function(j){
+    if(q!==RSV_SEQ||sq!==AUTH_SEQ) return; var was=RSV.list; rsvTake(j);
+    // 予約が始まっていたら、番組表も読み直す（編集中の直しがある時は触らない。書き込む時に受付係の分を消さないよう止まる）
+    var began=(was||[]).filter(function(x){ return !rsvOf(x.vid)&&RSV.log.some(function(l){return l.vid===x.vid&&l.at===x.at;}); });
+    if(began.length&&schedSig(sched)===schedLoadedSig) loadSchedule();
+  },function(e){ if(q!==RSV_SEQ||sq!==AUTH_SEQ) return; RSV.err=e.message||'読めない'; if(!RSV.list) RSV.list=null; })
+  .then(rsvDraw);
+}
+function rsvClear(){ RSV_SEQ++; RSV={list:null,log:[],err:'',off:0}; if(!VUP.busy) VUP.rsv=null; rsvDraw(); }
+function rsvDraw(){ renderRsv(); if(!el('vaultBox').hidden) renderVault(); if(!el('cmVaultBox').hidden) renderCmVault(); if(sched.cycle.length) checkSched(); }
+function renderRsv(){
+  var b=el('rsvBox'), L=RSV.list||[], G=RSV.log.filter(function(x){ return rsvNow()-Date.parse(x.on)<864e5; });
+  b.hidden=!ID_TOKEN||!(L.length||G.length||RSV.err); if(b.hidden){ b.innerHTML=''; return; }
+  var row=function(x,meta,btn){ var tx=rsvStr(x.at); return '<div class="rv"><div class="rd"><small>'+esc(rsvDay(tx).replace('月','/').replace('日',''))+'</small><b>'+esc(rsvHm(tx))+'</b></div><div><div class="rt">'+ttlHtml(x.title)+'</div><div class="rm">'+meta+'</div></div>'+btn+'</div>'; };
+  b.innerHTML='<div class="band">放 送 予 約 <span class="sub">'+(L.length?'日時までは出ません':'')+'</span></div>'
+    +(RSV.err?'<div class="rmsg err">放送予約が読めません（'+esc(RSV.err)+'）。「読み直す」を押してください</div>':'')
+    +L.map(function(x){ var v=vaultFind(x.vid), late=rsvLate(rsvStr(x.at)), due=x.st!=='wait'||x.at<=rsvNow();
+      return row(x,(x.err?'<span class="err"><span class="vph">始められません：</span><span class="vph">'+esc(x.err)+'</span><span class="vph">（1分ごとにやり直します）</span></span>':due?'<span class="ok">まもなく番組表に入ります</span>':'')
+        +(v?'<span>'+esc(lenText(v.sec))+'</span>':'')+'<span>'+esc(rsvPlace(x.after))+'に入れる</span>'+(x.expiresAt?'<span>期限 '+esc(x.expiresAt)+'</span>':'')+'<span>お知らせ'+(x.ntf?'あり':'なし')+'</span>'+(late?'<span>流れ始めは '+esc(rsvDay(late)+rsvHm(late))+'</span>':''),
+        due&&!x.err?'':'<div class="rb">'+(due?'':'<button class="g small" data-re="'+esc(x.id)+'">直す</button>')+'<button class="danger small" data-rc="'+esc(x.id)+'">取り消す</button></div>'); }).join('')
+    +G.map(function(x){ return row(x,'<span class="ok">放送を始めました</span>',''); }).join('');
+  var by=function(id){ return (RSV.list||[]).filter(function(x){return x.id===id;})[0]; };
+  b.querySelectorAll('[data-re]').forEach(function(e){ e.onclick=function(){ var x=by(e.getAttribute('data-re')); if(x) rsvStart(vaultFind(x.vid)||{vid:x.vid,title:x.title,sec:0},x); }; });
+  b.querySelectorAll('[data-rc]').forEach(function(e){ e.onclick=function(){ var x=by(e.getAttribute('data-rc')); if(!x||!confirm('「'+x.title+'」の放送予約（'+rsvWhen(rsvStr(x.at))+'）を取り消します。\n動画は動画保管庫に残ります。よろしいですか？')) return;
+    e.disabled=true; rsvPost('cancel',{id:x.id}).then(function(){ toast('✔ 予約を取り消しました'); },function(er){ toast('✖ 取り消せません：'+er.message); loadRsv(); }); }; });
+}
+function rsvPost(what,o){ var sq=AUTH_SEQ; return authFetch(VAPI+'/yoyaku/'+what,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}).then(rsvBody).then(function(j){ if(sq!==AUTH_SEQ) return; RSV_SEQ++; rsvTake(j);
+  // 予約を受けると番組表とCMの更新時刻が変わる。この画面が読んだ直後の物なら、続けて書けるように合わせる（ほかで書き換わっていれば合わせない）
+  Object.keys(j.ut||{}).forEach(function(k){ var u=j.ut[k], p='broadcast/'+k; if(u&&u[1]&&LOADED_UT[p]===u[0]){ LOADED_UT[p]=u[1]; if(k==='schedule'&&lsGet('kanri_sched_prev_ut')===u[0]) lsSet('kanri_sched_prev_ut',u[1]); } }); if(VUP.rsv&&(what==='set'||(VUP.rsv.r&&VUP.rsv.r.id===o.id))) VUP.rsv=null; rsvDraw(); }); }
+function rsvStart(v,x){
+  if(!v) return;
+  if(!ID_TOKEN){ try{ showLogin(); }catch(_){} toast('予約するには、先にログインしてください'); return; }
+  if(VUP.busy){ toast('いま送っている動画が終わってからお願いします'); return; }
+  VUP.rsv={v:v,r:x||null}; VUP.rep=null; VUP.msg=''; var b=el('vaultBox'); if(b.hidden) el('btnVault').onclick(); else renderVault();
+  el('vaultUp').scrollIntoView({block:'center'});
+}
+function rsvFormHtml(){
+  var v=VUP.rsv.v, x=VUP.rsv.r, tx=x?rsvStr(x.at):'', a=x?x.after:'*', keys=sched.cycle.map(progKeyK); if(a&&a!=='*'&&keys.indexOf(a)<0) a='*';
+  var opt=function(k,t){ return '<option value="'+esc(k)+'"'+(k===a?' selected':'')+'>'+esc(t)+'</option>'; };
+  return '<div class="vup rsv"><div class="rk">放送予約'+(x?'を直す':'')+'</div><div class="vt">'+ttlHtml(v.title)+'</div><div class="f">'
+    +'<div><label class="l" for="rDate">放送を始める日</label><input type="date" id="rDate" value="'+tx.slice(0,10)+'" min="'+rsvStr(rsvNow()).slice(0,10)+'"></div>'
+    +'<div><label class="l" for="rTime">時刻</label><input type="time" id="rTime" value="'+tx.slice(11)+'"></div>'
+    +'<div class="w" id="rWhen" aria-live="polite"></div>'
+    +'<div class="w"><label class="l" for="rTitle">題名</label><input type="text" id="rTitle" maxlength="200" value="'+esc(x?x.title:v.title)+'"></div>'
+    +'<div><label class="l" for="rCat">分類</label><input type="text" id="rCat" list="cats" maxlength="40" value="'+esc(x?x.cat:'')+'"></div>'
+    +'<div><label class="l" for="rExp">期限（空欄＝なし）</label><input type="date" id="rExp" value="'+esc(x&&x.expiresAt||'')+'"></div>'
+    +'<div class="w"><label class="l" for="rAfter">番組表のどこに入れるか</label><select id="rAfter">'+opt('*','一番下')+opt('','一番上')+sched.cycle.map(function(p,i){ return keys[i]?opt(keys[i],(i+1)+'. '+p.title+' の後'):''; }).join('')+'</select></div>'
+    +'<div class="w"><label class="l" for="rTelop">テロップ（見始めの10秒。空欄＝なし）</label><input type="text" id="rTelop" maxlength="200" value="'+esc(x?x.telop:'')+'"></div></div>'
+    +'<label class="ntfchk"><input type="checkbox" id="rNtf"'+(!x||x.ntf?' checked':'')+'> <span><span class="vph">放送が始まったら、</span><span class="vph">新番組のお知らせを送る</span></span></label>'
+    +'<div class="row"><button class="gold small" id="rGo">'+(x?'この内容に直す':'予約する')+'</button><button class="g small" id="vCancel">やめる</button><span class="vprog" id="vProg"></span></div>'
+    +'<div class="note"><span class="vph">この日時になるまで、</span><span class="vph">どの端末にも出ません。</span><span class="vph">開いたままのアプリに出るのは、</span><span class="vph">最大で1時間ほど後です。</span></div></div>';
+}
+function rsvTyped(){ var d=el('rDate').value, h=el('rTime').value.slice(0,5); return d&&h?d+'T'+h:''; }
+function rsvErr(tx){ return !tx?'日と時刻を入れてください':!(Date.parse(tx+':00+09:00')>=rsvNow()+60e3)?'その日時は過ぎています':Date.parse(tx+':00+09:00')>rsvNow()+366*864e5?'1年より先です。年を確かめてください':''; }
+function rsvShow(){ var tx=rsvTyped(), e=rsvErr(tx), w=el('rWhen'), late=tx&&rsvLate(tx); if(!w) return; w.className='w'+(tx&&e?' bad':''); w.innerHTML=e?esc(e):rsvSay(tx,late).map(function(L){ return L.map(function(x){return '<span class="vph">'+esc(x)+'</span>';}).join(''); }).join('<br>'); }
+// その日時に何が起きるか。頭からちょうど流れるのは、放送開始の時刻に「一番上」へ入れる時だけ。ほかは順番が来た時
+function rsvSay(tx,late){
+  var a=el('rAfter').value, st=late||tx, top=a===''&&rsvHm(st)===sched.airStart+':00', m=Math.ceil((totalSec(sched)+(+VUP.rsv.v.sec||0))/60), w=rsvWhen(tx);
+  if(top) return late?[[w,'に番組表へ入ります'],['流れ始めは'+rsvDay(late)+rsvHm(late),'です']]:[[w,'から放送します']];
+  return [[w,'に番組表へ入ります']].concat(late?[['放送は'+sched.airStart+'時〜'+sched.airEnd+'時なので、','流れるのは'+rsvDay(late)+rsvHm(late),'からの順番です']]:(+tx.slice(11,13))*60+(+tx.slice(14,16))+m>sched.airEnd*60?[['その日のうちに順番が来なければ、','流れるのは次の日の'+sched.airStart+':00からです']]:[['流れるのは、','順番が来た時です','（最大で約'+m+'分後）']]);
+}
+function rsvSend(){
+  var tx=rsvTyped(), e=rsvErr(tx), t=el('rTitle').value.trim(), x=VUP.rsv.r; if(!e&&!t) e='題名を入れてください'; if(!e&&el('rExp').value&&el('rExp').value<tx.slice(0,10)) e='期限が、放送を始める日より前です';
+  if(!e&&!x&&vaultOnAir(VUP.rsv.v.vid).sched) e='番組表に入っています。先に外して保存してください';
+  if(e){ toast('✖ '+e); return; }
+  var ntf=el('rNtf').checked;
+  if(!confirm('「'+t+'」を\n'+rsvSay(tx,rsvLate(tx)).map(function(L){return L.join('');}).join('。\n')+'。\nそれまでは、どの端末にも出ません。'+(ntf?'\n始まったら、新番組のお知らせを送ります。':'')+'\nよろしいですか？')) return;
+  var o={vid:VUP.rsv.v.vid,at:tx,title:t,cat:el('rCat').value.trim(),telop:el('rTelop').value.trim(),expiresAt:el('rExp').value,after:el('rAfter').value,ntf:ntf}; if(x) o.id=x.id;
+  el('rGo').disabled=true; el('vProg').textContent='送っています…';
+  rsvPost('set',o).then(function(){ toast('✔ '+rsvWhen(tx)+' の放送を予約しました'); el('rsvBox').scrollIntoView({block:'center'}); },function(er){ toast('✖ 予約できません：'+er.message); if(el('rGo')){ el('rGo').disabled=false; el('vProg').textContent='✖ '+er.message; } loadRsv(); });
+}
+// 番組表に、予約中の動画が入っていないか。予約を読めていない間は、新しく足した動画保管庫の番組を書き込ませない（予約中かもしれないため）
+function rsvBlock(d){
+  var hit=(d.cycle||[]).filter(function(p){return p.vid&&rsvOf(p.vid);})[0]; if(hit) return '「'+hit.title+'」は放送予約に入っています。すぐ放送するには、先に予約を取り消してください';
+  if(ID_TOKEN&&!RSV.list&&newProgs(d).some(function(p){return p.vid;})) return RSV.err?'放送予約が読めないので、足した番組を書き込めません。「読み直す」を押してください':'読み込み中…';
+  return '';
+}
+setInterval(function(){ if(ID_TOKEN&&curTab==='sched'&&!document.hidden&&(RSV.list||[]).some(function(x){return x.at<=rsvNow();})) loadRsv(); },20000);
 // 差し替えで長さが変わった番組（保存されている番組表の長さと1秒以上違う）
 function vaultRepLen(j){
   if(!j.rep||j.state!=='done'||!(j.sec>0)) return '';
@@ -853,6 +983,7 @@ function vaultRepLen(j){
 function vaultTitleFromName(n){ return String(n||'').replace(/\.[A-Za-z0-9]{2,5}$/,'').replace(/[\s　]*しそチャンNET用$/,'').trim(); }
 function vaultUpHtml(){
   if(!ID_TOKEN) return '<div class="vup"><div class="note">新しい動画を入れるには、ログインしてください。</div></div>';
+  if(VUP.rsv) return rsvFormHtml();
   if(VUP.rep) return '<div class="vup rep"><div class="vt">'+ttlHtml('「'+VUP.rep.title+'」の動画を差し替える')+'</div>'
     +'<div class="row"><input type="file" id="vFile" accept="video/*,.mp4,.mov,.m4v"></div>'
     +'<div class="row"><button class="gold small" id="vGo">差し替える</button><button class="g small" id="vCancel">やめる</button><span class="vprog" id="vProg"></span></div>'
@@ -942,35 +1073,37 @@ window.addEventListener('beforeunload',function(e){ if(VUP.busy){ e.preventDefau
 //   「選んでも何も変わらない」になる（2026-10-22 実機で指摘）。送っている間の状態は欄の中身だけ書き換える
 function renderVaultUp(){
   var u=el('vaultUp'); if(!u) return;
-  if(!ID_TOKEN&&!VUP.busy) VUP.rep=null;
-  var want=ID_TOKEN?(VUP.rep?'rep:'+VUP.rep.vid:'in'):'out';
+  if(!ID_TOKEN&&!VUP.busy) VUP.rep=VUP.rsv=null;
+  var want=ID_TOKEN?(VUP.rsv?'rsv:'+VUP.rsv.v.vid+(VUP.rsv.r?VUP.rsv.r.id:''):VUP.rep?'rep:'+VUP.rep.vid:'in'):'out';
   if(u.getAttribute('data-k')!==want){
     u.setAttribute('data-k',want); u.innerHTML=vaultUpHtml();
     if(el('vFile')) el('vFile').onchange=function(){ var f=el('vFile').files[0]; if(f&&el('vTitle')&&!el('vTitle').value.trim()) el('vTitle').value=vaultTitleFromName(f.name); };
     if(el('vGo')) el('vGo').onclick=vaultUpload;
-    if(el('vCancel')) el('vCancel').onclick=function(){ VUP.rep=null; VUP.msg=''; renderVaultUp(); };
+    if(el('vCancel')) el('vCancel').onclick=function(){ VUP.rep=VUP.rsv=null; VUP.msg=''; renderVaultUp(); };
+    if(el('rGo')){ el('rGo').onclick=rsvSend; ['rDate','rTime'].forEach(function(id){ el(id).oninput=el(id).onchange=rsvShow; }); el('rAfter').onchange=rsvShow; rsvShow(); }
   }
   ['vFile','vTitle','vGo','vCancel'].forEach(function(id){ var e=el(id); if(e) e.disabled=VUP.busy; });
-  var pg=el('vProg'); if(pg) pg.textContent=VUP.msg;
+  var pg=el('vProg'); if(pg&&!VUP.rsv) pg.textContent=VUP.msg;
 }
 function renderVault(){
   var b=el('vaultBox');
   if(!el('vaultUp')){ b.innerHTML='<div id="vaultUp"></div><div id="vaultList"></div>'; }
   renderVaultUp();
-  var h=vaultJobsHtml()+'<div class="vh">動画保管庫の動画（選ぶと、題名と長さが入った番組を一番下に足します）</div>';
+  var h=vaultJobsHtml()+'<div class="vh">動画保管庫の動画<span class="vph">（「足す」はすぐ放送、</span><span class="vph">「予約」は日時を決めて放送）</span></div>';
   if(VAULT.err) h+='<div class="vmsg">目録が読めません（'+esc(VAULT.err)+'）。「読み直す」を押してください</div>';
   else if(!VAULT.list) h+='<div class="vmsg">'+(ID_TOKEN?'読み込み中…':'ログインすると、動画の一覧が出ます')+'</div>';
   else if(!VAULT.list.length) h+='<div class="vmsg">動画保管庫に動画がまだありません</div>';
   else VAULT.list.forEach(function(v,i){
-    var oa=vaultOnAir(v.vid), rb=vaultRepBusy(v.vid);
+    var oa=vaultOnAir(v.vid), rb=vaultRepBusy(v.vid), rs=rsvOf(v.vid);
     h+='<div class="vi"><div><div class="vt">'+ttlHtml(v.title)+'</div><div class="vm"><span>'+esc(lenText(v.sec))+'</span><span>'+esc(v.added||'')+' に入れた</span>'+(v.replaced?'<span>'+esc(v.replaced)+' に差し替えた</span>':'')+(rb?'<span class="tag">差し替えの変換中</span>':'')
-      +(oa.sched?'<span class="tag">番組表に入っています</span>':'')+(oa.cm?'<span class="tag">CMに入っています</span>':'')+'</div></div>'
-      +'<div class="vbtns"><button class="g small" data-vi="'+i+'">足す</button>'
+      +(oa.sched?'<span class="tag">番組表に入っています</span>':'')+(oa.cm?'<span class="tag">CMに入っています</span>':'')+(rs?'<span class="tag on">'+'予約 '+esc(rsvShort(rsvStr(rs.at)))+'</span>':'')+'</div></div>'
+      +'<div class="vbtns">'+(rs?'':'<button class="g small" data-vi="'+i+'">足す</button>'+(ID_TOKEN&&RSV.list&&!oa.sched&&!oa.cm?'<button class="g small" data-vy="'+i+'">予約</button>':''))
       +(ID_TOKEN&&!rb?'<button class="g small" data-vr="'+i+'">差し替え</button>':'')
       +(!rb&&vaultCanDel(v.vid)?'<button class="danger small" data-vd="'+i+'">消す</button>':'')+'</div></div>';
   });
   var L=el('vaultList'); L.innerHTML=h;
   L.querySelectorAll('[data-vi]').forEach(function(btn){ btn.onclick=function(){ vaultAdd(VAULT.list[+btn.getAttribute('data-vi')]); }; });
+  L.querySelectorAll('[data-vy]').forEach(function(btn){ btn.onclick=function(){ rsvStart(VAULT.list[+btn.getAttribute('data-vy')]); }; });
   L.querySelectorAll('[data-vr]').forEach(function(btn){ btn.onclick=function(){ vaultRepStart(VAULT.list[+btn.getAttribute('data-vr')]); }; });
   L.querySelectorAll('[data-vd]').forEach(function(btn){ btn.onclick=function(){ vaultDelete(VAULT.list[+btn.getAttribute('data-vd')],btn); }; });
 }
@@ -983,12 +1116,12 @@ function vaultOnAir(vid){
           cm:(cmSt.list||[]).some(function(c){return c.vid===vid;})||ONAIR_SAVED.cm.indexOf(vid)>=0};
 }
 // 消せるのは：ログイン中・番組表とCMを読み終えている・どちらにも入っていない
-function vaultCanDel(vid){ var oa=vaultOnAir(vid); return !!ID_TOKEN&&!!schedLoadedSig&&!!cmLoadedSig&&!oa.sched&&!oa.cm; }
+function vaultCanDel(vid){ var oa=vaultOnAir(vid); return !!ID_TOKEN&&!!schedLoadedSig&&!!cmLoadedSig&&!!RSV.list&&!rsvOf(vid)&&!oa.sched&&!oa.cm; }
 function vaultDelete(v,btn){
   if(!v) return;
   // 押した時に放送の欄へ入った・ログインが切れた等で消せなくなっていたら、理由を出して描き直す（何も起きないボタンにしない）
   if(!vaultCanDel(v.vid)){ var oa=vaultOnAir(v.vid);
-    toast('✖ 消せません：'+(oa.sched?'番組表に入っています':(oa.cm?'CMに入っています':(!ID_TOKEN?'ログインしてください':'番組表とCMを読み込み中です'))));
+    toast('✖ 消せません：'+(oa.sched?'番組表に入っています':(oa.cm?'CMに入っています':rsvOf(v.vid)?'放送予約に入っています':(!ID_TOKEN?'ログインしてください':'番組表とCMを読み込み中です'))));
     renderVault(); return; }
   if(!confirm('「'+v.title+'」を動画保管庫から消します。\n元に戻せません。消しますか？')) return;
   btn.disabled=true; btn.textContent='消しています…';
@@ -1003,6 +1136,7 @@ function vaultDelete(v,btn){
 }
 function vaultProg(v){ return {ytId:'',title:v.title,cat:'',expiresAt:null,telop:'',vid:v.vid,_open:true}; }
 function vaultAdd(v){
+  if(rsvOf(v.vid)){ toast('✖ 放送予約に入っています。すぐ放送するには、先に予約を取り消してください'); return; }
   readSchedFromForm(); sched.cycle.push(vaultProg(v));
   el('vaultBox').hidden=true; el('btnVault').textContent='＋ 動画保管庫から足す';
   renderSched(); var rows=document.querySelectorAll('#progs .prog'); if(rows.length){ rows[rows.length-1].scrollIntoView({block:'center'}); var c=rows[rows.length-1].querySelector('[data-k=cat]'); if(c) c.focus(); }
@@ -1105,7 +1239,7 @@ function checkSched(){
   // 1日に何周するか（端数あり。24時をまたぐ番組は見ている人には最後まで流れる）
   var secs=(sched.airEnd-sched.airStart)*3600;
   el('sumLoops').textContent=(tot>0&&secs>0)?(Math.round(secs/tot*10)/10):'—';
-  var err=notRead('broadcast/schedule')||validSchedule(schedPayload(sched));
+  var err=notRead('broadcast/schedule')||validSchedule(schedPayload(sched))||rsvBlock(sched);
   if(!err&&lerr.length) err=lerr.join('・')+'番目の動画の長さが読めません。YouTubeのIDか動画保管庫の動画を確かめてください';
   if(!err&&lwait) err='動画の長さを確認中です（あと'+lwait+'本）。終わるまで書き込めません';
   var changed=schedSig(sched)!==schedLoadedSig;
@@ -1116,7 +1250,7 @@ function checkSched(){
   else{st.className='status good';st.textContent='✔ 形は正しい。書き込むと当日中に全端末へ反映されます';}
   el('btnWrite').disabled=!(ID_TOKEN&&schedOK&&changed);
   try{ ntfShowChk(); }catch(_){}
-  el('btnUndo').disabled=!lsGet('kanri_sched_prev');
+  el('btnUndo').disabled=!undoOk();
   if(err==='放送時間の設定が不正')el('schedHead').hidden=false;   // 放送時間の設定が原因の時だけ入力欄を見せる
   barState.sched={changed:changed,ok:schedOK,label:err||('番組'+sched.cycle.length+'本・1周'+lenText(tot))};updateBar();
 }
@@ -1130,7 +1264,7 @@ el('btnVaultUp').onclick=function(){
 };
 el('btnVault').onclick=function(){ var b=el('vaultBox'); b.hidden=!b.hidden; if(b.hidden) vaultRepOff(); el('btnVault').textContent=b.hidden?'＋ 動画保管庫から足す':'閉じる'; if(!b.hidden){ renderVault(); if(!VAULT.list) loadVault(); loadVaultJobs(); } };
 el('btnAdd').onclick=function(){readSchedFromForm();sched.cycle.push({ytId:'',title:'',cat:'風景',expiresAt:null,telop:'',vid:'',_open:true});renderSched();var rows=document.querySelectorAll('#progs .prog');if(rows.length)rows[rows.length-1].scrollIntoView({block:'center'});};
-el('btnReload').onclick=function(){if(schedSig(sched)!==schedLoadedSig&&!confirm('編集中の内容を捨てて読み直しますか？'))return;loadVault();loadSchedule();};
+el('btnReload').onclick=function(){if(schedSig(sched)!==schedLoadedSig&&!confirm('編集中の内容を捨てて読み直しますか？'))return;loadVault();loadRsv();loadSchedule();};
 // ══ 新番組のお知らせ（2026-10-22）══
 // 書き込む番組表に、読み込んだ時に無かった番組があれば「新番組」。書き込みと一緒に、受付係から
 // お知らせを受け取っているアプリの利用者全員へ「新番組：○○」を送る（アプリの見分け名と同じ作り）
@@ -1160,29 +1294,34 @@ function ntfSendAll(title,key){
   return step('');
 }
 el('btnWrite').onclick=function(){
-  readSchedFromForm();var out=schedPayload(sched);var err=validSchedule(out);if(err){toast('✖ '+err);return;}
+  readSchedFromForm();var out=schedPayload(sched);var err=validSchedule(out)||rsvBlock(sched);if(err){toast('✖ '+err);return;}
   var news=newProgs(sched), doNtf=!!(news.length&&el('ntfSend').checked);
   if(!confirm('番組表を書き込みます。番組'+out.cycle.length+'本・1周'+lenText(totalSec(out))+'・'+out.airStart+'時〜'+out.airEnd+'時。'+(doNtf?'\n新番組「'+ntfTitle(news)+'」のお知らせも送ります。':'')+'よろしいですか？'))return;
   var prev=schedLoadedSig;
-  writeDoc('broadcast/schedule',out).then(function(){
-    lsSet('kanri_sched_prev',prev);            // 直前の内容を1つだけ覚える（戻す用）
+  rsvCheck(sched).then(function(){ return writeDoc('broadcast/schedule',out); }).then(function(){
+    lsSet('kanri_sched_prev',prev);UNDO_MARK=true;            // 直前の内容を1つだけ覚える（戻す用）
     toast('✔ 書き込みました');loadSchedule();
     if(doNtf) ntfSendAll(ntfTitle(news),progKeyK(news[0])).then(function(t){
       toast('✔ 新番組のお知らせを送りました（'+t.sent+'台'+(t.failed?'・届かなかった '+t.failed+'台':'')+'）'); NTF_COUNT=null;
     }).catch(function(e){ toast('✖ お知らせを送れません：'+e.message); });
   }).catch(function(e){toast('✖ 書き込めません：'+e.message);});
 };
+// 戻せるのは、この画面が最後に書いた時だけ。後から放送予約が番組を入れた・別の端末が書いた時に戻すと、その番組が黙って消える（2026-12-29）
+var UNDO_MARK=false;
+function undoOk(){ var u=lsGet('kanri_sched_prev_ut'); return !!lsGet('kanri_sched_prev')&&!!u&&u===LOADED_UT['broadcast/schedule']; }   // 印の無い古い控えは、後から何が入ったか分からないので戻さない
 el('btnUndo').onclick=function(){
   var prev=lsGet('kanri_sched_prev');if(!prev)return;
   var d;try{d=JSON.parse(prev);}catch(_){return;}
+  if(!undoOk()){toast('✖ この後に番組表が書き換わっているので戻せません');checkSched();return;}
   if(validSchedule(d)){toast('戻す内容の形が不正です');return;}
+  var rb=rsvBlock(d);if(rb){toast('✖ '+rb);return;}
   if(!confirm('直前の書き込み前の番組表（'+d.cycle.length+'本）に戻しますか？'))return;
   // ★消した動画を放送の欄に戻さない（2026-12-20 検品）：目録を読み直し、戻す中身の動画が全部あるときだけ戻す。読めなければ戻さない
   loadVault().then(function(){
     if(VAULT.err||!VAULT.list){ toast('✖ 動画保管庫の目録が読めないので戻しません'); return Promise.reject(null); }
     var gone=(d.cycle||[]).filter(function(p){return p.vid&&!vaultFind(p.vid);});
     if(gone.length){ toast('✖ 戻せません：動画保管庫から消した動画が入っています（'+(gone[0].title||gone[0].vid)+'）'); return Promise.reject(null); }
-  }).then(function(){ return writeDoc('broadcast/schedule',d); }).then(function(){lsSet('kanri_sched_prev',null);toast('✔ 戻しました');loadSchedule();}).catch(function(e){ if(e) toast('✖ 戻せません：'+e.message); });   // null＝上で理由を出して止めた
+  }).then(function(){ return rsvCheck(d); }).then(function(){ return writeDoc('broadcast/schedule',d); }).then(function(){lsSet('kanri_sched_prev',null);toast('✔ 戻しました');loadSchedule();}).catch(function(e){ if(e) toast('✖ 戻せません：'+e.message); });   // null＝上で理由を出して止めた
 };
 // ★読み込んだ時の更新時刻（点検 K-02・2026-12-05）。書く時に「読み込んだ時から誰も書いていない時だけ」の条件を付ける。
 //   2つの端末・開きっぱなしの古い画面から書くと、あとから書いた方が相手の変更を黙って消していた。
@@ -1206,7 +1345,7 @@ function writeDoc(path,obj){
   .then(function(x){
     if(x.ok){ var wr=x.j&&x.j.writeResults&&x.j.writeResults[0]; if(wr&&wr.updateTime) LOADED_UT[path]=wr.updateTime; return x.j; }
     var why=(x.j&&x.j.error&&x.j.error.status)||'';
-    if(why==='FAILED_PRECONDITION'||why==='ALREADY_EXISTS'||x.status===409)throw new Error('別の画面か別の端末で、先に書き換えられていました。上書きしていません。いまの直しを控えてから「読み直す」を押し、もう一度直してください');
+    if(why==='FAILED_PRECONDITION'||why==='ALREADY_EXISTS'||x.status===409)throw new Error((path==='broadcast/schedule'?'放送予約が始まったか、':'')+'別の画面か別の端末で、先に書き換えられていました。上書きしていません。いまの直しを控えてから「読み直す」を押し、もう一度直してください');
     if(x.status===401||x.status===403)throw new Error('拒まれました('+x.status+')。ログインし直すか、Firestoreの規則を確認してください');
     throw new Error('HTTP '+x.status+' '+JSON.stringify(x.j).slice(0,200));
   });
@@ -1376,7 +1515,7 @@ function checkCm(){
 }
 function cmNewId(vid){var b=String(vid).replace(/[^A-Za-z0-9_-]/g,'').slice(0,48)||'cm', id=b, n=2; while(cmSt.list.some(function(c){return c.id===id;})){id=b+'_'+n;n++;} return id;}
 function renderCmVault(){
-  var box=el('cmVaultBox'); var list=VAULT.list||[];
+  var box=el('cmVaultBox'); var list=(VAULT.list||[]).filter(function(v){return !rsvOf(v.vid);});   // 放送予約の動画は、CMにも出さない
   if(!list.length){box.innerHTML='<div class="note">'+(VAULT.err?('動画保管庫が読めません：'+esc(VAULT.err)):!ID_TOKEN?'ログインすると、動画の一覧が出ます':VAULT.list?'動画保管庫に動画がありません':'読み込み中…')+'</div>';return;}
   var h='<div class="vh">動画保管庫の動画（選ぶと、CMとして一番下に足します）</div>';
   list.forEach(function(v){h+='<div class="vi"><div><div class="vt">'+esc(v.title)+'</div><div class="vm"><span>'+esc(lenText(v.sec))+'</span></div></div><button class="g small" data-vid="'+esc(v.vid)+'"'+(v.sec>600?' disabled':'')+'>足す</button></div>';});
@@ -1393,7 +1532,7 @@ el('btnCmWrite').onclick=function(){
   readCmFromForm(); var err=validCms(cmSt.list)||(!(validGap(cmSt.gapPick)&&validGap(cmSt.gapRun))?'CMの間隔は1〜1440分の整数':''); if(err){toast('✖ '+err);return;}
   if(!confirm('CMの設定をアプリに反映します（CM '+cmSt.list.length+'本）。よろしいですか？'))return;
   var out={v:(cmSt.v||0)+1,updated:new Date().toISOString().slice(0,16).replace('T',' '),gapPick:cmSt.gapPick,gapRun:cmSt.gapRun,list:cmPayloadList(cmSt.list)};
-  writeDoc('broadcast/cms',out).then(function(){toast('✔ 反映しました（版 '+out.v+'）');loadCms();}).catch(function(e){toast('✖ 反映できません：'+e.message);});
+  rsvCheck({cycle:out.list.filter(function(c){return rsvOf(c.vid)||ONAIR_SAVED.cm.indexOf(c.vid)<0;})}).then(function(){ return writeDoc('broadcast/cms',out); }).then(function(){toast('✔ 反映しました（版 '+out.v+'）');loadCms();}).catch(function(e){toast('✖ 反映できません：'+e.message);});
 };
 ['cmGapPick','cmGapRun'].forEach(function(k){ el(k).addEventListener('input',checkCm); });
 
@@ -2302,7 +2441,8 @@ function selfTest(){
   var _vs=[sched,cmSt,ONAIR_SAVED,ID_TOKEN,schedLoadedSig,cmLoadedSig];
   sched={airStart:6,airEnd:24,cycle:[{vid:'a'}]}; cmSt={v:0,list:[{vid:'c'}]}; ONAIR_SAVED={sched:['s'],cm:['m']}; ID_TOKEN='x'; schedLoadedSig='1'; cmLoadedSig='1';
   t('消す：番組表の編集欄・保存した番組表・CMの欄・保存したCMに入っている動画は消せない',!vaultCanDel('a')&&!vaultCanDel('s')&&!vaultCanDel('c')&&!vaultCanDel('m'));
-  t('消す：どこにも入っていない動画だけ消せる',vaultCanDel('z')===true);
+  var _rv=RSV; RSV={list:[],log:[],err:'',off:0}; t('消す：どこにも入っていない動画だけ消せる',vaultCanDel('z')===true);
+  RSV={list:[{vid:'z'}],log:[],err:'',off:0}; t('消す：放送予約に入っている動画は消せない',!vaultCanDel('z')); RSV={list:null,log:[],err:'',off:0}; t('消す：放送予約を読み終える前は出さない',!vaultCanDel('z')); RSV={list:[],log:[],err:'',off:0};
   ID_TOKEN=''; t('消す：ログインしていなければ出さない',!vaultCanDel('z')); ID_TOKEN='x';
   cmLoadedSig=''; t('消す：CMを読み終える前は出さない',!vaultCanDel('z'));
   sched=_vs[0]; cmSt=_vs[1]; ONAIR_SAVED=_vs[2]; ID_TOKEN=_vs[3]; schedLoadedSig=_vs[4]; cmLoadedSig=_vs[5];
@@ -2431,6 +2571,13 @@ function selfTest(){
   t('読めていない一覧は保存できない・読めた時と「まだ無い」（404）は保存できる',notRead('broadcast/sponsors')===NOT_READ&&notRead('broadcast/cms')===''&&notRead('broadcast/schedule')===''); LOADED_UT=_lu; READ_NG=_rn;
   var _big=[]; for(var _i=0;_i<4000;_i++) _big.push('w'+_i); var _tc=tstCount([{a:{ease:_big.join('｜')}},{a:{ease:'ふつう'}},{a:{ease:'constructor｜ふつう'}}],'ease');
   t('アンケート：選択肢に無い答えは1つにまとめる（画面が固まらない・申請用のまとめに偽の行が入らない）',_tc.any===3&&_tc.list.length===2&&_tc.list.every(function(k){return k[1]===2;}));
+  // ★放送予約（2026-12-29）
+  var _rs=RSV,_id=ID_TOKEN,_lk=LOADED_KEYS,_sc=sched; sched={airStart:6,airEnd:24,cycle:[{vid:'a',title:'あ'}]}; RSV={list:[{id:'1',vid:'y',title:'予',at:Date.parse('2027-01-05T18:00:00+09:00')}],log:[],err:'',off:0}; ID_TOKEN='x'; LOADED_KEYS=['own~a'];
+  t('予約：予約中の動画が入った番組表は書き込めない',rsvBlock({cycle:[{vid:'a',title:'あ'},{vid:'y',title:'予'}]}).indexOf('放送予約に入っています')>0&&rsvBlock({cycle:[{vid:'a',title:'あ'},{vid:'b',title:'い'}]})==='');
+  t('予約：日時は端末の地域に左右されず、日本の時刻で出る',rsvStr(RSV.list[0].at)==='2027-01-05T18:00'&&rsvDay('2027-01-05T18:00')==='1月5日（火）'&&rsvHm('2027-01-05T09:05')==='9:05');
+  t('予約：放送時間の外なら、流れ始めの日時を出す',rsvLate('2027-01-05T03:00')==='2027-01-05T06:00'&&rsvLate('2027-01-05T18:00')===''&&rsvLate('2027-01-05T06:00')===''&&rsvPlace('own~a')==='「あ」の後'&&rsvPlace('own~zz')==='一番下'&&rsvPlace('')==='一番上');
+  sched.airEnd=22; t('予約：放送が終わった後の時刻は、次の日の朝から',rsvLate('2026-12-31T22:30')==='2027-01-01T06:00');
+  RSV={list:null,log:[],err:'x',off:0}; t('予約を読めない間は、足した動画を書き込めない・前からの番組だけなら書き込める',rsvBlock({cycle:[{vid:'a'},{vid:'b'}]})!==''&&rsvBlock({cycle:[{vid:'a'}]})===''); RSV=_rs; ID_TOKEN=_id; LOADED_KEYS=_lk; sched=_sc;
   t('アンケート：どの問いにも選択肢の一覧がある',TST_Q.every(function(q){return Array.isArray(TST_O[q[0]])&&TST_O[q[0]].length>1;}));
   el('selftest').hidden=false;el('selftestOut').textContent=out.join('\n')+'\n\n'+(ng?('★ 不合格 '+ng+' 件'):'◯ 自己検査：全部合格（'+out.length+'項目）');
   return ng===0;
