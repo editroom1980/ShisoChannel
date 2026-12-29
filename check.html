@@ -1409,6 +1409,7 @@ html.tvapp #row-stopnews{display:none;}
   padding:8px 0;background:none;border:none;border-bottom:1px solid rgba(255,255,255,0.10);
   cursor:pointer;font-family:inherit;text-align:left;-webkit-tap-highlight-color:transparent;}
 .set-link:last-child{border-bottom:none;padding-bottom:0;}
+.set-link.last{border-bottom-color:transparent;}   /* 見えている最後の行・「元に戻す」の線と重なる行の余りの線（lab 5.31・V-21。高さは変えない） */
 .set-link:active{opacity:0.55;}
 .set-link-txt{display:flex;flex-direction:column;gap:2px;min-width:0;}
 .set-link-txt b{font-size:13.5px;font-weight:600;color:#fff;line-height:1.35;}
@@ -2898,7 +2899,7 @@ html.enq-on #tour{visibility:hidden!important;}   /* lab 5.12：お願い・ア�
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 5.30-lab（画面の文章を修正）</div>
+    <div class="ps-version">version 5.31-lab（画面の文章を修正）</div>
     <div class="ps-badge-slot"><div class="ps-test-badge">試験放送中</div><div class="ps-test-badge ps-onair"><span>ON AIR</span></div></div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -7483,7 +7484,8 @@ function renderOpts(){
     var sr=document.getElementById('row-pskip');   if(sr)  sr.style.display=appPsSkipOk()?'':'none';
     var so=document.getElementById('opt-pskip');   if(so)  so.classList.toggle('on', !!OPTS.psskip);
     // ★lab 5.29（総点検 V-21）：後ろに隠れた行があると、欄の一番下に余りの線が残っていた。見えている最後の行に印を付ける
-    [].forEach.call(document.querySelectorAll('#settings-panel .set-sec'),function(s){ var l=null; [].forEach.call(s.querySelectorAll('.set-row'),function(r){ r.classList.remove('last'); if(getComputedStyle(r).display!=='none') l=r; }); if(l) l.classList.add('last'); });
+    [].forEach.call(document.querySelectorAll('#settings-panel .set-sec'),function(s){ var l=null; [].forEach.call(s.querySelectorAll('.set-row'),function(r){ r.classList.remove('last'); if(getComputedStyle(r).display!=='none') l=r; }); if(l) l.classList.add('last');
+      l=null; [].forEach.call(s.querySelectorAll('.set-link:not(.set-link-reset)'),function(r){ r.classList.remove('last'); if(getComputedStyle(r).display!=='none') l=r; }); if(l) l.classList.add('last'); });   // 押す行も同じ（lab 5.31）
     var v=document.getElementById('about-ver');
     if(v){ var m=(document.querySelector('.ps-version')||{}).textContent||''; v.textContent=(m.match(/version\s*([0-9.]+[^（(]*)/)||[])[1]||'-'; }
   }catch(_){}
