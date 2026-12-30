@@ -16,6 +16,12 @@
   ・「令和6年度…」「令和7年度…」の年度違いは、一番新しい1本だけ
   ・画像だけのPDF（文章が取れない）は записыは残さず飛ばす
 
+落とし直さない物（2026-12-30 総点検 D2-02）：
+  約2900本を毎週ぜんぶ落とすと80分ほどかかり、段の上限で必ず打ち切られていた。
+  ・前回の文章がある物は、市のサーバーに「最後に直した日」だけを聞き、前回より前なら前回の文章を使う
+  ・日付だけでは差し替えに気づけない時のため、毎週20分の1ずつは順に落として指紋で確かめる（20週で一回り）
+  ・通信に失敗した物は、前回の文章を残す（消えた頁＝404 は残さない）。次の週に必ず落とし直す
+
 道具：
   macOS: scripts/pdf2txt.swift（PDFKit） ／ Linux(Actions): pdftotext（poppler）
 """
@@ -24,13 +30,17 @@ import time
 import sys as _sys, os as _os
 _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 from kensan import 件数を守る
-import json, re, time, sys, hashlib, subprocess, shutil, pathlib, urllib.request
+import json, re, time, sys, hashlib, subprocess, shutil, pathlib, urllib.error, urllib.request
+from datetime import datetime, timedelta
+from email.utils import parsedate_to_datetime
 
 根 = pathlib.Path(__file__).resolve().parent.parent
 入力 = 根 / "shiso_kb.json"
 出力 = 根 / "shiso_pdf.json"
 名乗り = "ShisochanNET-KB/2.0 (+https://shisochan.net/; citizen broadcast app; contact via site)"
 間 = 0.6
+聞く間 = 0.2       # 日付だけを聞く時の間（中身は受け取らないので短くてよい）
+一回りの週 = 20    # 日付に関わらず落として確かめるのを、何週で一回りさせるか
 上限本数 = 100000    # ★2026-08-30：枠で切らない。切った時は下で必ず知らせる      # ★2026-08-28：手数料・所信表明・レシピを拾うようにしたら
                    #   候補が497本になり、320本の枠で新しい資料が丸ごと切れていた。
                    #   （枠に収まった分だけ処理して「320本」と表示するので気づきにくい）
@@ -149,9 +159,57 @@ def 取る(url):
             return 取る一回(url)
         except Exception as e:
             最後 = e
+            if isinstance(e, urllib.error.HTTPError) and e.code in (404, 410):
+                break          # 「もう無い」は待っても変わらない
             if 再試行 < 2:
                 time.sleep(3 * (再試行 + 1))
     raise 最後
+
+
+def 消えたか(url):
+    """市のサーバーが「もう無い」と答えるか（通信の失敗は False）"""
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": 名乗り}, method="HEAD")
+        urllib.request.urlopen(req, timeout=20, context=_文脈).close()
+    except urllib.error.HTTPError as e:
+        return e.code in (404, 410)
+    except Exception:
+        pass
+    return False
+
+
+def 最後に直した日(url):
+    """市のサーバーが言う最後に直した日時。分からなければ None"""
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": 名乗り}, method="HEAD")
+        with urllib.request.urlopen(req, timeout=20, context=_文脈) as r:
+            return parsedate_to_datetime(r.headers["Last-Modified"])
+    except Exception:
+        return None          # 分からない時は、落として確かめる
+
+
+def 使い回せるか(古, 直した日, 前回の日, url, 週):
+    """前回の文章をそのまま使ってよいか。古＝前回の片の一覧"""
+    if not (古 and 古[0].get("指紋") and 古[0].get("版", 1) >= 取り出しの版 and 直した日 and 前回の日):
+        return False
+    if int(hashlib.md5(url.encode()).hexdigest(), 16) % 一回りの週 == 週 % 一回りの週:
+        return False          # 今週の確かめの番
+    return 直した日 < 前回の日 - timedelta(days=1)
+
+
+def 前回の文章(今の資料, 退避):
+    """url → 片の一覧。要点だけにした物と、年度違いで外した物は、退避してある全文から戻す
+    （要点だけの文章で比べると、年度違いのどちらを残すかが毎週入れ替わる）"""
+    本, 全 = {}, {}
+    for r in 今の資料.get("項目", []):
+        本.setdefault(r["url"], []).append(r)
+    for r in 退避.get("項目", []):
+        全.setdefault(r["url"], []).append(r)
+    for u, ら in 全.items():
+        if u not in 本 or (本[u][0].get("要点だけ") and 本[u][0].get("指紋") == ら[0].get("指紋")):
+            本[u] = ら
+    # 要点だけで全文も手元に無い物は、版0（使い回さず落とし直す）。要点の短い文章のまま比べると、古い年度の方が残ってしまう
+    return {u: [dict(x, 版=0) for x in ら] if ら[0].get("要点だけ") else ら for u, ら in 本.items()}
 
 
 def 取る一回(url):
@@ -252,7 +310,7 @@ def 体系的に整理する(項目):
 
     出, 退避 = [], []
     畳む = {}
-    for u in 残すurl:
+    for u in [u for u in 本 if u in 残すurl]:    # ★いつ動かしても同じ並びに（集合のまま回すと、毎週ちがう並びになり、同じ中身の2本のどちらが残るかも変わる。2026-12-30）
         ら = 本[u]
         級 = 優先度(ら[0]["題"])
         if 級 == "低":
@@ -392,15 +450,20 @@ if __name__ == "__main__":
     候補 = 候補を選ぶ(kb)
     print(f"候補 {len(候補)}本", file=sys.stderr)
 
-    前回 = {}
+    前回, 前回の日, 退避の日, 今ある = {}, None, None, set()
     if 出力.exists():
         try:
             # ★1本のPDFは複数の片に分かれる。url を鍵にして上書きすると
             #   **最後の片しか残らず**、使い回した時に1片に縮む（2026-08-30に発覚）。
             #   実際に 5310片 → 3093片 に減り、件数を守る仕組みが止めてくれた。
             #   ★片の一覧として持つこと
-            for r in json.loads(出力.read_text(encoding="utf-8")).get("項目", []):
-                前回.setdefault(r["url"], []).append(r)
+            今の資料 = json.loads(出力.read_text(encoding="utf-8"))
+            全文 = 根 / "data_src" / "pdf_zenbun.json"
+            退避 = json.loads(全文.read_text(encoding="utf-8")) if 全文.exists() else {}
+            前回 = 前回の文章(今の資料, 退避)
+            今ある = {r["url"] for r in 今の資料.get("項目", [])}
+            前回の日 = datetime.fromisoformat(今の資料["更新"])
+            退避の日 = datetime.fromisoformat(退避.get("更新") or "2026-08-31T04:19:21+09:00")    # 退避は週1回の保存に入らないので、資料より古いことがある
         except Exception:
             pass
 
@@ -420,19 +483,28 @@ if __name__ == "__main__":
             print(f"  読み取りの道具を作れない: {e}", file=sys.stderr)
 
     項目, 文字なし, 捨てた = [], 0, []
+    週 = int(time.time() // (7 * 86400))
+    使い回し, 残した = 0, 0
     for i, r in enumerate(候補):
+        古 = 前回.get(r["url"])
+        if 古 and 前回の日:
+            time.sleep(聞く間)
+            if 使い回せるか(古, 最後に直した日(r["url"]), 前回の日 if r["url"] in 今ある else 退避の日, r["url"], 週):
+                項目.extend(古); 使い回し += 1
+                continue
         try:
             b = 取る(r["url"])
         except Exception as e:
             print(f"  読めない {r['名'][:30]} {e}", file=sys.stderr)
+            if 古 and not (isinstance(e, urllib.error.HTTPError) and e.code in (404, 410)):
+                項目.extend(dict(x, 版=0) for x in 古); 残した += 1    # 版0＝次の週に必ず落とし直す印
             continue
         time.sleep(間)
         if len(b) > 上限バイト:
             continue
         指紋 = hashlib.sha256(b).hexdigest()
-        古 = 前回.get(r["url"])
-        if (古 and 古[0].get("指紋") == 指紋
-                and 古[0].get("版", 1) >= 取り出しの版):
+        if (古 and 古[0].get("指紋") == 指紋         # 画像から字を読んだ物は、自動更新の機械では読み直せないので、版に関わらず前回の文章を使う
+                and (古[0].get("読み取り") or 古[0].get("版", 1) >= 取り出しの版)):
             項目.extend(古)                      # 変わっていない＝前回の文章を全部使い回す
             continue
         一時 = pathlib.Path("/tmp/shiso_one.pdf")
@@ -484,6 +556,7 @@ if __name__ == "__main__":
         if (i + 1) % 20 == 0:
             print(f"  {i+1}/{len(候補)} … {r['名'][:26]}", file=sys.stderr)
 
+    print(f"落とさず前回の文章を使った {使い回し}本／通信に失敗して前回の文章を残した {残した}本", file=sys.stderr)
     if 切り捨て:
         合 = sum(x["捨てた字数"] for x in 切り捨て)
         print(f"！ 長すぎて枠（{一片}字×{最大片}片＝{一片*最大片:,}字）に入らず捨てた資料 "
@@ -523,7 +596,16 @@ if __name__ == "__main__":
     # ★数える対象を「片」から「PDFの本数」に変えた（2026-08-31）。
     #   体系的な整理で片の数は意図的に減る（低優先を要点だけにするため）が、
     #   **本数が減るのは取りこぼし**なので、そちらを見張る
-    件数を守る("PDF資料の本数", len({x["url"] for x in 項目}))
+    #   ただし市が消した資料は取りこぼしではない。前回あって今回無い物を1本ずつ市に聞き、「もう無い」と答えた分は基準から引く
+    #   （2026-12-30：8月に載せた資料の約6％が消えていて、3％の歯止めで更新が止まるところだった）
+    #   まとめて1割を超えて減った時は、保存の段（hozon.py）が止めて知らせる
+    今回 = {x["url"] for x in 項目}
+    消 = 0
+    for u in sorted(今ある - 今回):
+        time.sleep(聞く間)
+        消 += 消えたか(u)
+    print(f"前回あって今回無い {len(今ある - 今回)}本（うち市が消した物 {消}本）", file=sys.stderr)
+    件数を守る("PDF資料の本数", len(今回), 消えた=消)
 
     # ★1件を1行で書く（2026-08-30）。中身はまったく同じJSONだが、
     #   全部を1行にすると git が差分を取れず、**毎週の自動更新のたびに

@@ -113,7 +113,7 @@ def 変換係を用意():
     """PDF→PNGの道具。Macは自前のSwift、LinuxはpdftoppmM"""
     if shutil.which("pdftoppm"):
         def 変換(pdf, 頭):
-            subprocess.run(["pdftoppm", "-png", "-r", "150", str(pdf), str(頭)], check=True)
+            subprocess.run(["pdftoppm", "-png", "-scale-to-x", str(幅), "-scale-to-y", "-1", str(pdf), str(頭)], check=True)    # 幅は Mac で作った画像とそろえる（テレビの赤い枠の位置が合う）
             # pdftoppm は 頭-1.png 形式で出す → 頭_1.png に揃える
             出た = sorted(頭.parent.glob(頭.name + "-*.png"))
             for i, p in enumerate(出た, 1):

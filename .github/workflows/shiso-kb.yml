@@ -31,6 +31,7 @@ concurrency:
 
 env:
   STEP_MIN: 40    # 後の仕事の1段あたりの上限（分）。越えたらその段は失敗にして次へ進む
+  TZ: Asia/Tokyo  # ★機械の時計は世界標準時。無いと、資料に書く「+09:00」の時刻が9時間ずれる（2026-12-30 総点検 D2-14）
 
 jobs:
   kb:
@@ -52,7 +53,7 @@ jobs:
         id: matomeru
         if: always()
         run: |
-          # ★受け渡しの置き場は外から見えるので、ここでも個人の携帯番号を伏せる。落ちたら渡さない
+          # ★受け渡しの置き場は外から見えるので、ここでも個人の携帯番号とメールを伏せる。落ちたら渡さない
           python3 scripts/bango_fuseru.py $(python3 scripts/uketoru.py --ichiran kb)
           python3 scripts/uketoru.py --matomeru kb okuri
       - name: 保存する仕事へ渡す
@@ -94,7 +95,7 @@ jobs:
         id: hozon
         if: always()    # ★どれかが失敗しても、取れた分は必ず保存する
         run: |
-          # ★個人の携帯番号を伏せてから保存する（2026-12-24）。落ちたら保存しない
+          # ★個人の携帯番号とメールを伏せてから保存する（2026-12-24）。落ちたら保存しない
           MONO=$(python3 scripts/uketoru.py --ichiran kb)
           python3 scripts/bango_fuseru.py $MONO
           git add -A $MONO
@@ -151,7 +152,7 @@ jobs:
       - name: 主要PDFの中身を文章にする（手引き・しおり・時刻表）
         id: pdf
         continue-on-error: true
-        timeout-minutes: ${{ fromJSON(env.STEP_MIN) }}    # ★1つの取り込みが失敗しても、他の収集結果は捨てない
+        timeout-minutes: 150    # ★ふだんは25分ほど。市がまとめて差し替えた週や、作り方を変えた週は全部落とし直すので長くかかる（2026-12-30 総点検 D2-02）
         run: python3 scripts/build_shiso_pdf.py
       - name: 施設の一覧を作る（学校・こども園・避難所）
         id: shisetsu
@@ -160,10 +161,9 @@ jobs:
         run: python3 scripts/build_shiso_shisetsu.py
       - name: バス時刻表を作る（地区表→ページ画像）
         id: bus
-        if: false    # ★止めてある（2026-12-24）。作り直すと、手元で足した神姫バスの頁が消える。足す段を作るまで動かさない
         continue-on-error: true
         timeout-minutes: ${{ fromJSON(env.STEP_MIN) }}    # ★1つの取り込みが失敗しても、他の収集結果は捨てない
-        run: python3 scripts/build_shiso_bus.py
+        run: python3 scripts/build_shiso_bus.py    # ★変わった時だけ作り直す。神姫バスの頁は前回から引き継ぐ。時刻の期限が近づいても新しくならなければ失敗で知らせる（2026-12-30 総点検 D2-05）
       - name: 逸話・民話を集める（山崎文化協会「しそうの逸話」）
         id: bunka
         continue-on-error: true
@@ -268,7 +268,7 @@ jobs:
         id: matomeru
         if: always()
         run: |
-          # ★受け渡しの置き場は外から見えるので、ここでも個人の携帯番号を伏せる。落ちたら渡さない
+          # ★受け渡しの置き場は外から見えるので、ここでも個人の携帯番号とメールを伏せる。落ちたら渡さない
           python3 scripts/bango_fuseru.py $(python3 scripts/uketoru.py --ichiran build)
           python3 scripts/uketoru.py --matomeru build okuri
       - name: 保存する仕事へ渡す
@@ -310,10 +310,10 @@ jobs:
         id: hozon
         if: always()    # ★どれかが失敗しても、取れた分は必ず保存する
         run: |
-          # ★個人の携帯番号を伏せてから保存する（2026-12-24）。落ちたら保存しない
+          # ★個人の携帯番号とメールを伏せてから保存する（2026-12-24）。落ちたら保存しない
           MONO=$(python3 scripts/uketoru.py --ichiran build)
           python3 scripts/bango_fuseru.py $MONO
-          git add -A $MONO gomi_cal
+          git add -A $MONO gomi_cal bus_cal
           python3 scripts/hozon.py 'data: 観光・ごみカレンダー・例規ほかの資料を自動更新'    # ★届いたかを確かめ、届かなければ失敗で終わる（2026-12-24）
       - name: 保存した版を次の仕事へ伝える
         id: han

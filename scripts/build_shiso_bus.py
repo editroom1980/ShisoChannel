@@ -14,10 +14,21 @@
 置き場の判断：
   ・画像は幅1600px（テレビで数字が読める精細さ。ごみカレンダーで実証済み）
   ・ページ文はそのまま保存（1ページ2千〜3千字。検索に使う）
+
+週1回の自動更新での動き（2026-12-30 総点検 D2-05）：
+  ・PDFと公式の時刻データ（GTFS）のどちらも前と同じなら、何もしない。どちらかが変わった時だけ作り直す
+  ・神姫バスの頁（NAVITIME から手で取り込んだ物。scripts/torikomi_shinki.py）は、前回の資料から引き継ぐ。
+    ★神姫バスの時刻は自動では新しくならない。改正があれば手で取り込み直す
+  ・公式の時刻データが取れない・便が大きく減った・欄が欠けた時は、前の資料と画像に触らずに失敗で終わる
+  ・時刻の有効期限が近い（切れた）のに新しい物が出ていなければ、保存はしたうえで失敗で終わる（知らせのため）
 """
 import ikisaki; ikisaki.限る('www.city.shiso.lg.jp', 'api.gtfs-data.jp', 'www8.cao.go.jp')    # 行き先の門番：決めたサイトだけ開く（2026-12-28 安全の点検 19番）
+ikisaki.限る('prodgtfsdatareposharedinfrasta-filebucketcdfcd6de-1qqhtsxlwh6la.s3.amazonaws.com')    # api.gtfs-data.jp が zip を置いている所（転送される先。2026-12-30）。変わったら、この段が「決めたサイトではない」で落ちて気づける
 import time
-import json, math, re, time, sys, hashlib, subprocess, shutil, pathlib, urllib.request
+import atexit, json, math, re, time, sys, hashlib, subprocess, shutil, pathlib, tempfile, urllib.request
+from datetime import date, datetime, timedelta, timezone
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from kensan import 件数を守る
 
 根 = pathlib.Path(__file__).resolve().parent.parent
 kb路 = 根 / "shiso_kb.json"
@@ -77,7 +88,7 @@ def 道具を用意():
     """ページ画像(pdf2png)とページ文(1ページずつ)の取り出し"""
     if shutil.which("pdftoppm") and shutil.which("pdftotext"):
         def 画像に(pdf, 頭):
-            subprocess.run(["pdftoppm", "-png", "-r", "150", str(pdf), str(頭)], check=True)
+            subprocess.run(["pdftoppm", "-png", "-scale-to-x", str(幅), "-scale-to-y", "-1", str(pdf), str(頭)], check=True)
             出た = sorted(頭.parent.glob(頭.name + "-*.png"))
             for i, p in enumerate(出た, 1):
                 p.rename(頭.parent / f"{頭.name}_{i}.png")
@@ -425,14 +436,47 @@ GTFS一覧 = ("shitanbus-wingshinki", "shitanbus")
 作りの版 = "2026-08-30-zahyo"
 
 
+期限前に知らせる日数 = 16    # 週1回の更新で、切れる前に2回は知らせが届くように
+_GTFS控え = {}
+
+
+def GTFSを取る(f):
+    """公式の時刻データ（zip）。同じ回の中では1度だけ取り、どの段も同じ物を読む"""
+    if f not in _GTFS控え:
+        _GTFS控え[f] = 取る("https://api.gtfs-data.jp/v2/organizations/shisocity/feeds/" + f + "/files/feed.zip")
+    return _GTFS控え[f]
+
+
+def GTFSの印():
+    """(中身の指紋, 有効期限)。取れなければ例外＝作り直しをしない"""
+    import io, zipfile, csv as _csv
+    h, 終 = hashlib.sha256(), []
+    for f in GTFS一覧:
+        z = zipfile.ZipFile(io.BytesIO(GTFSを取る(f)))
+        for 名 in ("stops.txt", "routes.txt", "calendar.txt", "calendar_dates.txt", "trips.txt", "stop_times.txt", "translations.txt"):
+            h.update((f + 名).encode() + z.read(名))
+        with z.open("calendar.txt") as fp:
+            終.append(max(r["end_date"] for r in _csv.DictReader(io.TextIOWrapper(fp, encoding="utf-8-sig"))))
+    return h.hexdigest(), datetime.strptime(min(終), "%Y%m%d").date().isoformat()
+
+
+def 期限の知らせ(期限, 今日=None):
+    """時刻の有効期限が近い・切れているなら1（段を失敗にして知らせる）"""
+    今日 = 今日 or datetime.now(timezone(timedelta(hours=9))).date()
+    if 今日 <= date.fromisoformat(期限) - timedelta(days=期限前に知らせる日数):
+        return 0
+    print("::error::バスの時刻の有効期限は %s。新しい時刻表がまだ取り込めていません（市のしーたんバス時刻表と公式の時刻データを確かめる）。"
+          "神姫バスの時刻は自動では新しくならないので、改正があれば手で取り込み直す" % 期限)
+    return 1
+
+
 def 停の座標を取る():
     """公式GTFSから 停留所名→(緯度, 経度) を作る。取れなければ空"""
     import io, zipfile, csv as _csv
     out = {}
     for f in GTFS一覧:
         try:
-            b = 取る("https://api.gtfs-data.jp/v2/organizations/shisocity/feeds/"
-                     + f + "/files/feed.zip")
+            b = GTFSを取る(f)
             z = zipfile.ZipFile(io.BytesIO(b))
             with z.open("stops.txt") as fp:
                 r = _csv.DictReader(io.TextIOWrapper(fp, encoding="utf-8-sig"))
@@ -646,8 +690,7 @@ def 停のふりがなを取る():
     out = {}
     for f in GTFS一覧:
         try:
-            b = 取る("https://api.gtfs-data.jp/v2/organizations/shisocity/feeds/"
-                     + f + "/files/feed.zip")
+            b = GTFSを取る(f)
             z = zipfile.ZipFile(_io.BytesIO(b))
             名 = {}
             with z.open("stops.txt") as fp:
@@ -690,8 +733,7 @@ def GTFSの表を作る():
     運休 = {}
     for f in GTFS一覧:
         try:
-            b = 取る("https://api.gtfs-data.jp/v2/organizations/shisocity/feeds/"
-                     + f + "/files/feed.zip")
+            b = GTFSを取る(f)
             z = zipfile.ZipFile(io.BytesIO(b))
         except Exception as e:
             print(f"GTFSが取れない({f}): {e}", file=sys.stderr)
@@ -752,11 +794,20 @@ if __name__ == "__main__":
     print(f"時刻表: {url}", file=sys.stderr)
     b = 取る(url)
     指紋 = hashlib.sha256(b).hexdigest()
+    G指紋, 期限 = GTFSの印()    # ★取れない日は、ここで止まる（PDFだけで作ると1本で行ける組を大きく取りこぼすため）
+    旧の生 = 出力.read_bytes() if 出力.exists() else b""
+    書けた = []
+    atexit.register(lambda: 書けた or 旧の生 and 出力.write_bytes(旧の生))    # ★途中のどこで落ちても、書きかけを残さず前の資料へ戻す
+    旧, 神姫の頁, 神姫の出典, 旧の座標, 旧の読み = {}, [], "", {}, {}
 
+    要る = ("地区の玄関", "町の停", "町の停の組", "停の座標", "停の読み", "予約制の交通", "停の便数", "頁")
     # 変わっていなければ何もしない（週1の自動更新で無駄な描き直しをしない）
     if 出力.exists():
         try:
-            旧 = json.loads(出力.read_text(encoding="utf-8"))
+            旧 = json.loads(旧の生.decode("utf-8"))
+            神姫の頁 = [p for p in 旧.get("頁", []) if str(p.get("n", "")).startswith("神姫")]
+            神姫の出典 = 旧.get("神姫バスの出典", "")
+            旧の座標, 旧の読み = 旧.get("停の座標") or {}, 旧.get("停の読み") or {}
             # ★PDFが同じでも「この道具の作り」が変わったら作り直す（2026-08-29）。
             #   指紋だけを見ていたため、ふりがなを足す改修をしても
             #   「変化なし」で素通りし、いつまでも古い中身のままだった
@@ -764,26 +815,26 @@ if __name__ == "__main__":
             # ★中身が揃っているかも見る（2026-08-29）。
             #   前回が途中で落ちて「地区の玄関」「町の停」が欠けたまま保存されても、
             #   指紋と版が同じなら素通りしてしまい、欠けたまま何日も気づけなかった
-            要る = ("地区の玄関", "町の停", "町の停の組", "停の座標", "停の読み", "予約制の交通", "頁")
             欠け = [k for k in 要る if not 旧.get(k)]
             if 欠け:
                 print(f"前回の資料に {欠け} が欠けている → 作り直す", file=sys.stderr)
-            if (旧.get("指紋") == 指紋 and 同じ作り and not 欠け
-                    and all((根 / p["画像"]).exists() for p in 旧.get("頁", []))):
+            if (旧.get("指紋") == 指紋 and 旧.get("GTFSの指紋") == G指紋 and 同じ作り and not 欠け
+                    and all((根 / p["画像"]).exists() for p in 旧.get("頁", []) if p.get("画像"))):    # 神姫バスの頁に画像は無い
                 print("変化なし（前回のまま）")
-                sys.exit(0)
+                書けた.append(1)
+                sys.exit(期限の知らせ(期限))
             if not 同じ作り:
                 print(f"作りの版が変わった（{旧.get('作りの版')} → {作りの版}）ので作り直す",
                       file=sys.stderr)
-        except Exception:
-            pass
+        except Exception as e:
+            print(f"前回の資料が読めない: {e}", file=sys.stderr)
 
     一時 = pathlib.Path("/tmp/shiso_bus.pdf")
     一時.write_bytes(b)
     画像に, 頁文, 道具名 = 道具を用意()
     print(f"道具: {道具名}", file=sys.stderr)
-    画像置き場.mkdir(exist_ok=True)
-    頁数 = 画像に(一時, 画像置き場 / "bus")
+    描く所 = pathlib.Path(tempfile.mkdtemp(prefix="shiso_bus_"))    # ★資料が書けてから置き場へ移す（途中で止まった時に、古い資料と新しい画像が混ざらないように）
+    頁数 = 画像に(一時, 描く所 / "bus")
     print(f"{頁数}ページを描いた", file=sys.stderr)
 
     頁たち = []
@@ -841,7 +892,7 @@ if __name__ == "__main__":
             部 = 行.split(",")
             if len(部) >= 1 and "/" in 部[0]:
                 y, m, d = (int(v) for v in 部[0].split("/"))
-                if 今年 - 1 <= y <= 今年 + 1:
+                if 今年 - 2 <= y <= 今年 + 1:
                     祝日たち.append("%04d-%02d-%02d" % (y, m, d))
     except Exception as e:
         print(f"祝日CSVが取れない（前回の一覧を残す）: {e}", file=sys.stderr)
@@ -886,6 +937,15 @@ if __name__ == "__main__":
                 残し += 1
         print(f"表の出どころ: GTFSで置き換えた頁 {置換} ／ PDFのまま {残し}", file=sys.stderr)
 
+    # ★神姫バスの頁を前回の資料から引き継ぐ（2026-12-30）。ここで足すと、下の座標・読み・町の一覧・便数も全部入りで作られる
+    市の便 = sum(len(t["便"]) for p in 頁たち for t in p.get("表", []))
+    停名すべて = {t for p in 頁たち for tb in p.get("表", []) for t in tb["停"]}    # 市の時刻表に出る停
+    神姫の停 = {t for p in 神姫の頁 for tb in p.get("表", []) for t in tb["停"]} - 停名すべて
+    頁たち += 神姫の頁
+    print(f"神姫バスの頁を引き継いだ: {len(神姫の頁)}頁", file=sys.stderr)
+    件数を守る("神姫バスの表", sum(len(p.get("表", [])) for p in 神姫の頁), 0)
+    件数を守る("バスの便数（市の時刻表）", 市の便, 市の便 // 10)
+
     # 停留所の座標（歩ける距離を測るため。GTFSが取れない日は前回の分を残す）
     座標, 離れた同名 = 停の座標を取る()
     if not 座標 and 出力.exists():
@@ -893,7 +953,8 @@ if __name__ == "__main__":
             座標 = json.loads(出力.read_text(encoding="utf-8")).get("停の座標", {})
         except Exception:
             座標 = {}
-    停名すべて = {t for p in 頁たち for tb in p.get("表", []) for t in tb["停"]}
+    for t in 神姫の停 & set(旧の座標):    # 神姫バスだけの停は、取り込んだ時の座標と読みをそのまま引き継ぐ
+        座標.setdefault(t, 旧の座標[t])
     付いた = sum(1 for t in 停名すべて if t in 座標)
     print(f"停留所の座標: {付いた}/{len(停名すべて)}件（GTFS {len(座標)}件）", file=sys.stderr)
 
@@ -949,8 +1010,7 @@ if __name__ == "__main__":
     try:
         import zipfile as _zp, io as _io2, csv as _cv2
         for _f in GTFS一覧:
-            _b = 取る("https://api.gtfs-data.jp/v2/organizations/shisocity/feeds/"
-                      + _f + "/files/feed.zip")
+            _b = GTFSを取る(_f)
             _z = _zp.ZipFile(_io2.BytesIO(_b))
             _名 = {r["stop_id"]: r["stop_name"].strip() for r in
                    _cv2.DictReader(_io2.TextIOWrapper(_z.open("stops.txt"), encoding="utf-8-sig"))}
@@ -974,6 +1034,8 @@ if __name__ == "__main__":
         if 新 != r:
             ふりがな[t] = 新; 開いた += 1
     print(f"    読みの数字を開いた: {開いた}件（例 しもうはら４→しもうはらヨン）", file=sys.stderr)
+    for t in 神姫の停 & set(旧の読み):
+        ふりがな[t] = 旧の読み[t]
     読み付いた = sum(1 for t in 停名すべて if t in ふりがな)
     print(f"停留所のふりがな: {読み付いた}/{len(停名すべて)}件"
           f"（GTFS {GTFS件数}件＋手元の検証済みデータから {len(補った)}件）", file=sys.stderr)
@@ -993,7 +1055,9 @@ if __name__ == "__main__":
     出力.write_text(json.dumps({
         "更新": time.strftime("%Y-%m-%dT%H:%M:%S+09:00"),
         "出典": "宍粟市公式サイト " + 親,
-        "url": url, "指紋": 指紋, "頁数": 頁数, "作りの版": 作りの版,
+        "url": url, "指紋": 指紋, "GTFSの指紋": G指紋,
+        "有効期限": 期限,    # この日を過ぎたら、載っている時刻は古い（公式の時刻データの終わりの日）
+        "頁数": len(頁たち), "作りの版": 作りの版,
         # 検収（daikensa）が保存量を独立に検算するための欄（検収三原則②）
         "便数": 便総, "表数": 表総, "停のべ数": 停総,
         "祝日": 祝日たち,
@@ -1013,6 +1077,7 @@ if __name__ == "__main__":
         "運休日": G運休,
         "座標の出典": "宍粟市 しーたんバス GTFS-JP（api.gtfs-data.jp/v2/organizations/shisocity）",
         "問い合わせ": "ウイング神姫 山崎営業所 0790-62-1720",
+        "神姫バスの出典": 神姫の出典,
         "頁": 頁たち,
     }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{頁数}ページ・文章合計{総}字（文の無い頁 {空}）／格子 {格子頁}頁・停留所のべ{停総}・便{便総}"
@@ -1032,13 +1097,14 @@ if __name__ == "__main__":
     #   ValueError で落ち、**「地区の玄関」「町の停」「町の停の組」が
     #   まるごと書かれないまま資料が保存されていた**。
     #   バスの案内（地区ごとの一覧・玄関口）が丸ごと死ぬ重い不具合
-    _bus, _表, _中心, _町の停, _町の組, _便, _経過 = _m.決める()
+    _bus, _表, _中心, _町の停, _町の組, _便, _経過 = _m.決める(旧)
     _欠 = [t for t, v in _表.items() if not v.get("停")]
     if _欠:
         print(f"★玄関口が決まらない町がある: {_欠}", file=sys.stderr)
-    _bus["地区の玄関"] = {"中心の停": _中心, "町": _表}
+    _bus["地区の玄関"] = {"中心の停": _中心, "決め方": _m.__doc__.split("決め方（")[1].strip(), "町": _表}
     _bus["町の停"] = _町の停
     _bus["町の停の組"] = _町の組
+    _bus["停の便数"] = dict(_便)
     出力.write_text(json.dumps(_bus, ensure_ascii=False, separators=(",", ":")),
                     encoding="utf-8")
     print("  地区の玄関: " + " / ".join(f"{t}→{v['停']}" for t, v in _表.items()))
@@ -1057,6 +1123,13 @@ if __name__ == "__main__":
 
     # ★書けたことを必ず数で確かめる（絶対ルール：取り込んだら検算する）
     _確 = json.loads(出力.read_text(encoding="utf-8"))
-    for _k in ("地区の玄関", "町の停", "町の停の組", "停の座標", "停の読み", "予約制の交通"):
-        if not _確.get(_k):
-            print(f"★{_k} が資料に書けていない", file=sys.stderr); sys.exit(1)
+    _欠 = [_k for _k in 要る if not _確.get(_k)]
+    if _欠:
+        print(f"::error::バスの資料に {_欠} が書けていない。前の資料のまま残す", file=sys.stderr)
+        sys.exit(1)
+    書けた.append(1)
+    画像置き場.mkdir(exist_ok=True)
+    for _画 in sorted(描く所.glob("bus_*.png")):
+        shutil.move(str(_画), str(画像置き場 / _画.name))
+    描く所.rmdir()
+    sys.exit(期限の知らせ(期限))

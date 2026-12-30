@@ -1,4 +1,5 @@
 # 宍粟市のお知らせ・イベントを30分ごとに取得し、変化があれば city_news.json を更新してコミットする。
+# ★中身が同じ回は書かない。1日1回だけは、動いている印として「updated」を書く（2026-12-30 総点検 D2-13）。
 # 出典は 市公式サイト／市のカレンダー／山崎文化会館／市内の小中学校（scripts/fetch_city_news.py）。
 # アプリ(lab.html/index.html)は同一オリジンの city_news.json を読むだけ＝CORS問題なし。
 # school_events.json は学校の年間行事の控え。これも一緒にコミットしないと控えが残らず、
@@ -12,6 +13,9 @@ on:
 
 permissions:
   contents: write
+
+env:
+  TZ: Asia/Tokyo    # 機械の時計を日本時間に（2026-12-30 総点検 D2-14）
 
 concurrency:
   group: city-news
@@ -29,7 +33,7 @@ jobs:
       - name: 変化があればコミット
         if: always()
         run: |
-          # ★個人の携帯番号を伏せてから保存する（2026-12-24）
+          # ★個人の携帯番号とメールを伏せてから保存する（2026-12-24）
           python3 scripts/bango_fuseru.py city_news.json school_events.json
           if git diff --quiet city_news.json school_events.json; then
             echo "変化なし"
@@ -40,8 +44,12 @@ jobs:
             git commit -m 'data: お知らせ・イベントを自動更新'
             for i in 1 2 3; do git pull --rebase origin main && git push && break; sleep 10; done
           fi
+      - name: 気象庁の警報の読み先が動いているか（1日1回）
+        id: jma
+        if: always() && steps.fetch.outputs.hajimete == '1'
+        run: python3 scripts/mihari_jma.py    # ★おかしければ、この実行が失敗になって知らせが届く（2026-12-30 総点検 D2-03）
       - name: 取れなかったら知らせる
-        if: steps.fetch.outcome == 'failure'
+        if: always() && steps.fetch.outcome == 'failure'
         run: |
           # ★台本が「空なので書かなかった」「3日以上取れていない出典がある」で終わった時は、この実行を失敗にする。
           #   失敗の知らせ（GitHub のメール）で気づけるように。理由は上の段の ::error:: の行に出ている
