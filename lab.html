@@ -2821,7 +2821,10 @@ var BG_KEY='shisochan_bg';
 //   4.88 は本文の終わりの方で付けていたので、読み込みが遅いと、そこへ届く前に放送開始の画面（時計 00:00:00）が
 //   描かれ、幕が溶ける間に見えた（moto の録画 2本中1本・2026-12-03）。決め方は本文の appPsSkipOk・loadOpts と同じ
 //   （ダウンロード版の名乗り・テレビ用アプリは除く・保存した設定の psskip）。本文で同じ決め方でもう一度そろえる
+// ★lab 5.33（2026-12-30 依頼者「android版は設定画面で戻るを押すと一瞬放送開始ボタンの画面になってから前の画面にうつる　直せ」）：
+//   使い方・規約・投稿・相手先のページから戻って読み直された時も、放送開始の画面を描かない。番組の準備を待つ間（測って約1.3秒）見えていた
 (function(){
+  try{ if(/^[12]$/.test(sessionStorage.getItem('shiso_resume')||'')) document.documentElement.classList.add('ps-skip'); }catch(_){}
   try{
     var u=navigator.userAgent;
     if(!/ShisochanApp\/|ShisochanDroid\//.test(u) || /ShisochanTV\//.test(u)) return;
@@ -2899,7 +2902,7 @@ html.enq-on #tour{visibility:hidden!important;}   /* lab 5.12：お願い・ア�
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 5.32-lab（戻るボタンと案内の文を修正）</div>
+    <div class="ps-version">version 5.33-lab（戻った時の一瞬の画面を修正）</div>
     <div class="ps-badge-slot"><div class="ps-test-badge">試験放送中</div><div class="ps-test-badge ps-onair"><span>ON AIR</span></div></div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -3851,7 +3854,8 @@ function tourStart(){
   try{ closeSettings(); }catch(_){}
   try{ _tourScroll0=window.scrollY||0; }catch(_){ _tourScroll0=0; }
   // 設定画面が閉じ切ってから測る（閉じる途中の座標を拾わないため）
-  setTimeout(function(){
+  setTimeout(function go(){
+    if(window._resuming&&!hasPoweredOn){ setTimeout(go,100); return; }   // ★lab 5.33：戻った直後で放送がまだ始まっていない時は、始まってから説明を出す（放送開始の画面の説明にしない）
     if(!hasPoweredOn && tourHas(0)){ tourShowPower(); }
     else { tourBuildSeq(); tourGo(0); }
   }, 60);
@@ -5686,6 +5690,8 @@ window.addEventListener('popstate',function(){ closeSiteViewer(true); });
   function watch(){
     var ob=new MutationObserver(function(){ setTimeout(sync,0); });
     ['tour','reg','reg-strip','settings-panel','player-wrap'].forEach(function(id){ var e=document.getElementById(id); if(e) ob.observe(e,{attributes:true,attributeFilter:['class']}); });
+    // ★lab 5.33：戻った時の設定は、見張りが付く前に開く。取っておいた1段をここで引き継ぐ（しないと、×で閉じた後の片付けが15秒遅れる）
+    if(keep) sync();
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',watch); else watch();
 })();
@@ -5844,7 +5850,9 @@ function dbgScrollbars(){
 // ページ遷移で離れる時の復帰フラグ（従来のsessionStorageに加え、消える環境に備えて
 // localStorage（30分期限）でも二重に持つ。TVブラウザ対策・2026-08-11）
 function setResumeFlag(){
-  try{ sessionStorage.setItem('shiso_resume', userWantsPlay?'1':'0'); }catch(_){}
+  // ★lab 5.33：止めている間（2）・放送終了の間・戻った直後でまだ始まっていない間に移った時も、戻ったら放送開始の画面にしない。
+  //   前は番組を流していた時だけ1を付けていたので、止めてから使い方を見て戻ると、放送開始の画面に戻っていた
+  try{ sessionStorage.setItem('shiso_resume', window._resuming?(window._resumeStop?'2':'1'):(userWantsPlay||(hasPoweredOn&&isOff))?'1':hasPoweredOn?'2':'0'); }catch(_){}
   try{
     if(userWantsPlay) localStorage.setItem('shiso_resume_t', String(Date.now()));
     else localStorage.removeItem('shiso_resume_t');
@@ -8859,6 +8867,7 @@ function _ytOnState(st){
   }
   // 設定か使い方のあいだに流れ出したら止める（読み込みの続きで自動で流れた時）。表示の更新は上で済ませてから
   if(st===1&&(playHeld()||bgHeld())){ try{ ytPlayer.pauseVideo(); }catch(_){} }
+  if(st===1&&window._resumeStop){ if(userWantsPlay) window._resumeStop=false; else try{ ytPlayer.pauseVideo(); }catch(_){} }   // ★lab 5.33：止めてから使い方などへ移って戻った時は、再生を押すまで止めたまま
   // ★放送終了の画面が出ている間に流れ出したら止める（2026-11-27 lab 4.69）：番組を見たあと放送終了の画面に戻ると、読み込んだ番組が残っていて、
   //   ▶などで「本日の放送は終了しました」の裏で流れた。流す処理はどれも先に isOff を外すので、ここで isOff のまま流れる＝裏で流れている
   if(st===1&&isOff){ try{ ytPlayer.pauseVideo(); }catch(_){} }
@@ -9005,6 +9014,7 @@ function _ownPlay(){
   });
 }
 function _ownReady(auto){
+  if(auto&&window._resumeStop&&!userWantsPlay) auto=false;   // ★lab 5.33：同上（読み込みが終わっても流さない）
   if(auto&&(playHeld()||bgHeld())) auto=false;   // 止め中・裏で読み込みが終わった＝流さずに待つ（閉じた時・戻った時に続きを流す）
   if(auto) _ownPlay(); else { OWN.st=5; try{ _ytOnState(5); }catch(_){} }
 }
@@ -11551,7 +11561,8 @@ function init(){
     // ★Android 1.0.1 の色の係で開き直した時（scres=1）は続きから流す。印は URL から外す（読み直しで繰り返さない・lab 4.73）
     try{ var _q=new URLSearchParams(location.search); if(_q.has('scres')||_q.has('scapp')||_q.has('scc')||_q.has('scm')){ if(_q.get('scres')==='1'&&SC_DROID) _resume=true; _q.delete('scres'); _q.delete('scapp'); _q.delete('scc'); _q.delete('scm'); var _qs=_q.toString(); history.replaceState(history.state,'',location.pathname+(_qs?'?'+_qs:'')+location.hash); } }catch(_){}
     try{
-      if(sessionStorage.getItem('shiso_resume')==='1') _resume=true;
+      var _rm=sessionStorage.getItem('shiso_resume'); if(_rm==='1'||_rm==='2') _resume=true;
+      window._resumeStop=_rm==='2';   // ★lab 5.33：止めてから移った＝戻っても止めたまま
       sessionStorage.removeItem('shiso_resume');
       if(sessionStorage.getItem('shiso_fromSet')==='1'){ _reSet=true; window._fromSetBack=true; }   // ★lab 4.99：設定から移って読み直しで戻った＝放送を始めた後で設定を開き直す（C-1）
       sessionStorage.removeItem('shiso_fromSet');
@@ -11568,7 +11579,7 @@ function init(){
     try{ var _de=document.documentElement;
       if(OPTS.psskip && appPsSkipOk() && !window.__shisoRecovered){   // ★lab 5.29（総点検 A2-04）：Android のアプリが画面を作り直した時は、勝手に始めず放送開始の画面を見せる
         _resume=true; _de.classList.add('ps-skip'); }
-      else _de.classList.remove('ps-skip'); }catch(_){}
+      else if(!_resume) _de.classList.remove('ps-skip'); }catch(_){}
     // sessionStorageが消える環境（TVのブラウザ・テレビ用アプリ）向けの控え。30分以内だけ有効。
     // ★スマホでこの控えを使うと、アプリを終了して起動し直した時まで「戻ってきた」と
     //   誤認する。スマホは操作なしの再生をiOSが止めるので、放送画面に入ったまま
@@ -11587,9 +11598,22 @@ function init(){
       if(_vu && (Date.now()-_vu) < 3*60*1000) _resume=true;
     }catch(_){}
     if(_resume){
+      // ★lab 5.33：放送開始の画面は出さず、設定から移っていた時は、番組の準備を待たずに設定を先に見せる。
+      //   準備が済む前に設定を閉じた時は、開き直さずに放送へ進む。10秒たっても準備が済まない時だけ、今までどおり放送開始の画面（準備中）を見せる
+      var _sp=document.getElementById('settings-panel'), _t0=Date.now(), _keepSkip=document.documentElement.classList.contains('ps-skip')&&OPTS.psskip&&appPsSkipOk();
+      window._resuming=true; document.documentElement.classList.add('ps-skip');
+      if(_reSet){ try{ _openSettingsPanel(); }catch(_){} }
       var _resumeWait=function(){
-        if(hasPoweredOn) return;   // ★lab 5.29（総点検 J3-07）：待つ間に人が放送開始を押していたら、選んだ番組を放送中の番組に替えない
-        if(ytReady){ powerOn(); if(_reSet){ try{ _ownLog('設定から戻った（読み直し）：設定を開き直す'); _openSettingsPanel(); }catch(_){} } }
+        if(hasPoweredOn){ window._resuming=false; return; }
+        if(!ytReady&&!_keepSkip&&Date.now()-_t0>10000&&!(_sp&&_sp.classList.contains('open'))){ window._resuming=false; document.documentElement.classList.remove('ps-skip'); }   // ★lab 5.29（総点検 J3-07）：待つ間に人が放送開始を押していたら、選んだ番組を放送中の番組に替えない
+        if(ytReady){
+          var _op=_reSet&&_sp&&_sp.classList.contains('open'), _bd=_op&&_sp.querySelector('.set-body'), _y=_bd?_bd.scrollTop:0;
+          if(_op) _sp.classList.remove('open');   // 放送を始めてから設定で止める、今までの順を保つ（同じコマの中で開き直すので、画面は変わらない）
+          powerOn(); window._resuming=false;
+          if(window._resumeStop&&!isOff){ userWantsPlay=false; ourPlaying=false; try{ ytPlayer.pauseVideo(); }catch(_){} ['ctrl-play-icon','fs-play-icon'].forEach(function(id){ var e=document.getElementById(id); if(e) e.innerHTML=playPath; }); clearSpinnerTimer(); showSpinner(false); }
+          if(_op){ try{ _ownLog('設定から戻った（読み直し）：設定を開き直す'); _openSettingsPanel(); _bd.scrollTop=_y; }catch(_){} }
+          else if(_holdTour) holdStart(true);   // 待つ間に使い方を開いていたら、いつもどおり止めたまま説明する
+        }
         else setTimeout(_resumeWait,150);
       };
       setTimeout(_resumeWait,200);
