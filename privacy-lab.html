@@ -10,13 +10,23 @@
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1e3a28">
 <meta name="color-scheme" content="only light">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+/* 設定で選んだ色を、描く前に当てる（lab 5.34・2026-12-30）。ノッチの周りと地が深緑に替わって、行き来のたびにちらついていた。
+   色はアプリの本体が書いた物を読むだけ（本体の bgTell）。無ければ深緑のまま */
+var BGC='#1e3a28';
+(function(){ try{
+  var m=/^(#[0-9a-f]{6})\|([01])$/i.exec(localStorage.getItem('shisochan_bgc')||''); if(!m) return;
+  BGC=m[1]; var de=document.documentElement; de.style.setProperty('--forest',BGC); de.classList.add('bg-iro'); if(m[2]==='1') de.classList.add('bg-akarui');
+  document.querySelectorAll('meta[name="theme-color"]').forEach(function(e){ e.setAttribute('content',BGC); });
+}catch(_){} })();
+</script>
 <title>プライバシーポリシー | しそチャンNET</title>
-<link rel="stylesheet" href="sub-lab.css?v=5.29">
+<link rel="stylesheet" href="sub-lab.css?v=5.34">
 <style>@media(max-width:340px){.topbar-ttl{letter-spacing:.08em}}</style><!-- 幅320で題の終わりが「…」になるので、字の間だけ詰める -->
 <script>
 /* ダウンロード版（iPhone）の中で開いた時だけ：このページの地は緑なので、アプリ側の上下の帯も緑にしてもらう（2026-11-26）。
    本体のページで色を変えていても、ここだけ帯が選んだ色のまま残らないように。本体に戻ると本体が今の色を伝え直す */
-(function(){ function t(){ try{ if(/ShisochanApp\//.test(navigator.userAgent)&&window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.scTheme) webkit.messageHandlers.scTheme.postMessage('#1e3a28'); }catch(_){} }
+(function(){ function t(){ try{ if(/ShisochanApp\//.test(navigator.userAgent)&&window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.scTheme) webkit.messageHandlers.scTheme.postMessage(BGC); }catch(_){} }
   t(); window.addEventListener('pageshow',t); })();
 </script>
 </head>

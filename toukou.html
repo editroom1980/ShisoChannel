@@ -12,6 +12,17 @@
 <meta name="color-scheme" content="only light">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
+<script>
+/* 設定で選んだ色を、描く前に当てる（lab 5.34・2026-12-30）。ノッチの周りと地が深緑に替わって、行き来のたびにちらついていた。
+   色はアプリの本体が書いた物を読むだけ（本体の bgTell）。無ければ深緑のまま。本番と共用のページなので、検証版から開いた時（bg=1）だけ */
+var BGC='#1e3a28';
+(function(){ try{
+  if(!/[?&]bg=1(&|$)/.test(location.search)) return;
+  var m=/^(#[0-9a-f]{6})\|([01])$/i.exec(localStorage.getItem('shisochan_bgc')||''); if(!m) return;
+  BGC=m[1]; var de=document.documentElement; de.style.setProperty('--forest',BGC); de.classList.add('bg-iro'); if(m[2]==='1') de.classList.add('bg-akarui');
+  document.querySelectorAll('meta[name="theme-color"]').forEach(function(e){ e.setAttribute('content',BGC); });
+}catch(_){} })();
+</script>
 <title>投稿・ご意見 | しそチャンNET</title>
 <link rel="stylesheet" href="sub.css?v=2026-12-30">
 <style>
@@ -82,6 +93,9 @@ input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;font
 .go:focus-visible{outline:3px solid #fff;outline-offset:3px;}
 .go.sub{background:none;color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.6);font-size:16px;min-height:50px;}
 .say{margin-top:14px;font-size:13px;line-height:1.7;color:rgba(255,255,255,.78);text-align:center;}
+/* 設定で選んだ色の地に乗る薄い白の字：どの色でも 4.5 以上にする（lab 5.34。明るい6色は白のまま 4.56〜7.39） */
+html.bg-iro .upd,html.bg-iro .foot{color:rgba(255,255,255,.78);}
+html.bg-akarui .lead,html.bg-akarui .upd,html.bg-akarui .foot,html.bg-akarui .say,html.bg-akarui .seg button[aria-pressed=false]{color:#fff;}
 .say a{display:inline-flex;align-items:center;min-height:44px;padding:0 9px;color:#fff;text-underline-offset:3px;}
 /* 規約・プライバシーは、このページの中で開く（ページを移ると、選んだ写真が消えるため） */
 #yomu.wrap{max-width:460px;}
@@ -100,7 +114,7 @@ input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;font
 </style>
 <script>
 /* ダウンロード版（iPhone）の中で開いた時だけ：上下の帯を緑にしてもらう（ほかの付属のページと同じ） */
-(function(){ function t(){ try{ if(/ShisochanApp\//.test(navigator.userAgent)&&window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.scTheme) webkit.messageHandlers.scTheme.postMessage('#1e3a28'); }catch(_){} }
+(function(){ function t(){ try{ if(/ShisochanApp\//.test(navigator.userAgent)&&window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.scTheme) webkit.messageHandlers.scTheme.postMessage(BGC); }catch(_){} }
   t(); window.addEventListener('pageshow',t); })();
 </script>
 </head>

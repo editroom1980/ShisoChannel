@@ -127,3 +127,7 @@ figcaption{font-size:12px;color:var(--ink2);margin-top:6px;}
   .head{max-width:1412px;}
   .cols{max-width:1412px;}
 }
+
+/* 設定で選んだ色の地に乗る薄い白の字：どの色でも 4.5 以上にする（lab 5.34。明るい6色は白のまま 4.56〜7.39） */
+html.bg-iro .upd,html.bg-iro .foot{color:rgba(255,255,255,.78);}
+html.bg-akarui .lead,html.bg-akarui .upd,html.bg-akarui .foot{color:#fff;}
