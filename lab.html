@@ -2899,7 +2899,7 @@ html.enq-on #tour{visibility:hidden!important;}   /* lab 5.12：お願い・ア�
   <!-- ★新デザイン A案（2026-11-27 lab 4.74）：列は見本と同じ並び（ロゴ・版・試験放送中・日付・時計・金の丸・説明）。間隔は CSS の .ps-main の gap と各部品の余白で決める -->
   <div class="ps-main" id="ps-main">
     <div class="ps-logo-main">しそチャン<em>NET</em></div>
-    <div class="ps-version">version 5.31-lab（画面の文章を修正）</div>
+    <div class="ps-version">version 5.32-lab（戻るボタンと案内の文を修正）</div>
     <div class="ps-badge-slot"><div class="ps-test-badge">試験放送中</div><div class="ps-test-badge ps-onair"><span>ON AIR</span></div></div>
     <div class="ps-date-str" id="ps-date">—</div>
     <div class="ps-clock" id="ps-clock">00:00:00</div>
@@ -4498,6 +4498,12 @@ function regInApp(){                      // LINEやXの中のブラウザか（
   if(IS_STOREAPP||IS_TVAPP) return false;
   return /Line\/|FBAN|FBAV|Instagram|Twitter for|MicroMessenger|GSA\/|YJApp-IOS|Android.*; wv\)/.test(u);
 }
+// ★lab 5.32（2026-12-30 依頼者「小さな不具合を直せ」）：どのアプリの中で見ているか。Google や Yahoo! のアプリの人にも「LINEなどの中で」と出ていた
+function regInAppName(){
+  var u=navigator.userAgent;
+  return /Line\//.test(u)?'LINE':/Instagram/.test(u)?'Instagram':/MicroMessenger/.test(u)?'WeChat':/Messenger|Orca-Android/.test(u)?'Messenger':/FBAN|FBAV/.test(u)?'Facebook':
+    /Twitter/.test(u)?'X':/GSA\//.test(u)?'Googleアプリ':/YJApp/.test(u)?'Yahoo!アプリ':'ほかのアプリ';
+}
 // ★iPhone・iPadか。全体で使う isIOS は「iPad」の文字を探すため iPad で外れる。
 //   iPadOS 13以降のSafariは自分を Macintosh と名乗るため（2026-08-12 iPadOS 26.5の
 //   シミュレータで実測：UA=Macintosh / maxTouchPoints=5 / platform=MacIntel）。
@@ -4572,7 +4578,7 @@ var REG={
 
  // ── LINEやXの中で開いている場合（OSに関係なく、まず開き直してもらう）
  inApp:{t:'このままでは追加できません',
-        d:['LINEなどの中で見ているため','ホーム画面に置けません。'],
+        get d(){ return [regInAppName()+'の中で見ているため','ホーム画面に置けません。']; },
         b:[{l:'ブラウザで開く',go:'@escape',p:1},{l:'とじる',go:null}]},
 
  // ── iPhone・iPad（中央の窓で選ぶ → 上の帯でやる）─────────
@@ -4663,7 +4669,7 @@ var REG={
         d:['この端末には追加済みです。','メニューの「起動」を押せば','そのまま開けます。'],
         b:[{l:'とじる',go:null,p:1},{l:'アイコンが見つからない',go:'findIconA'}]},
  troubleIn:{t:'開き直せない時',
-        d:['このまま（LINEなどの中）でも','放送は見られます。'],
+        get d(){ return ['このまま（'+regInAppName()+'の中）でも','放送は見られます。']; },
         b:[{l:'とじる',go:null,p:1},{l:'別の方法を見る',go:'altBookmark'}]},
  // らくらくスマホ専用。つまずき方が他機種と違う（置き場所が箱の中・シンプルモードでは不可）
  troubleR:{t:'うまくいかない時',
@@ -5644,7 +5650,7 @@ window.addEventListener('popstate',function(){ closeSiteViewer(true); });
 //   本物の全画面は、端末の「戻る」がそのまま解くので積まない。iPhone・パソコン・テレビには無いボタンなので何もしない
 (function(){
   if(!/Android/.test(navigator.userAgent)||IS_TVAPP||isTvBrowser()) return;
-  var on=false, skip=0;
+  var on=false, skip=0, keep=false;
   function el(id){ var e=document.getElementById(id); return e&&e.classList.contains('on')?e:null; }
   function top(){
     if(el('tour')&&!_psTipMode) return 'tour';
@@ -5655,9 +5661,9 @@ window.addEventListener('popstate',function(){ closeSiteViewer(true); });
   }
   function mine(){ try{ return !!(history.state&&history.state.bk); }catch(_){ return false; } }
   function sync(){
-    var t=top();
+    var t=top(); if(t) keep=false;
     if(t&&!on){ try{ if(!mine()) history.pushState({bk:1},''); on=true; }catch(_){} }
-    else if(!t&&on&&mine()){ on=false; skip++; try{ history.back(); }catch(_){ skip=0; } }   // ボタンで閉じた時は、積んだ1段を片付ける
+    else if(!t&&on&&mine()&&!keep){ on=false; skip++; try{ history.back(); }catch(_){ skip=0; } }   // ボタンで閉じた時は、積んだ1段を片付ける
   }
   window.addEventListener('popstate',function(){
     if(skip){ skip--; return; }
@@ -5668,7 +5674,15 @@ window.addEventListener('popstate',function(){ closeSiteViewer(true); });
     if(t==='tour') tourEnd(); else if(t==='reg') regEnd(); else if(t==='set') closeSettings(); else if(t==='fs') closeExpand();
     setTimeout(sync,0);
   });
-  try{ if(mine()) history.replaceState(null,''); }catch(_){}   // 読み直した時に残っていた印
+  // ★lab 5.32（2026-12-30 依頼者「小さな不具合を直せ」）：使い方・規約・投稿の頁から戻ると、積んだ1段がまだ残っている。
+  //   前は印だけを消していたので、頁を行き来するたびに、押しても何も起きない「戻る」が1回ずつ増えていた。
+  //   設定から移っていた時は、設定が開き直るまで残っている1段を取っておき、そのまま使う（15秒たっても開かなければ片付ける）。
+  //   ほかの読み直しでは、すぐ片付ける
+  if(mine()){
+    on=true;
+    try{ keep=sessionStorage.getItem('shiso_fromSet')==='1'; }catch(_){}
+    setTimeout(function(){ keep=false; sync(); }, keep?15000:1000);
+  }
   function watch(){
     var ob=new MutationObserver(function(){ setTimeout(sync,0); });
     ['tour','reg','reg-strip','settings-panel','player-wrap'].forEach(function(id){ var e=document.getElementById(id); if(e) ob.observe(e,{attributes:true,attributeFilter:['class']}); });
