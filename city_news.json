@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-30T09:10:59+09:00",
+ "updated": "2026-12-30T09:40:58+09:00",
  "source": "宍粟市公式サイト／山崎文化会館／市内の小中学校",
  "items": [
   {
@@ -27,16 +27,6 @@
    "date": "1月10日",
    "ts": "2027-01-10T00:00:00+09:00",
    "src": "山崎文化会館",
-   "when": "2027-01-10",
-   "place": "山崎文化会館"
-  },
-  {
-   "tag": "イベント",
-   "title": "1/10 令和9年「しそう二十歳の祝典」",
-   "url": "https://www.city.shiso.lg.jp/soshiki/kyoikuiinkai/syakaikyoiku/tantojoho/sisouhatatinosyukuten/1479259062587.html",
-   "date": "1月10日",
-   "ts": "2027-01-10T00:00:00+09:00",
-   "src": "宍粟市公式サイト",
    "when": "2027-01-10",
    "place": "山崎文化会館"
   },
@@ -71,16 +61,6 @@
    "place": "山崎文化会館"
   },
   {
-   "tag": "イベント",
-   "title": "1/16 S1グランプリ2026表彰式＆HIPPYさん講演ライブ",
-   "url": "https://www.city.shiso.lg.jp/soshiki/machizukuri-bu/jinkensuisin/ibent/1541028149234.html",
-   "date": "1月16日",
-   "ts": "2027-01-16T00:00:00+09:00",
-   "src": "宍粟市公式サイト",
-   "when": "2027-01-16",
-   "place": "山崎文化会館"
-  },
-  {
    "tag": "学校",
    "title": "1/16 西播中学校新人駅伝競走大会",
    "url": "https://city-shiso-yamasakiminami-jhs.edumap.jp/event",
@@ -100,6 +80,26 @@
    "place": "千種町内"
   },
   {
+   "tag": "イベント",
+   "title": "1/22 福祉施設製品販売会 市役所で",
+   "url": "https://www.city.shiso.lg.jp/soshiki/kenkofukushi/shogaifukushi/oshirase/1461754625544.html",
+   "date": "1月22日",
+   "ts": "2027-01-22T00:00:00+09:00",
+   "src": "宍粟市公式サイト",
+   "when": "2027-01-22",
+   "place": "宍粟市役所1階市民ロビー"
+  },
+  {
+   "tag": "催し",
+   "title": "2/6 生活発表会",
+   "url": "https://yamabun.org/%e7%94%9f%e6%b4%bb%e7%99%ba%e8%a1%a8%e4%bc%9a-2/",
+   "date": "2月6日",
+   "ts": "2027-02-06T00:00:00+09:00",
+   "src": "山崎文化会館",
+   "when": "2027-02-06",
+   "place": "山崎文化会館"
+  },
+  {
    "tag": "くらし",
    "title": "地域公共交通会議",
    "url": "https://www.city.shiso.lg.jp/kurashi/kotsudoro/kokyokotu/13892.html",
@@ -109,16 +109,16 @@
   },
   {
    "tag": "くらし",
-   "title": "生ごみ処理機の購入費用助成 宍粟版キエーロ以外の生ごみ処理機の受付は終了",
-   "url": "https://www.city.shiso.lg.jp/kurashi/gomishinyokankyo/kankyorisaikuru/19636.html",
+   "title": "山崎文化会館 年末年始休館のお知らせ(1/4まで)",
+   "url": "https://yamabun.org/%e5%b9%b4%e6%9c%ab%e5%b9%b4%e5%a7%8b%e4%bc%91%e9%a4%a8%e3%81%ae%e3%81%8a%e7%9f%a5%e3%82%89%e3%81%9b-2/",
    "date": "12月2日",
-   "ts": "2026-12-02T08:30:00+09:00",
-   "src": "宍粟市公式サイト"
+   "ts": "2026-12-02T13:43:51+09:00",
+   "src": "山崎文化会館"
   }
  ],
  "sources": {
   "山崎文化会館": {
-   "n": 12
+   "n": 13
   },
   "市のカレンダー": {
    "n": 5
