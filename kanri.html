@@ -225,6 +225,21 @@ button:disabled{opacity:.4;cursor:default;}
 .kpi .l{font-size:11px;color:var(--text3);}
 .kpi .n small{font-size:12px;font-weight:700;margin-left:2px;}
 .kpis.kpi3 .kpi{min-width:0;flex:1 1 0;padding:10px 4px;}
+/* 動画保管庫の量と料金（2027-01-01） */
+#vsz .kpis{flex-wrap:nowrap;}
+#vsz .kpi{min-width:0;flex:1 1 0;padding:5px 6px 10px;}
+#vsz .kpi .n{font-size:26px;font-variant-numeric:tabular-nums;white-space:nowrap;}
+#vsz .kpi .n small{font-size:14px;margin:0 1px;}
+#vsz .kpi .l{color:var(--text2);font-size:12px;line-height:1.4;margin-top:2px;}
+#vsz .mt{height:12px;border-radius:6px;background:var(--green5);margin:12px 0 6px;overflow:hidden;display:flex;box-shadow:inset 0 0 0 1px var(--border);}
+#vsz .mt i{display:block;background:var(--green3);} #vsz .mt i.over{background:var(--gold);}
+#vsz .err+.kpis{margin-top:10px;}
+#vsz .fr{font-size:14px;font-weight:700;color:var(--forest);line-height:1.5;}
+#vsz .fr.over{color:#7a5200;}
+#vsz .bk{font-size:13px;color:var(--text2);line-height:1.6;}
+#vsz .note{color:var(--text2);margin-top:8px;}
+#vsz .note+.note{margin-top:4px;}
+#vsz .note a{color:var(--green2);}
 table{width:100%;border-collapse:collapse;margin-top:4px;}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--green5);font-size:13px;vertical-align:top;}
 th{color:var(--text3);font-weight:600;font-size:11px;}
@@ -523,6 +538,10 @@ details summary{cursor:pointer;}
 <!-- ══ 会計（将来） ══ -->
 <section id="tab-acct" class="tab" hidden>
   <div class="card">
+    <h2>動 画 保 管 庫 <span class="sub" id="vszSub"></span></h2>
+    <div class="cb" id="vsz"></div>
+  </div>
+  <div class="card">
     <h2>会 計 <span class="sub">準備中</span></h2>
     <div class="cb">
       <p class="note">ここには将来、スポンサーの掲載料（請求・入金）と、月額サポーターの登録・継続を並べます。ダウンロード版の月額サポーターの支払いは、App Store と Google Play の課金を使います。</p>
@@ -627,6 +646,7 @@ function setWho(){
   try{ checkCm(); }catch(_){}
   if(!ID_TOKEN||PST.who!==EMAIL) pstClear();   // ログアウト・人が替わった時は、どのタブに居ても投稿の中身（名前・連絡先）を捨てる
   if(curTab==='post') pstLoad();
+  if(!ID_TOKEN) vszClear(); else if(curTab==='acct'&&!VSZ.d) vszLoad();
 }
 var KEPT=false;   // この窓が、続ける符号をブラウザに置いた（か、置いてある物で入った）
 function saveAuth(){ if(el('keep').checked){ lsSet('kanri_auth',JSON.stringify({r:REFRESH,e:EMAIL})); KEPT=!!lsGet('kanri_auth'); } else { KEPT=false; lsSet('kanri_auth',null); } }
@@ -741,6 +761,7 @@ function showTab(k){
   if(k==='rep'&&ID_TOKEN&&!el('report').innerHTML)pick('today');
   if(k==='tst'&&ID_TOKEN&&!TST_LAST)tstLoad();
   if(k==='post')pstLoad();
+  if(k==='acct')vszLoad();
 }
 document.querySelectorAll('#tabs button').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-tab'));});});
 
@@ -1280,6 +1301,44 @@ function renderVault(){
   L.querySelectorAll('[data-vr]').forEach(function(btn){ btn.onclick=function(){ vaultRepStart(VAULT.list[+btn.getAttribute('data-vr')]); }; });
   L.querySelectorAll('[data-vj]').forEach(function(btn){ btn.onclick=function(){ vaultAbort((VUP.jobs||[]).filter(function(j){return j.vid===btn.getAttribute('data-vj');})[0],btn); }; });
   L.querySelectorAll('[data-vd]').forEach(function(btn){ btn.onclick=function(){ vaultDelete(VAULT.list[+btn.getAttribute('data-vd')],btn); }; });
+}
+// ══ 動画保管庫の量と料金（2027-01-01 依頼者「動画保管庫の容量とかかる値段が管理アプリで確認できるようにしろ」）══
+// 量は、受付係に実際のファイルの大きさを足してもらう（500個ずつ。/vault/size）。「会計」を開くたびに数え直す
+// ★単価はここだけに書く。元の頁：https://developers.cloudflare.com/r2/pricing/ （2027-01-01 に確認）
+//   10GBまで無料（1GB＝10億バイト。3つの箱の合計）。1GB未満は切り上げ。2026年からの契約なので、2027-03-15 から新しい単価になる
+var VPRICE={free:10, now:0.015, next:0.0185, from:'2027-03-15', url:'https://developers.cloudflare.com/r2/pricing/'};
+var VSZ={d:null,err:'',busy:false,seq:0,t:0};
+function vszCalc(bytes,day,fx){ var gb=bytes/1e9, bill=Math.max(0,Math.ceil(gb)-VPRICE.free), rate=day>=VPRICE.from?VPRICE.next:VPRICE.now, usd=bill*rate; return {gb:gb,bill:bill,rate:rate,usd:usd,yen:fx?usd*fx.jpy:null}; }
+function vszGb(x){ return x>=100?x.toFixed(1):x.toFixed(2); }
+function vszUsd(x){ return String(+x.toFixed(4)); }
+function vszUnit(rate,fx){ return fx?'約'+(rate*fx.jpy).toFixed(1)+'円（'+rate+'ドル）':rate+'ドル'; }
+function vszHtml(d,day){
+  var all=d.video+d.post+d.priv, c=vszCalc(all,day,d.fx), F=VPRICE.free, ov=c.gb>F, max=Math.max(F,c.gb), etc=d.post+d.priv, w=function(x){return (x/max*100).toFixed(2)+'%';};
+  var yen=!c.usd?'0<small>円</small>':d.fx?'<small>約</small>'+Math.round(c.yen).toLocaleString('ja-JP')+'<small>円</small>':vszUsd(c.usd)+'<small>ドル</small>';
+  return '<div class="kpis"><div class="kpi"><div class="n">'+vszGb(c.gb)+'<small>GB</small></div><div class="l">いまの容量</div></div>'
+    +'<div class="kpi"><div class="n">'+yen+'</div><div class="l">'+ph('1か月の|保管料の目安')+'</div></div></div>'
+    +'<div class="mt"><i style="width:'+w(Math.min(c.gb,F))+'"></i>'+(ov?'<i class="over" style="width:'+w(c.gb-F)+'"></i>':'')+'</div>'
+    +'<div class="fr'+(ov?' over':'')+'">'+(ov?ph('無料の'+F+'GBを、|'+vszGb(Math.ceil((c.gb-F)*100)/100)+'GB超えています'):ph('無料の'+F+'GBまで、|あと'+vszGb(Math.floor((F-c.gb)*100)/100)+'GBです'))+'</div>'
+    +(etc>=5e6?'<div class="bk">'+ph('内訳：番組とCMの動画 '+vszGb(d.video/1e9)+'GB、|投稿や変換前の動画など '+vszGb(etc/1e9)+'GB')+'</div>':'')
+    +'<p class="note">'+ph(F+'GBを超えた分は、|1GBごとに|月'+vszUnit(c.rate,d.fx)+'です|（端数は切り上げ）。'+(day<VPRICE.from?'|3月15日からは|'+vszUnit(VPRICE.next,d.fx)+'に上がります。':''))+'</p>'
+    +'<p class="note">'+ph('目安は|いまの容量のまま|1か月置いた場合の金額です。|税は入っていません。|動画は|1時間見るごとに|約600回読み出されます。|全部の端末の合計が|月1,000万回を超えると、|その分の料金が|別にかかります。')+'</p>'
+    +'<p class="note">'+(d.fx?ph('1ドル'+d.fx.jpy+'円（'+(+d.fx.date.slice(5,7))+'月'+(+d.fx.date.slice(8))+'日の相場）で|計算しています。'):ph('いまの円の相場が読めないので、|ドルで出しています。'))+'<a class="vph" href="'+VPRICE.url+'" target="_blank" rel="noopener">Cloudflareの料金表</a></p>';
+}
+// わけは句読点で区切って折る。わけの中に「もう一度」があれば、同じことを2回書かない
+function vszErr(w){ return ph('容量を|数えられませんでした。|'+(w==='通信の失敗'?'通信がつながりません。':w.replace(/([、。])(?=.)/g,'$1|').replace(/[^。]$/,'$&。'))+(/もう一度/.test(w)?'':'|もう一度|「会計」を|押してください。')); }
+function vszDraw(){
+  var d=VSZ.d; el('vszSub').textContent=VSZ.busy?'数えています…':d?jst(d.at)+' に数えました':'';
+  el('vsz').innerHTML=(VSZ.err?'<div class="err">'+vszErr(VSZ.err)+'</div>':'')
+    +(d?vszHtml(d,dayStr(new Date())):VSZ.err?'':'<p class="note" style="margin:0">'+(ID_TOKEN?'容量を数えています…':AUTH_NET?ph('右上の|「つなぎ直す」を押すと、|容量と料金が出ます。'):'ログインすると、容量と料金が出ます。')+'</p>');
+}
+function vszClear(){ VSZ={d:null,err:'',busy:false,seq:VSZ.seq+1,t:0}; vszDraw(); }
+function vszLoad(){
+  if(VSZ.busy&&Date.now()-VSZ.t<5000) return; if(!ID_TOKEN){ vszDraw(); return; }   // 5秒たっても返事が無ければ、押し直しで数え直す（「投稿」と同じ）
+  var q=++VSZ.seq, s={video:0,post:0,priv:0,fx:null,at:''}; VSZ.busy=true; VSZ.t=Date.now(); VSZ.err=''; vszDraw();
+  (function step(at,n){
+    return authFetch(VAPI+'/vault/size?at='+encodeURIComponent(at),{cache:'no-store'}).then(function(r){ return r.json().catch(function(){return {};}).then(function(x){ if(!r.ok) throw new Error(x.error||('HTTP '+r.status)); return x; }); })
+    .then(function(x){ if(q!==VSZ.seq) return; if(!(x.box in s)||!(x.bytes>=0)||n>2000) throw new Error('返事の形が違います'); s[x.box]+=x.bytes; if(x.next) return step(x.next,n+1); s.fx=x.fx||null; s.at=new Date().toISOString(); return s; });
+  })('0:',0).then(function(d){ if(q!==VSZ.seq) return; VSZ.d=d; VSZ.busy=false; vszDraw(); },function(e){ if(q!==VSZ.seq) return; VSZ.err=why(e); VSZ.busy=false; vszDraw(); });
 }
 // ══ 動画保管庫の動画を消す（2026-12-20 依頼者「動画保管庫の動画を消す項目がない」「放送の欄にある間は削除できないようにしろよ」）══
 // 放送の欄（番組表・CM）に入っている間は「消す」を出さない。編集中の欄と、保存されている中身の両方で見る。
@@ -2706,6 +2765,10 @@ function selfTest(){
   var withOpen={airStart:6,airEnd:24,cycleMinutes:90,cycle:[{ytId:'a',title:'x',cat:'c',dur:90,_open:true}]};
   t('画面用の印（_open）は保存する形に入らない',JSON.stringify(schedPayload(withOpen)).indexOf('_open')<0);
   var _lk=LOADED_KEYS; LOADED_KEYS=['a','own~x']; var _ns=newProgs({cycle:[{ytId:'a',title:'A'},{ytId:'',vid:'x',title:'X'},{ytId:'',vid:'y',title:'Y'},{ytId:'b',title:'B'}]});
+  // ★2027-01-01 動画保管庫の量と料金
+  var _vz=function(gb,day){var c=vszCalc(gb*1e9,day||'2027-01-01',{jpy:160});return c.bill+'/'+(+c.usd.toFixed(4))+'/'+(+c.yen.toFixed(2));};
+  t('保管料：10GBちょうどまで0円・少しでも超えたら1GB分・切り上げ',_vz(0)==='0/0/0'&&_vz(7.75)==='0/0/0'&&_vz(10)==='0/0/0'&&_vz(10.001)==='1/0.015/2.4'&&_vz(24.3)==='15/0.225/36');
+  t('保管料：3月14日までは前の単価、15日から新しい単価。公式の例（1,000GBで18.32ドル）と合う',_vz(110,'2027-03-14')==='100/1.5/240'&&_vz(110,'2027-03-15')==='100/1.85/296'&&Math.abs(vszCalc(1000e9,'2027-04-01',null).usd-18.315)<1e-9&&vszCalc(1e9,'2027-04-01',null).yen===null);
   t('新番組＝読み込んだ時に無かった番組（YouTube無しは動画保管庫の名前で見分ける）',_ns.length===2&&_ns[0].title==='Y'&&_ns[1].title==='B'&&progKeyK(_ns[0])==='own~y');
   t('お知らせの題名：2本以上は「ほか○本」',ntfTitle(_ns)==='Y ほか1本'&&ntfTitle([{title:'A'}])==='A'&&ntfTitle([])==='');
   // ★2026-12-28 安全の点検21番：ありえない大きさの数は足さず、除いた数を数える／表計算の印
