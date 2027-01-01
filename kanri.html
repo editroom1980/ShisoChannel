@@ -180,7 +180,13 @@ button:disabled{opacity:.4;cursor:default;}
 .pg .px{margin-top:7px;font-size:13px;line-height:1.5;color:var(--text);text-wrap:balance;}
 .pg .px.bad{color:var(--red);font-weight:700;}
 .pg .py{font-size:12px;line-height:1.5;color:var(--text2);text-wrap:balance;}
-.pg .px:empty,.pg .py:empty{display:none;}
+.pg .px:empty,.pg .py:empty,.pg .pb:empty{display:none;}
+.pg .pb{display:flex;gap:8px;margin-top:9px;} .pg .pb button{min-height:40px;padding:4px 11px;white-space:nowrap;flex:0 1 auto;}
+.pg.fin .ps{color:var(--green2);}
+/* ── 差し替えの入れ替える時（2027-01-01） ── */
+#vRep{display:grid;gap:8px;}
+#vRep .ln{font-size:13px;line-height:1.5;color:var(--text);text-wrap:balance;} #vRep .ln.big{font-size:15px;font-weight:700;color:var(--forest);} #vRep .ln.warn{color:#8a5a00;font-weight:700;}
+#vRep .ln:empty,#vRepP[hidden]{display:none;}
 .vph{display:inline-block;}   /* 言葉の切れ目でだけ折る */
 #vaultBox .vjobs .st{white-space:nowrap;font-weight:700;}
 #vaultBox .vjobs .st.wait{color:#7a5200;} #vaultBox .vjobs .st.ng{color:var(--red);} #vaultBox .vjobs .st.ok{color:var(--green2);}
@@ -617,7 +623,7 @@ function errShow(msg){ el('errT').innerHTML=sue(msg); el('errb').hidden=false; e
 function errClear(){ el('errb').hidden=true; errPlace(); }
 function errPlace(){ var b=el('bar'), e=el('errb'); e.style.bottom=b.hidden?'':(b.offsetHeight+8)+'px'; el('toast').style.bottom=e.hidden?'':(innerHeight-e.getBoundingClientRect().top+8)+'px'; }   // 下の「書き込む」の帯と重ねない
 el('errX').onclick=errClear; window.addEventListener('resize',errPlace);
-document.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('#barBtn,#btnWrite,#btnUndo,#btnReload,#btnSponWrite,#btnSponReload,#btnNewSpon,[data-op=doreplace],#btnCmWrite,#btnCmReload,#btnLogin,#btnAgain,#vGo,#rGo,[data-rc],[data-vd],[data-vj],[data-pdel],#pbDel,#tst-del')) errClear(); },true);
+document.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('#barBtn,#btnWrite,#btnUndo,#btnReload,#btnSponWrite,#btnSponReload,#btnNewSpon,[data-op=doreplace],#btnCmWrite,#btnCmReload,#btnLogin,#btnAgain,#vGo,#rGo,[data-rc],[data-sn],[data-sc],[data-vd],[data-vj],[data-pdel],#pbDel,#tst-del')) errClear(); },true);
 // 英語の記号のままの文を、日本語に直す
 var EXPIRED='ログインの期限が切れました。もう一度ログインしてください', NETDOWN='通信できませんでした。電波を確かめて、もう一度お願いします';
 function ja(s){ return String(s==null?'':s)
@@ -945,7 +951,7 @@ function loadSchedule(){
     applyLens();   // すでに読んだ長さがあれば入れる（読み直しの時）
     el('schedInfo').textContent='更新 '+jst(doc.updateTime);
     LOADED_UT['broadcast/schedule']=doc.updateTime||''; if(UNDO_MARK){ UNDO_MARK=false; lsSet('kanri_sched_prev_ut',doc.updateTime||null); }
-    renderSched(); if(!el('vaultBox').hidden&&!VUP.busy) renderVault();   // 保管庫の一覧の札と「消す」を読み直した中身に合わせる（2026-12-20 検品）
+    renderSched(); pgDraw(); if(!el('vaultBox').hidden&&!VUP.busy) renderVault();   // 保管庫の一覧の札と「消す」を読み直した中身に合わせる（2026-12-20 検品）
   }).catch(function(e){READ_NG['broadcast/schedule']=1;el('schedStatus').className='status bad';el('schedStatus').textContent='番組表が読めません：'+ja(e.message);});
 }
 function readSchedFromForm(){
@@ -996,7 +1002,7 @@ function vaultSelect(cur){
 // ══ 動画保管庫に入れる（2026-10-22）══
 // 元の動画を受付係（vault.shisochan.net）へ50MBずつ送る → GitHub の自動処理が変換して動画保管庫に置き、目録に足す
 var VAPI='https://vault.shisochan.net';
-var VUP={busy:false,msg:'',jobs:null,jerr:'',gone:{},timer:null,rep:null,rsv:null,air:null,up:null};   // rep：差し替える先（目録の1件）　rsv：放送予約の欄（{v:目録の1件, r:直す予約か null, mode, pre}）　air：新しい動画を入れる欄の「変換が終わったら」　up：いま送っている動画
+var VUP={busy:false,msg:'',jobs:null,jerr:'',gone:{},timer:null,rep:null,rsw:null,rsv:null,air:null,up:null};   // rep：差し替える先（目録の1件）　rsw：差し替えの欄の中身（sec＝選んだ動画の長さ、now＝すぐ入れ替える）　rsv：放送予約の欄（{v:目録の1件, r:直す予約か null, mode, pre}）　air：新しい動画を入れる欄の「変換が終わったら」　up：いま送っている動画
 // ══ 番組の差し替え（2026-12-24 依頼者「すでにある番組を差し替えられる機能をつけろ　今の作りだと上げ直すしかなく、毎回未視聴の通知がいってしまう」）══
 // 動画の番号を変えずに中身だけを入れ替える。変換が終わると受付係が切り替える（それまでは今の動画が流れる）。番号が同じなので「新」の印も通知も出ない
 function vaultRepBusy(vid){ return (VUP.jobs||[]).some(function(j){ return j.rep===vid&&/queued|converting/.test(j.state); }); }
@@ -1006,9 +1012,60 @@ function vaultRepStart(v){
   if(!ID_TOKEN){ try{ showLogin(); }catch(_){} toast('差し替えるには、先にログインしてください'); return; }
   if(VUP.busy){ toast('いま送っている動画が終わってからお願いします'); return; }
   if(vaultRepBusy(v.vid)){ toast('この動画は、いま差し替えの変換中です'); return; }
-  VUP.rep=v; VUP.rsv=null; VUP.msg=''; var b=el('vaultBox'); if(b.hidden) el('btnVault').onclick(); else renderVault();
+  VUP.rep=v; VUP.rsw={sec:0,f:false,wait:false,now:false}; VUP.rsv=null; VUP.msg=''; var b=el('vaultBox'); if(b.hidden) el('btnVault').onclick(); else renderVault();
   el('vaultUp').scrollIntoView({block:'center'});
 }
+// ══ 差し替えの入れ替える時（2027-01-01 依頼者「差し替えを行う際にも、アップロード、変換が終わり次第、差し替えを行うようにできるか。放送中の場合は放送が終わるのを待って入れ替えた方がいいのか」→「作って」）══
+// 長さが同じなら、変換が終わりしだい入れ替わる（見ている人は前の動画を最後まで見られる）。長さが変わると番組表の時刻も変わり、放送どおりに見ている人が途中で別の番組へ飛ぶので、
+// 受付係が放送の終わりまで待ち、動画と番組表の長さを一緒に直す。待っている物は RSV.swap（{vid:新しい動画, rep:差し替える番組, title, sec, now, made, err}）
+function swapOf(rep){ return (RSV.swap||[]).filter(function(z){return z.rep===rep;})[0]||null; }
+function swapBy(vid){ return (RSV.swap||[]).filter(function(z){return z.vid===vid;})[0]||null; }
+function swapOld(rep){ return sched.cycle.filter(function(p){return p.vid===rep&&p._stored>0;}).map(function(p){return p._stored;}); }   // 保存されている番組表の長さ（番組表に無ければ空）
+function swapDiff(rep,sec){ return swapOld(rep).some(function(o){return !(Math.abs(o-sec)<SWAP_SAME);}); }
+// その時刻が放送中なら、放送が終わる時刻（ミリ秒）。放送していない間なら 0。受付係の resting（yoyaku.js）と同じ決まり：24時間放送の時は、0時台の前半に入れ替える
+function swapEnd(ms){ var S=sched.airStart, E=sched.airEnd, tx=rsvStr(ms), D=Date.parse(tx.slice(0,10)+'T00:00:00+09:00'), h=(ms-D)/36e5; if(!(S>=0&&E>S)) return 0; return S===0&&E>=24?(h<.5?0:D+864e5):h>=S&&h<E?D+E*36e5:0; }
+function swapHour(){ return sched.airStart===0&&sched.airEnd>=24?'0:00':sched.airEnd+':00'; }
+// 放送していない間（夜中・早朝）は、放送が始まるまでに変換が終わればその場で、間に合わなければ次の放送の後になる
+function swapStart(){ return sched.airStart===0&&sched.airEnd>=24?'0:30':sched.airStart+':00の放送開始'; }
+function swapRest(){ return !swapEnd(rsvNow()); }
+function swapLabel(){ return swapRest()?'放送をしていない間':'放送が終わった後（'+swapHour()+'）'; }
+var SWAP_NOSC=['番組表が読めていません。','「読み直す」を','押してください'];   // 番組表が読めないと、長さが変わるかも、いつ替わるかも分からない
+// いつ入れ替わるかの言葉（言葉の切れ端の並び）。放送していない間なら空
+function swapWhen(ms){ var e=swapEnd(ms), d=rsvStr(ms).slice(0,10)===rsvStr(rsvNow()).slice(0,10)?'今日':rsvDay(rsvStr(ms)); return !e?[]:swapHour()==='0:00'?[d+'の夜、','日付が変わる 0:00 に']:[d+'の放送が','終わった後（'+swapHour()+'）に']; }
+function swapDue(z){ return !!z.now||!!z.half||sched.cycle.length>0&&(!swapDiff(z.rep,z.sec)||!swapEnd(rsvNow())); }   // 次の見回りで入れ替わる
+function swapEdited(){ return !!schedLoadedSig&&schedSig({airStart:sched.airStart,airEnd:sched.airEnd,cycle:sched.cycle.map(function(p){return p._stored>0?Object.assign({},p,{sec:p._stored}):p;})})!==schedLoadedSig; }   // 番組表に、まだ書き込んでいない直しがあるか。差し替えた動画の長さを読み直しただけの違いは、直しに数えない
+// 入れ替わった後：動画の一覧と番組表を読み直す（番組表に、まだ書き込んでいない直しがある時は触らない）
+function swapAfter(){ loadVaultJobs(); return loadVault().then(function(){ if(!swapEdited()) return loadSchedule(); }); }
+// q：{rep:番組, sec:新しい長さ（分からなければ0）, now:すぐ入れ替える}。返す物は pgPlan と同じ
+function repPlan(q,eta){
+  var old=swapOld(q.rep), W=swapWhen(eta||rsvNow()), T='それまでは今の動画が流れます'; if(!sched.cycle.length) return [0].concat(SWAP_NOSC);
+  if(!eta&&!W.length&&old.length&&!q.now&&!(q.sec>0&&!swapDiff(q.rep,q.sec))) return [0].concat(q.sec>0?[]:['長さが変わる時は、'],['変換が '+swapStart()+'までに','終われば、すぐ入れ替わります。','間に合わない時は、','次の放送が終わった後（'+swapHour()+'）','になります']);
+  if(q.now||!old.length||!W.length||(q.sec>0&&!swapDiff(q.rep,q.sec))) return [0,'変換が終わりしだい','入れ替わります。',T];
+  return q.sec>0?[0,'変換を済ませて、'].concat(W,['入れ替わります。',T]):[0,'変換が終わりしだい','入れ替わります。','長さが変わる時は、'].concat(W,['入れ替わります']);
+}
+function repAsk(){ var C=VUP.rsw; return !!C&&C.f&&!C.wait&&swapOld(VUP.rep.vid).length>0&&!(C.sec>0&&!swapDiff(VUP.rep.vid,C.sec)); }   // いつ入れ替えるかを選んでもらうか
+function repShow(){
+  var C=VUP.rsw; if(!el('vRep')||!VUP.rep||!C) return; var v=VUP.rep.vid, old=swapOld(v), ask=repAsk(), L=function(q,x){ el(q).innerHTML=x?ph(x):''; };
+  if(!sched.cycle.length){ el('vRepP').hidden=true; el('vRepT').className='ln warn'; L('vRepT',SWAP_NOSC.join('|')); L('vRepN',''); L('vRepO',''); return; }
+  if(el('vRepL').textContent!==swapLabel()) el('vRepL').textContent=swapLabel();
+  el('vRepP').hidden=!ask; el('vRepT').className='ln'+(ask&&C.sec>0?' big':'');
+  L('vRepT',C.wait?'動画の長さを|読んでいます…':ask?(C.sec>0?'長さが'+lenText(old[0])+'から|'+lenText(C.sec)+'に|変わります':'この動画の長さは、|送る前には読めません。|今と違っていたら、|下で選んだ時に|入れ替わります。')
+    :C.f?(old.length?'長さは今と同じです。|変換が終わりしだい|入れ替わります。|見ている途中の人は、|今の動画を|最後まで見られます。':'変換が終わりしだい|入れ替わります。')
+    :old.length?'長さが今と同じなら、|変換が終わりしだい|入れ替わります。|長さが変わる時は、|いつ入れ替えるかを|選べます。':'変換が終わりしだい|入れ替わります。');
+  L('vRepN',!ask?'':C.now?'放送どおりに|見ている人の画面は、|番組の途中で|別の番組に|変わることがあります。':swapRest()?'変換が '+swapStart()+'までに|終われば、|すぐ入れ替わります。|間に合わない時は、|次の放送が終わった後（'+swapHour()+'）|になります。':'動画と番組表の時刻が|一緒に変わります。|それまでは|今の動画が流れます。'); el('vRepN').className='ln'+(ask&&C.now?' warn':'');
+  L('vRepO',swapOf(v)?'この番組には|入れ替えを待っている|動画があります。|今回の動画の変換が|終わると、|待っている動画は|使われなくなります。':'');
+}
+function swapDo(z,what,btn){
+  var old=swapOld(z.rep)[0];
+  if(what==='now'&&swapEdited()){ toast('✖ 番組表に、まだ書き込んでいない直しがあります。「この内容で放送する」を押すか、「読み直す」で直しを捨ててから、もう一度押してください'); return; }
+  if(!confirm(what==='now'?'「'+z.title+'」の動画を、今すぐ入れ替えます。\n'+(old&&swapDiff(z.rep,z.sec)?'長さが'+lenText(old)+'から'+lenText(z.sec)+'に変わるので、番組表の時刻も変わります。'+(swapEnd(rsvNow())?'放送どおりに見ている人の画面は、番組の途中で別の番組に変わることがあります。':'')+'\n':'')+'よろしいですか？'
+    :'「'+z.title+'」の差し替えをやめます。\n待っている新しい動画は消えます。今の動画はこのまま流れます。\nよろしいですか？')) return;
+  btn.disabled=true; rsvPost('swap',{vid:z.vid,do:what}).then(function(){ var w=swapBy(z.vid);
+    if(what==='cancel') toast('✔ 差し替えをやめました'); else if(!w) toast('✔ 入れ替わりました'); else if(w.err) toast('✖ '+(w.half?'動画は入れ替わりましたが、番組表の時刻がまだ直っていません：':'まだ入れ替わっていません：')+w.err); else toast('✔ 受け付けました。1分以内に入れ替わります');
+    btn.disabled=false; return swapAfter();
+  }).catch(function(e){ toast('✖ '+(what==='now'?'入れ替えられません：':'やめられません：')+e.message); btn.disabled=false; loadRsv(); });
+}
+document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-sn],[data-sc]'); if(!b) return; var now=b.hasAttribute('data-sn'), z=swapBy(b.getAttribute(now?'data-sn':'data-sc')); if(z) swapDo(z,now?'now':'cancel',b); });
 // ══ 放送予約（2026-12-29 依頼者「放送開始時間を指定し、その日にちの時間から放送開始されるように」「間違って放送日前に放送されたりすることが絶対にないように」）══
 // 予約は番組表には書かず、受付係の見えない箱にだけ置く。時間が来たら、受付係が番組表に入れる（この画面を閉じていてもよい）。
 // 日時はいつも日本の時刻で見せる（端末の地域や時計には左右されない）
@@ -1033,7 +1090,8 @@ function rsvAm(st){ return sched.airStart>0&&st.slice(11)===pad(sched.airStart)+
 function rsvJob(vid){ return (VUP.jobs||[]).filter(function(j){return j.vid===vid;})[0]||null; }
 function rsvDone(x){ var j=rsvJob(x.vid); return !!vaultFind(x.vid)||(!!j&&j.state==='done'); }   // 変換が終わっている（受付係の次の見回りを待っている）
 function progOld(g){ return !!g&&g.at>0&&rsvNow()-g.at>18e4; }   // 進み具合の知らせが3分より長く届いていない＝残り時間は当てにしない
-function rsvEta(x){ var j=rsvJob(x.vid), g=j&&!progOld(j.prog)?j.prog:null, e=rsvDone(x)?rsvNow():!g?0:g.k==='enc'&&g.left!=null?g.at+g.left*1000+9e4:g.k==='put'?rsvNow()+9e4:0;
+function etaRaw(g){ return !g?0:g.k==='enc'&&g.left!=null?g.at+g.left*1000+9e4:g.k==='put'?rsvNow()+9e4:0; }   // 変換が終わる見込みの時刻。分からなければ 0
+function rsvEta(x){ var j=rsvJob(x.vid), g=j&&!progOld(j.prog)?j.prog:null, e=rsvDone(x)?rsvNow():etaRaw(g);
   return e?Date.parse(rsvSt(rsvStr(Math.max(e,rsvNow())))+':00+09:00'):0; }
 function rsvSoon(x){ return Date.parse(rsvSt(rsvStr(Math.max(x.at||0,rsvNow())))+':00+09:00')<=rsvNow(); }   // 次の見回りで番組表に入る（日時が先・放送の無い時間なら、まだ）
 function rsvPreAt(x){ var e=rsvEta(x); return x.at?Math.max(x.at,e):e; }   // まだ分からなければ 0
@@ -1091,7 +1149,7 @@ function rsvCheck(d){ return authFetch(VAPI+'/yoyaku',{cache:'no-store'}).then(r
 function rsvBody(r){ return r.json().catch(function(){return {};}).then(function(j){ if(!r.ok) throw new Error(j.error||('HTTP '+r.status)); return j; }); }
 // late：受付係の見回りが5分以上止まっている時の、最後に見回った時刻（点検 U-06・2026-12-30）。seen を返さない受付係なら、いつも 0。
 //   予約してすぐは、見回りがまだ来ていないだけのことがあるので、予約してから5分たった物がある時だけ見る
-function rsvTake(j){ var now=+j.now||Date.now(), L=j.list||[]; RSV={list:L,log:j.log||[],err:'',off:now-Date.now(),late:+j.seen>0&&now-j.seen>3e5&&L.some(function(x){return !(now-x.made<=3e5);})?+j.seen:0}; }
+function rsvTake(j){ var now=+j.now||Date.now(), W=j.swap||[], L=(j.list||[]).concat(W); RSV={list:j.list||[],swap:W,log:j.log||[],err:'',off:now-Date.now(),late:+j.seen>0&&now-j.seen>3e5&&L.some(function(x){return !(now-x.made<=3e5);})?+j.seen:0}; }
 // 予約で送ったお知らせの結果（点検 U-07・2026-12-30）。受付係が台数・わけを返さない時は何も出さない
 function rsvPushHtml(x){ var h='';
   if(typeof x.sent==='number') h+='<span>お知らせ '+x.sent+'台</span>'; if(x.failed>0) h+='<span class="err">届かなかった '+num(x.failed)+'台</span>';
@@ -1099,18 +1157,19 @@ function rsvPushHtml(x){ var h='';
 function loadRsv(){
   var q=++RSV_SEQ, sq=AUTH_SEQ; if(!ID_TOKEN){ rsvClear(); return Promise.resolve(); }
   return authFetch(VAPI+'/yoyaku',{cache:'no-store'}).then(rsvBody).then(function(j){
-    if(q!==RSV_SEQ||sq!==AUTH_SEQ) return; var was=RSV.list; rsvTake(j);
+    if(q!==RSV_SEQ||sq!==AUTH_SEQ) return; var was=RSV.list, sw=RSV.swap||[]; rsvTake(j);
     // 予約が始まっていたら、番組表も読み直す（編集中の直しがある時は触らない。書き込む時に受付係の分を消さないよう止まる）
-    var began=(was||[]).filter(function(x){ return !rsvOf(x.vid)&&RSV.log.some(function(l){return l.vid===x.vid&&(l.at===x.at||x.st==='pre');}); });
+    var began=(was||[]).filter(function(x){ return !rsvOf(x.vid)&&RSV.log.some(function(l){return !l.rep&&l.vid===x.vid&&(l.at===x.at||x.st==='pre');}); });
     if(began.length&&schedSig(sched)===schedLoadedSig) loadSchedule();
+    if(sw.some(function(z){ return !swapBy(z.vid); })) swapAfter();   // 差し替え待ちの動画が入れ替わった
   },function(e){ if(q!==RSV_SEQ||sq!==AUTH_SEQ) return; RSV.err=why(e); if(!RSV.list) RSV.list=null; })
   .then(rsvDraw);
 }
 function rsvClear(){ RSV_SEQ++; RSV={list:null,log:[],err:'',off:0}; if(!VUP.busy) VUP.rsv=null; rsvDraw(); }
-function rsvDraw(){ renderRsv(); pgDraw(); if(!el('vaultBox').hidden) renderVault(); if(!el('cmVaultBox').hidden) renderCmVault(); if(sched.cycle.length) checkSched(); }
+function rsvDraw(){ renderRsv(); pgDraw(); repShow(); if(!el('vaultBox').hidden) renderVault(); if(!el('cmVaultBox').hidden) renderCmVault(); if(sched.cycle.length) checkSched(); }
 var RSV_HTML='';
 function renderRsv(){
-  var b=el('rsvBox'), L=(RSV.list||[]).map(function(x){ return {x:x,P:rsvPlan(x),im:x.st==='pre'&&!rsvPreAt(x)}; }).sort(function(a,b){ var k=function(o){ return o.P&&o.P.first?Math.floor(o.P.first/6e4):Date.parse(rsvSt(rsvStr(o.x.st==='pre'?rsvGuess(o.x):o.x.at))+':00+09:00')/6e4; }; return k(a)-k(b)||(a.P&&b.P?a.P.first-b.P.first:0); }), G=RSV.log.filter(function(x){ return rsvNow()-Date.parse(x.on)<864e5; });
+  var b=el('rsvBox'), L=(RSV.list||[]).map(function(x){ return {x:x,P:rsvPlan(x),im:x.st==='pre'&&!rsvPreAt(x)}; }).sort(function(a,b){ var k=function(o){ return o.P&&o.P.first?Math.floor(o.P.first/6e4):Date.parse(rsvSt(rsvStr(o.x.st==='pre'?rsvGuess(o.x):o.x.at))+':00+09:00')/6e4; }; return k(a)-k(b)||(a.P&&b.P?a.P.first-b.P.first:0); }), G=RSV.log.filter(function(x){ return !x.rep&&rsvNow()-Date.parse(x.on)<864e5; });
   b.hidden=!ID_TOKEN||!(L.length||G.length||RSV.err); if(b.hidden){ b.innerHTML=RSV_HTML=''; return; }
   var row=function(x,tx,meta,btn){ return '<div class="rv"><div class="rd"><small>'+(tx?esc(rsvDay(tx).replace('月','/').replace('日','')):'変換後')+'</small><b>'+(tx?esc(rsvHm(tx)):'すぐ')+'</b></div><div><div class="rt">'+ttlHtml(x.title)+'</div><div class="rm">'+meta+'</div></div>'+btn+'</div>'; };
   var h='<div class="band">放 送 予 約 <span class="sub">左は、実際に流れる時刻</span></div>'
@@ -1189,6 +1248,7 @@ function rsvShow(){
   var e=now?'':rsvErr(tx); w.className='w'+(tx&&e?' bad':'');
   w.innerHTML=e?esc(e):(now?rsvSayNow():rsvSay(tx)).map(function(L){ return '<div class="'+L[0]+'">'+L.slice(1).map(function(x){return '<span class="vph">'+esc(x)+'</span>';}).join('')+'</div>'; }).join('');
 }
+var SWAP_SAME=1;   // 番組表の長さとの差がこの秒より小さければ「同じ長さ」。受付係（yoyaku.js の SAME）と同じ決まり
 var RSV_DIRTY=['ln bad','番組表に、','まだ書き込んでいない直しがあります。','直した後の番組表で計算しています'];
 // 「すぐ放送する」を選んだ時の説明。1行＝[見た目, 文の切れ端…]
 function rsvSayNow(){
@@ -1246,13 +1306,11 @@ function rsvBlock(d){
   if(ID_TOKEN&&!RSV.list&&newProgs(d).some(function(p){return p.vid;})) return RSV.err?'放送予約が読めないので、足した番組を書き込めません。「読み直す」を押してください':'読み込み中…';
   return '';
 }
-setInterval(function(){ if(ID_TOKEN&&curTab==='sched'&&!document.hidden&&((RSV.list||[]).some(function(x){var j=x.st==='pre'?rsvJob(x.vid):null; return x.st==='pre'?rsvDone(x)||(!!j&&j.state==='failed'):x.at<=rsvNow();})||RSV.log.some(function(x){return x.nt&&x.sent==null&&!x.pushErr&&rsvNow()-Date.parse(x.on)<6e5;}))) loadRsv(); },20000);   // 後ろの条件：お知らせを付けた予約が始まった後、台数が届くまで（10分まで）
-// 差し替えで長さが変わった番組（保存されている番組表の長さと1秒以上違う）
+setInterval(function(){ if(ID_TOKEN&&curTab==='sched'&&!document.hidden&&((RSV.list||[]).some(function(x){var j=x.st==='pre'?rsvJob(x.vid):null; return x.st==='pre'?rsvDone(x)||(!!j&&j.state==='failed'):x.at<=rsvNow();})||RSV.log.some(function(x){return x.nt&&x.sent==null&&!x.pushErr&&rsvNow()-Date.parse(x.on)<6e5;})||(RSV.swap||[]).some(function(z){return z.err||swapDue(z);}))) loadRsv(); },20000);   // 後ろの条件：お知らせを付けた予約が始まった後、台数が届くまで（10分まで）
+// 差し替えで長さが変わったCM（番組は、受付係が番組表の長さも一緒に直す。2027-01-01 から）
 function vaultRepLen(j){
   if(!j.rep||j.state!=='done'||!(j.sec>0)) return '';
-  var p=sched.cycle.filter(function(p){return p.vid===j.rep&&p._stored>0&&Math.abs(p._stored-j.sec)>=1;})[0];
-  var c0=CM_SEC[j.rep]; if(!p&&c0>0&&Math.abs(c0-j.sec)>=0.05) return '<div class="vn"><span class="vph">長さが '+esc(lenText(c0))+' から '+esc(lenText(j.sec))+' に</span><span class="vph">変わりました。</span><span class="vph">「CM」の欄で</span><span class="vph">「アプリに反映する」を</span><span class="vph">押してください。</span></div>';
-  return p?'<div class="vn"><span class="vph">長さが '+esc(lenText(p._stored))+' から '+esc(lenText(j.sec))+' に</span><span class="vph">変わりました。</span><span class="vph">下の「この内容で放送する」を</span><span class="vph">押すと、番組表の時刻が合います。</span></div>':'';
+  var c0=CM_SEC[j.rep]; return c0>0&&Math.abs(c0-j.sec)>=0.05?'<div class="vn"><span class="vph">長さが '+esc(lenText(c0))+' から '+esc(lenText(j.sec))+' に</span><span class="vph">変わりました。</span><span class="vph">「CM」の欄で</span><span class="vph">「アプリに反映する」を</span><span class="vph">押してください。</span></div>':'';
 }
 // 題名の初期値：ファイル名から拡張子と、書き出しの印「しそチャンNET用」を外す
 function vaultTitleFromName(n){ return String(n||'').replace(/\.[A-Za-z0-9]{2,5}$/,'').replace(/[\s　]*しそチャンNET用$/,'').trim(); }
@@ -1261,8 +1319,10 @@ function vaultUpHtml(){
   if(VUP.rsv) return rsvFormHtml();
   if(VUP.rep) return '<div class="vup rep"><div class="vt">'+ttlHtml('「'+VUP.rep.title+'」の動画を差し替える')+'</div>'
     +'<div class="row"><input type="file" id="vFile" accept="video/*,.mp4,.mov,.m4v"></div>'
+    +'<div id="vRep" aria-live="polite"><div class="ln" id="vRepT"></div><div id="vRepP" hidden><label class="l">いつ入れ替えますか</label><div class="pick" role="radiogroup" aria-label="いつ入れ替えますか">'
+      +[['',swapLabel()],['now','変換が終わったらすぐ']].map(function(o){ return '<label class="pk"><input type="radio" name="vSwap" value="'+o[0]+'"'+(!!o[0]===!!(VUP.rsw&&VUP.rsw.now)?' checked':'')+'><span'+(o[0]?'':' id="vRepL"')+'>'+o[1]+'</span></label>'; }).join('')+'</div></div><div class="ln" id="vRepN"></div><div class="ln" id="vRepO"></div></div>'
     +'<div class="row"><button class="gold small" id="vGo">差し替える</button><button class="g small" id="vCancel">やめる</button><span class="vprog" id="vProg"></span></div>'
-    +'<div class="note"><span class="vph">動画だけが入れ替わります。</span><span class="vph">通知と「新」の印は出ません。</span><span class="vph">変換が終わると自動で切り替わり、</span><span class="vph">それまでは今の動画が流れます。</span><span class="vph">送っている間は、</span><span class="vph">この画面を閉じないでください。</span></div></div>';
+    +'<div class="note">'+ph('番組の題名と順番は|変わりません。|通知と「新」の印は出ません。|送っている間は|この画面を閉じないでください。')+'</div></div>';
   return '<div class="vup"><div class="vt">新しい動画を入れる</div>'
     +'<div class="row"><input type="file" id="vFile" accept="video/*,.mp4,.mov,.m4v"></div>'
     +'<div><label class="l" for="vTitle">'+ph('題名（ファイル名から|自動で入ります。|直すこともできます）')+'</label><input type="text" id="vTitle"></div>'
@@ -1270,7 +1330,7 @@ function vaultUpHtml(){
     +'<div class="row"><button class="gold small" id="vGo">アップロードを始める</button><span class="vprog" id="vProg"></span></div>'
     +'<div class="note">'+ph('変換の目安は|番組の長さの1.5〜3倍です。|アップロードが終わるまで、|この画面を閉じないでください。|変換は画面を閉じても進みます。')+'</div></div>';
 }
-var VST={uploading:['送っている途中','wait'],queued:['変換待ち','wait'],converting:['変換中','wait'],done:['完了','ok'],failed:['失敗','ng'],canceled:['取り消し','ng']};
+var VST={uploading:['送っている途中','wait'],queued:['変換待ち','wait'],converting:['変換中','wait'],held:['入れ替え待ち','wait'],done:['完了','ok'],failed:['失敗','ng'],canceled:['取り消し','ng']};
 // ★受付係の定時の呼び出し（2026-12-05 点検 D-04・D-09）が失敗し続けている時の注意。
 //   受付係が5分ごとに GitHub を起こす。鍵（GH_DISPATCH_TOKEN）が無い・切れた時は、お知らせと変換が GitHub の都合で遅れる。
 //   一時の失敗で出たり消えたりしないよう、30分以上続いた時だけ出す
@@ -1298,7 +1358,7 @@ function vaultAbort(j,btn){
   .catch(function(e){ toast('✖ 消せません：'+e.message); btn.disabled=false; btn.textContent='消す'; });
 }
 function vaultJobsHtml(){
-  var js=(VUP.jobs||[]).filter(function(j){ return !VUP.gone[j.vid]&&!pgHas(j)&&!(j.state==='canceled'&&j.msg)&&(j.state!=='done'||Date.now()-Date.parse(j.updated)<24*3600e3); });   // わけ（msg）のある取り消し＝失敗の残りを消した物は出さない
+  var js=(VUP.jobs||[]).filter(function(j){ return !VUP.gone[j.vid]&&!pgHas(j)&&!swapBy(j.vid)&&!(j.state==='done'&&j.rep&&!vaultRepLen(j)&&swapLog().some(function(l){return l.by===j.vid;}))&&!(j.state==='canceled'&&j.msg)&&(j.state!=='done'||Date.now()-Date.parse(j.updated)<24*3600e3); });   // わけ（msg）のある取り消し＝失敗の残りを消した物は出さない
   var cw=cronWarnHtml()+(VUP.jerr?'<div class="vmsg err">'+ph('変換の進み具合が読めません（'+VUP.jerr+'）')+'</div>':'');
   if(!js.length) return cw;
   return cw+'<div class="vjobs"><div class="vh">最近入れた動画</div>'+js.map(function(j){ var s=VST[j.state]||[j.state,'wait'];
@@ -1308,9 +1368,10 @@ function loadVaultJobs(){
   if(!ID_TOKEN) return Promise.resolve();
   var sq=AUTH_SEQ;
   return authFetch(VAPI+'/jobs',{cache:'no-store'}).then(rsvBody).then(function(x){ if(sq!==AUTH_SEQ) return; VUP.jerr='';   // 受付係の失敗の返事を「0件」と読まない（点検 K2-19）
-    var end=function(){ return (VUP.jobs||[]).filter(function(j){return /done|failed/.test(j.state);}).map(function(j){return j.vid;}); }, before=end(), first=!VUP.jobs;
-    VUP.jobs=x.jobs||[]; VUP.cron=x.cron||null; var fresh=(VUP.jobs||[]).filter(function(j){return /done|failed/.test(j.state)&&before.indexOf(j.vid)<0;});   // 数でなく番号で見る（受付係は新しい20件だけを返すので、20件を超えると数は増えない）
-    if(!first&&fresh.some(function(j){return j.air;})) loadRsv();   // 予約つきの動画の変換が終わった・失敗した
+    var end=function(){ return (VUP.jobs||[]).filter(function(j){return /done|failed|held/.test(j.state);}).map(function(j){return j.vid+j.state;}); }, before=end(), first=!VUP.jobs;
+    VUP.jobs=x.jobs||[]; VUP.cron=x.cron||null; var fresh=(VUP.jobs||[]).filter(function(j){return /done|failed|held/.test(j.state)&&before.indexOf(j.vid+j.state)<0;});   // 数でなく番号で見る（受付係は新しい20件だけを返すので、20件を超えると数は増えない）
+    if(!first&&fresh.some(function(j){return j.air||j.rep;})) loadRsv();   // 予約つきの動画・差し替えの動画の変換が終わった・失敗した
+    if(!first&&fresh.some(function(j){return j.rep&&j.state==='done';})&&!swapEdited()) loadSchedule();   // 差し替えで、番組表の長さも直っていることがある
     if(fresh.some(function(j){return j.state==='done';})) loadVault(); else if(!el('vaultBox').hidden) renderVault();
     if(VUP.jobs.some(function(j){return j.air&&j.prog;})){ renderRsv(); if(VUP.rsv&&VUP.rsv.pre) rsvShow(); }   // 見込みの時刻を新しくする
   },function(e){ if(sq!==AUTH_SEQ) return; VUP.jerr=why(e); if(!el('vaultBox').hidden) renderVault(); }).then(function(){
@@ -1328,8 +1389,8 @@ function pgHas(j){ var x=rsvOf(j.vid); return (!!VUP.up&&VUP.up.vid===j.vid)||/q
 function pgLeft(s){ s=Math.max(0,s); if(s<60) return 'あと1分以内'; var m=Math.ceil(s/60); return 'あと約'+(m<60?m+'分':Math.floor(m/60)+'時間'+(m%60?m%60+'分':'')); }
 function pgGb(b){ return b>=1e9?(b/1e9).toFixed(1)+'GB':Math.max(1,Math.round(b/1e6))+'MB'; }
 // 終わった後どうなるか。x＝予約（無ければ null）。返す物：[赤くするか, 文の切れ端…]
-function pgPlan(x,rep){
-  if(rep) return [0,'変換が終わると','自動で切り替わります。','それまでは今の動画が流れます'];
+function pgPlan(x,rep,eta){
+  if(rep) return repPlan(rep,eta);
   if(!x) return [0,'変換が終わると、','動画保管庫の一覧に入ります'];
   var P=rsvSec(x)>0?rsvPlan(x):null, eta=rsvEta(x), day=rsvStr(rsvNow()).slice(0,10), tm=function(ms){ var t=rsvStr(ms); return (t.slice(0,10)===day?rsvHm(t):rsvShort(t)); }, e=eta?tm(eta)+(rsvAm(rsvStr(eta))?'':'ごろ'):'';
   var w=P&&P.no?'番組表の'+P.no+'番目に':(x.after===''||x.after==='*'?'番組表の':'')+rsvPlace(x.after)+'に';
@@ -1339,9 +1400,9 @@ function pgPlan(x,rep){
 }
 function pgList(){
   var L=[], u=VUP.up, busy=(VUP.jobs||[]).some(function(j){return j.state==='converting';});
-  if(u) L.push({k:u.k,t:u.title,i:0,n:u.x?4:3,p:u.size?u.sent/u.size:0,pc:true,s:u.end?'届いたか確かめています':'アップロード中',r:u.end?'':u.left!=null?pgLeft(u.left):'',plan:pgPlan(u.x,u.rep),y:[pgGb(u.size)+'のうち'+pgGb(u.sent)+'を送りました。','アップロードが終わるまで、','この画面を閉じないでください']});
+  if(u) L.push({k:u.k,t:u.title,i:0,n:u.x||repWait(u.rep)?4:3,l:u.rep?'入れ替え':'',p:u.size?u.sent/u.size:0,pc:true,s:u.end?'届いたか確かめています':'アップロード中',r:u.end?'':u.left!=null?pgLeft(u.left):'',plan:pgPlan(u.x,u.rep),y:[pgGb(u.size)+'のうち'+pgGb(u.sent)+'を送りました。','アップロードが終わるまで、','この画面を閉じないでください']});
   (VUP.jobs||[]).slice().sort(function(a,b){return Date.parse(a.created)-Date.parse(b.created);}).forEach(function(j){ if(VUP.gone[j.vid]||!pgHas(j)||(u&&u.vid===j.vid)) return;
-    var x=rsvOf(j.vid), g=j.prog, o={k:j.vid,t:(j.rep?'差し替え：':'')+(x?x.title:j.title),n:x?4:3,p:0,pc:false,r:'',plan:pgPlan(x,j.rep),y:['この画面を閉じても進みます']};
+    var x=rsvOf(j.vid), g=j.prog, rq=j.rep?{rep:j.rep,sec:+j.est||0,now:!!j.now}:null, o={k:j.vid,t:(j.rep?'差し替え：':'')+(x?x.title:j.title),n:x||repWait(rq)?4:3,l:rq?'入れ替え':'',p:0,pc:false,r:'',plan:pgPlan(x,rq,rq?etaRaw(progOld(g)?null:g):0),y:['この画面を閉じても進みます']};
     if(j.state==='queued') o.i=1,o.s='変換の順番待ち',o.y=busy?['前の動画の変換が終わると始まります。'].concat(o.y):['10分以内に始まります。'].concat(o.y);
     else if(j.state==='done') o.i=3,o.s='番組表に入れています',o.plan=[0,'1分以内に入ります'],o.y=[];
     else if(!g||g.k==='get') o.i=1,o.s='変換の準備中';
@@ -1349,8 +1410,16 @@ function pgList(){
     else o.i=2,o.s='仕上げ中',o.p=g.p,o.pc=true;
     if(j.state==='converting'&&progOld(g)) o.r='',o.y=['進み具合の知らせが、'+Math.floor((rsvNow()-g.at)/6e4)+'分前から届いていません。','止まっていた時は、自動でやり直します'];
     L.push(o); });
+  // 入れ替えを待っている物と、入れ替わった記録（1日の間）
+  (RSV.swap||[]).forEach(function(z){ var due=swapDue(z), old=swapOld(z.rep)[0], W=swapWhen(rsvNow()), df=old>0&&swapDiff(z.rep,z.sec);
+    L.push({k:z.vid,t:'差し替え：'+z.title,i:3,n:4,l:'入れ替え',p:0,pc:false,s:z.half?'番組表の時刻を直しています':due&&!z.err?'入れ替えています':'入れ替え待ち',r:'',
+      plan:!sched.cycle.length?[0].concat(SWAP_NOSC):z.half?[1,'動画は入れ替わりましたが、','番組表の時刻がまだ直っていません。','1分ごとにやり直します']:z.err?[1,'まだ入れ替わっていません：',z.err,due?'（1分ごとにやり直します）':'（放送が終わった後に、もう一度試します）']:RSV.late?[1,'受付係の見回りが','止まっています','（最後は '+rsvShort(rsvStr(RSV.late))+'）。','入れ替わらない','おそれがあります']:due?[0,'1分以内に入れ替わります']:[0].concat(W,['入れ替わります']),
+      y:z.half||due&&!z.err?[]:(df?['長さが'+lenText(old)+'から',lenText(z.sec)+'に変わるので、','番組表の時刻も変わります。']:[]).concat(z.err?[]:['それまでは','今の動画が流れます']),b:z.half||due&&!z.err?'':'<button class="gold small" data-sn="'+esc(z.vid)+'">今すぐ替える</button><button class="danger small" data-sc="'+esc(z.vid)+'">差し替えをやめる</button>'}); });
+  swapLog().forEach(function(l){ L.push({k:'L'+l.by,t:'差し替え：'+l.title,i:0,n:0,p:0,pc:false,s:'入れ替わりました',r:rsvShort(rsvStr(l.at)),plan:[0,'長さが'+lenText(l.was)+'から',lenText(l.sec)+'に変わり、','番組表の時刻も直りました'],y:[]}); });
   return L;
 }
+function repWait(q){ return !!q&&!q.now&&q.sec>0&&swapDiff(q.rep,q.sec); }   // 変換の後に、入れ替えを待つことになる差し替え（区切りを4つにする）
+function swapLog(){ var s={}; return (RSV.log||[]).filter(function(l){ if(!l.rep||s[l.vid]||!(rsvNow()-Date.parse(l.on)<864e5)) return false; return s[l.vid]=true; }); }   // 番組ごとに、いちばん新しい1件
 function pgDraw(){
   var inn=!el('vaultBox').hidden&&!!el('vaultPg'), box=inn?el('vaultPg'):el('pgBox'), L=ID_TOKEN||VUP.up?pgList():[];
   if(inn) el('pgBox').innerHTML=''; else if(el('vaultPg')) el('vaultPg').innerHTML=''; el('pgBox').hidden=inn||!L.length;
@@ -1358,12 +1427,12 @@ function pgDraw(){
   L.forEach(function(o,n){
     var c=[].filter.call(box.children,function(c){return c.getAttribute('data-pk')===o.k&&+c.getAttribute('data-n')===o.n;})[0];
     if(!c){ [].slice.call(box.children).forEach(function(d){ if(d.getAttribute('data-pk')===o.k) d.remove(); });
-      c=document.createElement('div'); c.className='pg'; c.setAttribute('data-pk',o.k); c.setAttribute('data-n',o.n);
-      c.innerHTML='<div class="pt"></div><div class="pl"><span class="ps"></span><span class="pn"></span><span class="pr"></span></div><ol class="rail'+(o.n===3?' r3':'')+'" role="progressbar" aria-valuemin="0" aria-valuemax="100">'+['アップロード','変換','仕上げ','番組表'].slice(0,o.n).map(function(x){return '<li><i><u></u></i><span>'+x+'</span></li>';}).join('')+'</ol><div class="px"></div><div class="py"></div>'; }
+      c=document.createElement('div'); c.className='pg'+(o.n?'':' fin'); c.setAttribute('data-pk',o.k); c.setAttribute('data-n',o.n);
+      c.innerHTML='<div class="pt"></div><div class="pl"><span class="ps"></span><span class="pn"></span><span class="pr"></span></div>'+(!o.n?'':'<ol class="rail'+(o.n===3?' r3':'')+'" role="progressbar" aria-valuemin="0" aria-valuemax="100">'+['アップロード','変換','仕上げ',o.l||'番組表'].slice(0,o.n).map(function(x){return '<li><i><u></u></i><span>'+x+'</span></li>';}).join('')+'</ol>')+'<div class="px"></div><div class="py"></div><div class="pb"></div>'; }
     if(box.children[n]!==c) box.insertBefore(c,box.children[n]||null);
     var put=function(q,h){ var e=c.querySelector(q); if(e._h!==h) e.innerHTML=e._h=h; }, v=function(a){ return a.map(function(x){return '<span class="vph">'+esc(x)+'</span>';}).join(''); }, pc=Math.floor(Math.min(1,o.p)*100+1e-6);
-    put('.pt',ttlHtml(o.t)); put('.ps',esc(o.s)); put('.pn',o.pc?pc+'<small>%</small>':''); put('.pr',esc(o.r)); put('.px',v(o.plan.slice(1))); put('.py',v(o.y)); c.querySelector('.px').className='px'+(o.plan[0]?' bad':'');
-    var ra=c.querySelector('.rail'); ra.setAttribute('aria-label',o.s); if(o.pc) ra.setAttribute('aria-valuenow',pc); else ra.removeAttribute('aria-valuenow');
+    put('.pt',ttlHtml(o.t)); put('.ps',esc(o.s)); put('.pn',o.pc?pc+'<small>%</small>':''); put('.pr',esc(o.r)); put('.px',v(o.plan.slice(1))); put('.py',v(o.y)); put('.pb',o.b||''); c.querySelector('.px').className='px'+(o.plan[0]?' bad':'');
+    var ra=c.querySelector('.rail'); if(!ra) return; ra.setAttribute('aria-label',o.s); if(o.pc) ra.setAttribute('aria-valuenow',pc); else ra.removeAttribute('aria-valuenow');
     [].forEach.call(ra.children,function(li,i){ li.className=i<o.i?'dn':i===o.i?'on':''; li.querySelector('u').style.width=i<o.i?'100%':i===o.i?(o.p*100).toFixed(1)+'%':'0'; });
   });
 }
@@ -1393,14 +1462,16 @@ function vaultUpload(){
   if(!title){ toast('題名を入れてください'); return; }
   if(!ID_TOKEN){ toast('ログインしてください'); return; }
   if(C&&C.mode!=='keep'){ var ng=rsvNg(C); if(ng){ toast('✖ '+ng); return; } air=rsvOut(C); if(C.sec>0) air.sec=C.sec; if(!confirm('「'+title+'」\n'+rsvAsk(C,air))) return; }
-  if(rep&&!confirm('「'+rep.title+'」の動画を、選んだファイル「'+f.name+'」に差し替えます。\n今の動画に戻すには、元のファイルでもう一度差し替えます。よろしいですか？')) return;
-  var U=VUP.up={k:'up'+Date.now(),vid:'',title:(rep?'差し替え：':'')+title,size:f.size,sent:0,left:null,end:false,rep:!!rep,x:air?Object.assign(rsvForm(air.now?'':rsvTyped()),{st:'pre'}):null};
+  if(rep&&!sched.cycle.length){ toast('✖ 番組表が読めていないので、まだ差し替えられません。「読み直す」を押してください'); return; }
+  var R=rep?VUP.rsw:null, ask=rep&&repAsk(), nw=!!(ask&&R.now); if(R&&R.wait){ R.go=true; return; }   // 読み終わったら、続きをする
+  if(rep&&!confirm('「'+rep.title+'」の動画を、選んだファイル「'+f.name+'」に差し替えます。\n'+(nw?'変換が終わりしだい、放送の途中でも入れ替わります。放送どおりに見ている人の画面は、番組の途中で別の番組に変わることがあります。':!ask?'変換が終わりしだい入れ替わります。':(R.sec>0?'長さが変わるので、':'長さが変わっていたら、')+(swapRest()?'変換が '+swapStart()+'までに終われば、すぐ入れ替わります。間に合わない時は、次の放送が終わった後（'+swapHour()+'）になります。':'放送が終わった後（'+swapHour()+'）に入れ替わります。'))+'\n今の動画に戻すには、元のファイルでもう一度差し替えます。よろしいですか？')) return;
+  var U=VUP.up={k:'up'+Date.now(),vid:'',title:(rep?'差し替え：':'')+title,size:f.size,sent:0,left:null,end:false,rep:rep?{rep:rep.vid,sec:R.sec,now:nw}:null,x:air?Object.assign(rsvForm(air.now?'':rsvTyped()),{st:'pre'}):null};
   VUP.busy=true; VUP.msg=''; renderVault();
   var vid='', ps=0, n=0, parts=[], hist=[], last=0;
   // 残り時間は、直近の約20秒に送れた速さから出す
   function sent(b){ var t=Date.now(); U.sent=Math.min(f.size,b); if(t-last<250&&b<f.size) return; last=t; hist.push([t,b]); while(hist.length>2&&t-hist[0][0]>20000) hist.shift(); var h=hist[0]; U.left=t-h[0]>=4000&&b>h[1]?(f.size-b)/((b-h[1])/(t-h[0])*1000):U.left; pgDraw(); }
   function body(r){ return r.json().then(function(j){ if(!r.ok) throw new Error(j.error||('HTTP '+r.status)); return j; }); }
-  authFetch(VAPI+'/up/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:title,filename:f.name,size:f.size,type:f.type,rep:rep?rep.vid:undefined,air:air||undefined})}).then(body)
+  authFetch(VAPI+'/up/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:title,filename:f.name,size:f.size,type:f.type,rep:rep?rep.vid:undefined,now:nw||undefined,sec:R&&R.sec>0?R.sec:undefined,air:air||undefined})}).then(body)
   .then(function(j){ U.vid=vid=j.vid; ps=j.partSize; n=j.parts;
     var i=0;
     function next(){
@@ -1416,7 +1487,7 @@ function vaultUpload(){
   .then(function(){ U.sent=f.size; U.end=true; pgDraw(); return authFetch(VAPI+'/up/done',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({vid:vid,parts:parts})}).then(body); })
   .then(function(){ return vaultKick(); })
   .then(function(){
-    VUP.msg=''; toast(rep?'✔ アップロードが終わりました。変換が終わると切り替わります':air?'✔ アップロードが終わりました。変換が終わると番組表に入ります':'✔ アップロードが終わりました。変換が終わると一覧に出ます');
+    VUP.msg=''; toast(rep?'✔ アップロードが終わりました。続けて変換します':air?'✔ アップロードが終わりました。変換が終わると番組表に入ります':'✔ アップロードが終わりました。変換が終わると一覧に出ます');
     return Promise.all([loadVaultJobs(),air?loadRsv():null]); })
   .then(function(){ VUP.busy=false; VUP.up=VUP.rep=VUP.air=null; el('vaultUp').removeAttribute('data-k'); renderVault(); },function(e){
     VUP.busy=false; VUP.up=null; VUP.msg='✖ 送れませんでした：'+ja(e.message); renderVault();
@@ -1434,14 +1505,16 @@ function renderVaultUp(){
   if(u.getAttribute('data-k')!==want){
     VUP.air=want==='in'?airNew():null; u.setAttribute('data-k',want); u.innerHTML=vaultUpHtml();
     if(el('vFile')) el('vFile').onchange=function(){ var f=el('vFile').files[0], C=VUP.air; if(f&&el('vTitle')&&!el('vTitle').value.trim()) el('vTitle').value=vaultTitleFromName(f.name);
+      var R=VUP.rep?VUP.rsw:null; if(R){ R.sec=0; R.f=!!f; R.wait=!!f; R.go=false; repShow(); if(f) fileSec(f).then(function(s){ if(VUP.rsw===R&&el('vFile')&&el('vFile').files[0]===f){ R.sec=s; R.wait=false; repShow(); if(R.go){ R.go=false; if(repAsk()) toast('長さが変わります。いつ入れ替えるかを選んで、もう一度押してください'); else vaultUpload(); } } }); }   // go：長さを読み終わる前に「差し替える」を押した
       if(C){ C.sec=0; rsvShow(); if(f) fileSec(f).then(function(s){ if(VUP.air===C&&el('vFile').files[0]===f){ C.sec=s; rsvShow(); } }); } };
     if(el('vTitle')) el('vTitle').oninput=rsvShow; airWire(); if(el('rAfter')) rsvWire(); if(VUP.air) rsvShow();
+    document.querySelectorAll('#vaultUp input[name=vSwap]').forEach(function(e){ e.onchange=function(){ VUP.rsw.now=e.value==='now'; repShow(); }; });
     if(el('vGo')) el('vGo').onclick=vaultUpload;
     if(el('vCancel')) el('vCancel').onclick=function(){ VUP.rep=VUP.rsv=null; VUP.msg=''; renderVaultUp(); };
     if(el('rGo')){ el('rGo').onclick=rsvSend; rsvShow(); }
   }
   ['vFile','vTitle','vGo','vCancel'].forEach(function(id){ var e=el(id); if(e) e.disabled=VUP.busy; });
-  var pg=el('vProg'); if(pg&&!VUP.rsv) pg.textContent=VUP.msg;
+  repShow(); var pg=el('vProg'); if(pg&&!VUP.rsv) pg.textContent=VUP.msg;
   u.hidden=VUP.busy;   // 送っている間は、欄の代わりに進み具合を出す（送れなかった時は、選んだファイルと入れた物を残したまま戻す）
 }
 function renderVault(){
@@ -1453,8 +1526,8 @@ function renderVault(){
   else if(!VAULT.list) h+='<div class="vmsg">'+(ID_TOKEN?'読み込み中…':'ログインすると、動画の一覧が出ます')+'</div>';
   else if(!VAULT.list.length) h+='<div class="vmsg">動画保管庫に動画がまだありません</div>';
   else VAULT.list.forEach(function(v,i){
-    var oa=vaultOnAir(v.vid), rb=vaultRepBusy(v.vid), rs=rsvOf(v.vid);
-    h+='<div class="vi"><div><div class="vt">'+ttlHtml(v.title)+'</div><div class="vm"><span>'+esc(lenText(v.sec))+'</span><span>'+esc(v.added||'')+' に入れた</span>'+(v.replaced?'<span>'+esc(v.replaced)+' に差し替えた</span>':'')+(rb?'<span class="tag">差し替えの変換中</span>':'')
+    var oa=vaultOnAir(v.vid), rb=vaultRepBusy(v.vid), rs=rsvOf(v.vid), sw=swapOf(v.vid);
+    h+='<div class="vi"><div><div class="vt">'+ttlHtml(v.title)+'</div><div class="vm"><span>'+esc(lenText(v.sec))+'</span><span>'+esc(v.added||'')+' に入れた</span>'+(v.replaced?'<span>'+esc(v.replaced)+' に差し替えた</span>':'')+(rb?'<span class="tag">差し替えの変換中</span>':'')+(sw?'<span class="tag on">入れ替え待ち</span>':'')
       +(oa.sched?'<span class="tag">番組表に入っています</span>':'')+(oa.cm?'<span class="tag">CMに入っています</span>':'')+(rs?'<span class="tag on">'+(rs.st==='pre'&&rs.err?'番組表に入れられません':rs.st==='pre'&&rsvSoon(rs)?'番組表に入れています':'予約 '+esc(rsvShort(rsvAtTx(rsvPlan(rs),rs.at))))+'</span>':'')+'</div></div>'
       +'<div class="vbtns">'+(rs?'':'<button class="g small" data-vi="'+i+'">足す</button>'+(ID_TOKEN&&RSV.list&&!oa.sched&&!oa.cm?'<button class="g small" data-vy="'+i+'">予約</button>':''))
       +(ID_TOKEN&&!rb?'<button class="g small" data-vr="'+i+'">差し替え</button>':'')
@@ -1514,7 +1587,7 @@ function vaultOnAir(vid){
           cm:(cmSt.list||[]).some(function(c){return c.vid===vid;})||ONAIR_SAVED.cm.indexOf(vid)>=0};
 }
 // 消せるのは：ログイン中・番組表とCMを読み終えている・どちらにも入っていない
-function vaultCanDel(vid){ var oa=vaultOnAir(vid); return !!ID_TOKEN&&!!schedLoadedSig&&!!cmLoadedSig&&!!RSV.list&&!rsvOf(vid)&&!oa.sched&&!oa.cm; }
+function vaultCanDel(vid){ var oa=vaultOnAir(vid); return !!ID_TOKEN&&!!schedLoadedSig&&!!cmLoadedSig&&!!RSV.list&&!rsvOf(vid)&&!swapOf(vid)&&!oa.sched&&!oa.cm; }
 function vaultDelete(v,btn){
   if(!v) return;
   // 押した時に放送の欄へ入った・ログインが切れた等で消せなくなっていたら、理由を出して描き直す（何も起きないボタンにしない）
@@ -1789,7 +1862,7 @@ function writeDoc(path,obj){
   function ngWrite(x){
     if(x.cut) throw new Error('refresh-net');
     var why=(x.j&&x.j.error&&x.j.error.status)||'';
-    if(why==='FAILED_PRECONDITION'||why==='ALREADY_EXISTS'||x.status===409)throw new Error((path==='broadcast/schedule'?'放送予約が始まったか、':'')+'別の画面か別の端末で、先に書き換えられていました。上書きしていません。いまの直しを控えてから「読み直す」を押し、もう一度直してください');
+    if(why==='FAILED_PRECONDITION'||why==='ALREADY_EXISTS'||x.status===409)throw new Error((path==='broadcast/schedule'?'放送予約が始まったか、差し替えの動画に入れ替わったか、':'')+'別の画面か別の端末で、先に書き換えられていました。上書きしていません。いまの直しを控えてから「読み直す」を押し、もう一度直してください');
     if(x.status===401||x.status===403)throw new Error('保存を断られました（'+x.status+'）。ログインし直してください。直らない時は、Firestoreの規則を確かめてください');
     throw new Error('相手が受け付けませんでした（'+x.status+(why?' '+why:'')+'）。少し待ってから、もう一度お願いします');
   }
@@ -2955,10 +3028,17 @@ function selfTest(){
   var _vr=[VUP.jobs,VUP.rep,sched,LOADED_KEYS,ID_TOKEN];
   VUP.jobs=[{vid:'n1',rep:'a',state:'converting'},{vid:'n2',rep:'b',state:'done',sec:380}];
   t('差し替え：変換中の動画だけを「途中」とみなす',vaultRepBusy('a')&&!vaultRepBusy('b')&&!vaultRepBusy('n1'));
-  sched={airStart:6,airEnd:24,cycle:[{vid:'b',title:'B',_stored:390}]};
-  t('差し替え：長さが変わった時だけ、番組表の時刻の案内を出す',vaultRepLen(VUP.jobs[1]).indexOf('この内容で放送する')>0&&vaultRepLen({rep:'b',state:'done',sec:390.2})===''&&vaultRepLen({state:'done',sec:1})==='');
+  sched={airStart:6,airEnd:24,cycle:[{vid:'b',title:'B',_stored:390}]}; var _sr=RSV, _sn=Date.parse('2027-01-05T12:00:00+09:00'), _sj=function(a){return a.slice(1).join('');}; RSV={list:[],swap:[],log:[],err:'',off:_sn-Date.now()};
+  t('差し替え：番組の長さは受付係が直すので、番組表を押す案内は出さない',vaultRepLen(VUP.jobs[1])===''&&vaultRepLen({state:'done',sec:1})==='');
+  t('差し替え：同じ長さ（1秒未満の差）・番組表に無い・「すぐ」は、変換が終わりしだい',[{rep:'b',sec:390.9},{rep:'x',sec:10},{rep:'b',sec:10,now:true}].every(function(q){return _sj(repPlan(q,0)).indexOf('変換が終わりしだい入れ替わります')===0&&!repWait(q);}));
+  t('差し替え：長さが変わる時は、放送が終わった後',_sj(repPlan({rep:'b',sec:391},0)).indexOf('変換を済ませて、今日の放送が終わった後（24:00）に入れ替わります')===0&&repWait({rep:'b',sec:391})&&_sj(repPlan({rep:'b',sec:391},_sn+864e5)).indexOf('1月6日（水）の放送が')>0);
+  RSV.off+=13*36e5; t('差し替え：夜中に送る時は、朝の放送開始までに間に合うかで分かれると書く',_sj(repPlan({rep:'b',sec:391},0))==='変換が 6:00の放送開始までに終われば、すぐ入れ替わります。間に合わない時は、次の放送が終わった後（24:00）になります'&&swapLabel()==='放送をしていない間'); RSV.off=_sn-Date.now();
+  t('差し替え：変換が終わるのが放送の無い時間なら、その場で',_sj(repPlan({rep:'b',sec:391},_sn+13*36e5)).indexOf('変換が終わりしだい')===0);
+  var _sz={vid:'n9',rep:'b',title:'B',sec:400,now:false,err:''}; t('差し替え待ち：放送中は待つ・放送の後と「今すぐ」は次の見回り',!swapDue(_sz)&&swapDue(Object.assign({},_sz,{now:true}))&&swapDue(Object.assign({},_sz,{sec:390}))); RSV.off+=12*36e5+1e3; t('差し替え待ち：24:00を過ぎたら次の見回り',swapDue(_sz)); RSV.off=_sn-Date.now();
+  sched.airStart=0; t('差し替え待ち：24時間放送は 0時台の前半',swapEnd(_sn)===_sn+12*36e5&&swapEnd(_sn+12*36e5+6e4)===0&&swapHour()==='0:00'); sched.airStart=6;
+  RSV.swap=[_sz]; t('差し替え待ち：消すボタンを出さない・待っている印が付く',!!swapOf('b')&&!swapOf('a')&&!!swapBy('n9')); RSV=_sr;
   LOADED_KEYS=['own~b']; t('差し替え：長さを直して反映しても、新番組にならない（通知を出さない）',newProgs({cycle:[{ytId:'',vid:'b',title:'B',sec:380}]}).length===0);
-  ID_TOKEN='x'; VUP.rep={vid:'b',title:'<b>B'}; t('差し替え：入れる欄が差し替えの形になる・題名の記号は文字として出す',vaultUpHtml().indexOf('id="vCancel"')>0&&vaultUpHtml().indexOf('<b>B')<0&&vaultUpHtml().indexOf('vTitle')<0);
+  ID_TOKEN='x'; VUP.rep={vid:'b',title:'<b>B'}; VUP.rsw={sec:0,f:false,wait:false,now:false}; t('差し替え：入れる欄が差し替えの形になる・題名の記号は文字として出す',vaultUpHtml().indexOf('id="vCancel"')>0&&vaultUpHtml().indexOf('<b>B')<0&&vaultUpHtml().indexOf('vTitle')<0);
   VUP.jobs=_vr[0]; VUP.rep=_vr[1]; sched=_vr[2]; LOADED_KEYS=_vr[3]; ID_TOKEN=_vr[4];
   t('入れる題名：拡張子と「しそチャンNET用」を外す',vaultTitleFromName('押忍！潜入！エンジョイ君‼︎「さいこ編」 しそチャンNET用.mp4')==='押忍！潜入！エンジョイ君‼︎「さいこ編」'&&vaultTitleFromName('赤西渓谷.MOV')==='赤西渓谷'&&vaultTitleFromName('a.b.mp4')==='a.b');
   t('YouTube無し＋動画保管庫の動画は通る',validSchedule({airStart:6,airEnd:24,cycle:[{ytId:'',title:'x',cat:'c',sec:60,vid:'enjoy_midoen'}]})==='');
