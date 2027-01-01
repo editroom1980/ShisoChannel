@@ -332,6 +332,16 @@ button.rg.on{background:var(--gold);color:#1e2a22;border-color:var(--gold);}
 .pi dd{overflow-wrap:anywhere;}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--forest);color:#fff;padding:9px 14px;border-radius:6px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;width:max-content;max-width:92vw;z-index:20;}
 #toast.show{opacity:1;}
+/* ── 画面を下に引っ張って更新（2027-01-01）。タブの帯のすぐ下に場所が開き、印と言葉が出る ── */
+html{overscroll-behavior-y:contain;}   /* ブラウザが持っている「引っ張って再読み込み」を止める（書きかけの直しごと消えるため） */
+#ptr{position:relative;height:0;}
+#ptr .in{position:absolute;left:0;right:0;top:0;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;visibility:hidden;color:var(--green);font-size:12px;font-weight:700;line-height:1.4;}
+#ptr svg{display:block;width:26px;height:26px;}
+#ptr.load svg{animation:ptrTurn .9s linear infinite;}
+@keyframes ptrTurn{to{transform:rotate(360deg);}}
+main.ptrBack,.ptrBack>.in{transition:transform .32s cubic-bezier(.2,.8,.2,1);}
+main.ptrLoad{pointer-events:none;}   /* 読み直している間に直し始めると、後から届いた中身で消えるため */
+@media (prefers-reduced-motion:reduce){main.ptrBack,.ptrBack>.in{transition:none;}#ptr.load svg{animation-duration:2.4s;}}
 /* 失敗の知らせ：閉じるまで消えない（点検 K2-08・2026-12-30） */
 #errb{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:21;display:flex;align-items:center;gap:10px;width:max-content;max-width:min(94vw,640px);background:#fdf0f0;color:var(--red);border:1px solid #e6b8b8;border-radius:6px;padding:9px 10px 9px 14px;font-size:14px;font-weight:700;line-height:1.5;box-shadow:0 2px 10px rgba(0,0,0,.22);}
 #errb[hidden]{display:none;}
@@ -381,6 +391,7 @@ details summary{cursor:pointer;}
   <button data-tab="tst">テスター</button>
   <button data-tab="acct">会計</button>
 </nav>
+<div id="ptr"><div class="in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9"/><path d="M19.5 4.2V9h-4.8"/></svg><span id="ptrT" role="status"></span></div></div>
 <main>
 
 <section class="card" id="login" hidden>
@@ -621,7 +632,7 @@ function toast(msg){ msg=ja(msg); if(msg.charAt(0)==='✖'){ errShow(msg); retur
 function sue(t){ t=String(t==null?'':t); var m=t.match(/(?![ぁぃぅぇぉっゃゅょァィゥェォッャュョー・）」』】！？‼⁉\uFE0E\uFE0F])[^、。\s]{4,9}[）」』。]*$/); return m&&m.index?esc(t.slice(0,m.index))+'<span class="vph">'+esc(m[0])+'</span>':esc(t); }
 function errShow(msg){ el('errT').innerHTML=sue(msg); el('errb').hidden=false; errPlace(); if(msg.indexOf(EXPIRED)>=0) showLogin(); }
 function errClear(){ el('errb').hidden=true; errPlace(); }
-function errPlace(){ var b=el('bar'), e=el('errb'); e.style.bottom=b.hidden?'':(b.offsetHeight+8)+'px'; el('toast').style.bottom=e.hidden?'':(innerHeight-e.getBoundingClientRect().top+8)+'px'; }   // 下の「書き込む」の帯と重ねない
+function errPlace(){ var b=el('bar'), e=el('errb'); e.style.bottom=b.hidden?'':(b.offsetHeight+8)+'px'; el('toast').style.bottom=e.hidden?(b.hidden?'':(b.offsetHeight+8)+'px'):(innerHeight-e.getBoundingClientRect().top+8)+'px'; }   // 下の「書き込む」の帯と重ねない
 el('errX').onclick=errClear; window.addEventListener('resize',errPlace);
 document.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('#barBtn,#btnWrite,#btnUndo,#btnReload,#btnSponWrite,#btnSponReload,#btnNewSpon,[data-op=doreplace],#btnCmWrite,#btnCmReload,#btnLogin,#btnAgain,#vGo,#rGo,[data-rc],[data-sn],[data-sc],[data-vd],[data-vj],[data-pdel],#pbDel,#tst-del')) errClear(); },true);
 // 英語の記号のままの文を、日本語に直す
@@ -938,11 +949,13 @@ function nowProgIndex(d,now){
 // sig＝「変更あり」を決める時の形：保存した長さとの差が1秒未満なら、保存した長さのまま比べる（点検 K2-21・2026-12-30：触っていないのに、わけも出ずに「変更あり」になった）。書き込む時は、いつも実際の長さ
 function schedPayload(d,sig){return {airStart:d.airStart,airEnd:d.airEnd,cycle:(d.cycle||[]).map(function(p){var l=plen(p);if(sig&&p._stored>0&&Math.abs(p._stored-l)<1)l=p._stored;var o={ytId:ytIdFrom(p.ytId),title:p.title,cat:p.cat,sec:l,dur:l/60,expiresAt:p.expiresAt||null,telop:p.telop||''};if(p.vid)o.vid=p.vid;return o;})};}
 function schedSig(d){return JSON.stringify(schedPayload(d,true));}
+var DOC_SEQ={sched:0,cm:0,spon:0};   // 読み込みの回の番号。待つのをやめた回・前の回の返事が後から届いても、画面の直しを上書きしない（2027-01-01）
 function loadSchedule(){
+  var q=++DOC_SEQ.sched;
   el('schedStatus').className='status wait';el('schedStatus').textContent='読み込み中…';
   return fetch(DOCBASE+'broadcast/schedule?key='+encodeURIComponent(FIREBASE.apiKey),{cache:'no-store'})
   .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
-  .then(function(doc){
+  .then(function(doc){ if(q!==DOC_SEQ.sched) return;
     var d=fields(doc);
     sched={airStart:d.airStart,airEnd:d.airEnd,cycle:(d.cycle||[]).map(function(p){return {ytId:p.ytId||'',title:p.title||'',cat:p.cat||'',sec:plen(p),_stored:plen(p),expiresAt:p.expiresAt||null,telop:p.telop||'',vid:p.vid||'',_open:false};})};
     schedLoadedSig=schedSig(sched);
@@ -952,7 +965,7 @@ function loadSchedule(){
     el('schedInfo').textContent='更新 '+jst(doc.updateTime);
     LOADED_UT['broadcast/schedule']=doc.updateTime||''; if(UNDO_MARK){ UNDO_MARK=false; lsSet('kanri_sched_prev_ut',doc.updateTime||null); }
     renderSched(); pgDraw(); if(!el('vaultBox').hidden&&!VUP.busy) renderVault();   // 保管庫の一覧の札と「消す」を読み直した中身に合わせる（2026-12-20 検品）
-  }).catch(function(e){READ_NG['broadcast/schedule']=1;el('schedStatus').className='status bad';el('schedStatus').textContent='番組表が読めません：'+ja(e.message);});
+  }).catch(function(e){ if(q!==DOC_SEQ.sched) return; READ_NG['broadcast/schedule']=1;el('schedStatus').className='status bad';el('schedStatus').textContent='番組表が読めません：'+ja(e.message);});
 }
 function readSchedFromForm(){
   sched.airStart=el('airStart').value===''?NaN:+el('airStart').value;sched.airEnd=el('airEnd').value===''?NaN:+el('airEnd').value;
@@ -1573,7 +1586,7 @@ function vszClear(){ VSZ={d:null,err:'',busy:false,seq:VSZ.seq+1,t:0}; vszDraw()
 function vszLoad(){
   if(VSZ.busy&&Date.now()-VSZ.t<5000) return; if(!ID_TOKEN){ vszDraw(); return; }   // 5秒たっても返事が無ければ、押し直しで数え直す（「投稿」と同じ）
   var q=++VSZ.seq, s={video:0,post:0,priv:0,fx:null,at:''}; VSZ.busy=true; VSZ.t=Date.now(); VSZ.err=''; vszDraw();
-  (function step(at,n){
+  return (function step(at,n){
     return authFetch(VAPI+'/vault/size?at='+encodeURIComponent(at),{cache:'no-store'}).then(function(r){ return r.json().catch(function(){return {};}).then(function(x){ if(!r.ok) throw new Error(x.error||('HTTP '+r.status)); return x; }); })
     .then(function(x){ if(q!==VSZ.seq) return; if(!(x.box in s)||!(x.bytes>=0)||n>2000) throw new Error('返事の形が違います'); s[x.box]+=x.bytes; if(x.next) return step(x.next,n+1); s.fx=x.fx||null; s.at=new Date().toISOString(); return s; });
   })('0:',0).then(function(d){ if(q!==VSZ.seq) return; VSZ.d=d; VSZ.busy=false; vszDraw(); },function(e){ if(q!==VSZ.seq) return; VSZ.err=why(e); VSZ.busy=false; vszDraw(); });
@@ -1931,10 +1944,11 @@ function cmDelText(p){ var k=progKeyK(p); return cmSaved().filter(function(c){re
 // 付けた番組のうち、いまの番組表に無い物（番組表を読み終える前は、無いと決めない）
 function cmMiss(c){ return schedLoadedSig?(c.after||[]).filter(function(k){return !sched.cycle.some(function(p){return progKeyK(p)===k;});}):[]; }
 function loadCms(){
+  var q=++DOC_SEQ.cm;
   el('cmStatus').className='status wait';el('cmStatus').textContent='読み込み中…';
   return fetch(DOCBASE+'broadcast/cms?key='+encodeURIComponent(FIREBASE.apiKey),{cache:'no-store'})
   .then(function(r){ if(r.status===404){cmExists=false;return null;} if(!r.ok)throw new Error('HTTP '+r.status); return r.json(); })
-  .then(function(doc){
+  .then(function(doc){ if(q!==DOC_SEQ.cm) return;
     if(doc){ var d=fields(doc), gp=CMPLAN.gaps(d); cmExists=true; cmSt={v:d.v||0,gapPick:gp.pick,gapRun:gp.run,list:(d.list||[]).map(function(c){ var o=cmPayloadList([c])[0]; o._open=false; return o; })};
       el('cmInfo').textContent='版 '+cmSt.v+'　更新 '+jst(doc.updateTime); LOADED_UT['broadcast/cms']=doc.updateTime||''; }
     else{ LOADED_UT['broadcast/cms']='NONE'; cmSt={v:0,list:[],gapPick:CMPLAN.GAP_PICK,gapRun:CMPLAN.GAP_RUN}; el('cmInfo').textContent='まだ設定がありません'; }
@@ -1943,7 +1957,7 @@ function loadCms(){
     CM_SEC={}; cmSt.list.forEach(function(c){ CM_SEC[c.vid]=c.sec; }); cmLenSync();
     el('cmGapPick').value=cmSt.gapPick; el('cmGapRun').value=cmSt.gapRun;
     renderCms(); if(!el('vaultBox').hidden&&!VUP.busy) renderVault();   // 保管庫の一覧の札と「消す」を読み直した中身に合わせる（2026-12-20 検品）
-  }).catch(function(e){READ_NG['broadcast/cms']=1;el('cmStatus').className='status bad';el('cmStatus').textContent='設定が読めません：'+ja(e.message);});
+  }).catch(function(e){ if(q!==DOC_SEQ.cm) return; READ_NG['broadcast/cms']=1;el('cmStatus').className='status bad';el('cmStatus').textContent='設定が読めません：'+ja(e.message);});
 }
 function readCmFromForm(){
   var gp=el('cmGapPick'), gr=el('cmGapRun');
@@ -2102,6 +2116,7 @@ function activeSponsors(list,today){
   });
 }
 function loadSponsors(){
+  var q=++DOC_SEQ.spon;
   LOADSTAMP=Date.now();   // 読み直すたびに画像も取り直す
   el('sponStatus').className='status wait';el('sponStatus').textContent='読み込み中…';
   return fetch(DOCBASE+'broadcast/sponsors?key='+encodeURIComponent(FIREBASE.apiKey),{cache:'no-store'})
@@ -2110,7 +2125,7 @@ function loadSponsors(){
     if(!r.ok)throw new Error('HTTP '+r.status);
     return r.json();
   })
-  .then(function(doc){
+  .then(function(doc){ if(q!==DOC_SEQ.spon) return;
     if(doc){
       var d=fields(doc);sponExists=true;
       spon={v:d.v||0,updated:d.updated||'',interval:validInterval(d.interval)?d.interval:7,list:(d.list||[]).map(function(s){return {name:s.name||'',url:s.url||'',img:s.img||'',on:s.on!==false,from:s.from||'',to:s.to||'',_open:false};})};
@@ -2124,8 +2139,8 @@ function loadSponsors(){
     sponLoadedSig=sponExists?sponSig(spon):'';
     renderSpons();
     if(cmLoadedSig){ try{ readCmFromForm(); renderCms(); }catch(_){} }   // CMの「バナー」の選択肢を一覧に合わせる
-    loadExistingBanners().then(applySponsorPrefill);
-  }).catch(function(e){READ_NG['broadcast/sponsors']=1;el('sponStatus').className='status bad';el('sponStatus').textContent='一覧が読めません：'+ja(e.message);});
+    return loadExistingBanners().then(applySponsorPrefill);
+  }).catch(function(e){ if(q!==DOC_SEQ.spon) return; READ_NG['broadcast/sponsors']=1;el('sponStatus').className='status bad';el('sponStatus').textContent='一覧が読めません：'+ja(e.message);});
 }
 function readSponFromForm(){
   var iv=parseInt(el('sponInterval').value,10); spon.interval=isNaN(iv)?spon.interval:iv;
@@ -2696,7 +2711,7 @@ function pick(kind){
   var days=ranges[kind]();
   REPORT_FAIL=[]; var sq=++REP_SEQ;
   el('report').innerHTML=card('レ ポ ー ト','読み込み中…');
-  loadTitles().then(function(){return Promise.all([Promise.all(days.map(getDay)),getDevices()]);}).then(function(res){
+  return loadTitles().then(function(){return Promise.all([Promise.all(days.map(getDay)),getDevices()]);}).then(function(res){
     if(sq===REP_SEQ) render(kind,days,res[0],res[1]);
   }).catch(function(e){
     if(sq!==REP_SEQ) return;   // 待つ間にログアウトした・別の期間を押した
@@ -2954,13 +2969,94 @@ function pstLoad(){
   if(PST.busy&&Date.now()-PST.t0<5000) return;   // 続けて押した分は1回にまとめる。5秒たっても返事が無ければ、押し直しで読み直す
   var q=++PST.seq; PST.busy=true; PST.t0=Date.now(); PST.who=EMAIL; PST.err=false; el('pstMsg').hidden=true; el('pstInfo').textContent='読み込み中…'; pstRender();
   if(!PST.forms) el('pstList').innerHTML='<div class="pi note">読み込んでいます…</div>';
-  pstFetch().then(function(f){ if(q!==PST.seq) return; PST.busy=false; PST.forms=f; el('pstInfo').textContent='新しい順・'+jst(new Date().toISOString())+' 時点'; pstRender(); })
+  return pstFetch().then(function(f){ if(q!==PST.seq) return; PST.busy=false; PST.forms=f; el('pstInfo').textContent='新しい順・'+jst(new Date().toISOString())+' 時点'; pstRender(); })
   .catch(function(e){ if(q!==PST.seq) return; PST.busy=false;
     var au=e.message==='auth'; if(au){ pstClear(); pstRender(); }   // 管理者と確かめられない時は、前に読んだ中身も出さない
     if(!PST.forms) el('pstList').innerHTML='';
     el('pstInfo').textContent=PST.forms?'前に読んだ内容です':'読めませんでした';
     PST.err=true; el('pstMsg').textContent='✖ '+pstWhy(e); el('pstMsg').hidden=false; });
 }
+
+// ══════════════════════════════════════════════════════════════════════
+//  画面を下に引っ張って更新（2027-01-01 依頼者「アプリの画面を下に引っ張ったら、更新するようにしろ」）
+//  一番上で引っ張って離すと、①管理アプリそのものに新しい版があれば開き直す ②無ければ、中身だけを読み直す。
+//  ★まだ反映していない直しがある欄は、読み直さずに残す。書きかけ・送っている途中は、開き直さない
+// ══════════════════════════════════════════════════════════════════════
+var PTR={y:0,x:0,a:0,on:false,d:0,busy:false,t:0}, PTR_GO=64;   // PTR_GO：ここまで下がったら、離した時に更新する（印の場所の高さと同じ）
+var PAGE=[].map.call(document.querySelectorAll('script:not([src]),style'),function(x){return x.textContent;});   // いま動いている版の中身
+function pageNew(txt){ return PAGE.some(function(x){return x&&txt.indexOf(x)<0;}); }
+function ptrPull(dy){ return dy>0?240*(1-1/(dy*.6/240+1)):0; }   // 引くほど重くなる（240pxより下がらない）
+function ptrPut(d){   // 本文を d だけ下げ、印はタブの帯の裏から一緒に降ろす（64pxを超えたら、開いた場所の真ん中へ）
+  document.querySelector('main').style.transform='translateY('+d.toFixed(1)+'px)';
+  el('ptr').firstElementChild.style.transform='translateY('+((d<PTR_GO?d-PTR_GO:(d-PTR_GO)/2)+5).toFixed(1)+'px)';   // 5＝本文の上の余白10pxの半分
+}
+function ptrBack(on){ document.querySelector('main').classList.toggle('ptrBack',on); el('ptr').classList.toggle('ptrBack',on); }
+function ptrDraw(d,msg){   // 指についてくる動き
+  PTR.d=d; ptrPut(d); el('ptr').firstElementChild.style.visibility='visible';
+  el('ptr').querySelector('svg').style.transform='rotate('+(Math.min(1,d/PTR_GO)*270-270).toFixed(0)+'deg)';
+  if(el('ptrT').textContent!==msg) el('ptrT').textContent=msg;
+}
+function ptrMove(d,msg){   // 指を離した後の動き。0＝元に戻して片付ける
+  clearTimeout(PTR.t); ptrBack(true); document.querySelector('main').getBoundingClientRect(); ptrPut(d); if(msg) el('ptrT').textContent=msg;
+  PTR.t=setTimeout(function(){ ptrBack(false); if(d) return; var q=el('ptr').firstElementChild; document.querySelector('main').style.transform=q.style.transform=q.style.visibility=el('ptr').querySelector('svg').style.transform=''; el('ptr').classList.remove('load'); el('ptrT').textContent=''; PTR.d=0; },340);
+}
+// 書きかけの欄があるか（番組表・スポンサー・CMの一覧は unsaved が見る）
+// 自分で触った欄には印を付ける（日時は、開いた時から値が入っていることがあり、値だけでは見分けられない）
+['input','change'].forEach(function(n){ document.addEventListener(n,function(e){ e.target._ut=true; },true); });
+function ptrTyped(){ return [].some.call(document.querySelectorAll('main input,main select,main textarea'),function(x){
+  if(x.closest('#progs,#spons,#cms')||/^(em|keep|dpick|tst-lab|ntfSend|airStart|airEnd|sponInterval|cmGapPick|cmGapRun)$/.test(x.id)) return false;   // 放送時間・秒数・間隔・「通知する」は unsaved が見る
+  if(/^(text|url|password|file)$/.test(x.type)) return x.value!==x.defaultValue;
+  if(!x._ut) return false; if(/^(radio|checkbox)$/.test(x.type)) return x.checked!==x.defaultChecked;
+  return x.tagName==='SELECT'?x.selectedIndex!==Math.max(0,[].findIndex.call(x.options,function(o){return o.defaultSelected;})):x.value!==x.defaultValue; }); }
+function ptrCanReload(){ return !unsaved().length&&!Object.keys(WRITING).some(function(k){return WRITING[k];})&&!SPON_BUSY&&!Object.keys(pendingImg).length&&!VUP.busy&&!VUP.rep&&!VUP.rsv&&!PST.work&&!ptrTyped()&&(!ID_TOKEN||KEPT); }   // KEPT：「続ける」を外して入った時は、開き直すとログアウトになる
+function ptrPage(){   // 戻り値＝新しい版があるか。通信できない時は、そこで止める（画面の中身は前のまま残す）
+  var c=new AbortController(), tm=setTimeout(function(){c.abort();},8000);
+  return fetch(location.pathname,{cache:'no-store',signal:c.signal}).then(function(r){ return r.ok?r.text():''; }).then(function(x){ clearTimeout(tm); return /id="tabs"[\s\S]*<\/html>\s*$/.test(x)&&pageNew(x); },function(){ clearTimeout(tm); throw new Error('net'); });
+}
+function ptrData(){   // 戻り値＝読めなかった物があるか
+  var P='broadcast/', keep={}; try{ readSchedFromForm(); }catch(_){} lenRetry();
+  unsaved().forEach(function(x){ keep[x[0]]=1; }); ['sched','spon','cm'].forEach(function(k){ if(WRITING[k]) keep[k]=1; });
+  if(!WRITING.sched&&!swapEdited()) delete keep.sched; if(SPON_BUSY) keep.spon=1;   // 動画の長さを読み直しただけの違いは、直しに数えない
+  READ_NG={}; VAULT.err=''; RSV.err='';
+  var A=[keep.sched?0:loadSchedule(),loadVault(),loadRsv(),loadVaultJobs(),keep.cm?0:loadCms(),keep.spon?0:loadSponsors()];
+  if(ID_TOKEN){ if(curTab==='rep') A.push(pick((document.querySelector('button.rg.on')||{getAttribute:function(){return 'today';}}).getAttribute('data-range'))); if(curTab==='tst') A.push(tstLoad()); if(curTab==='post') A.push(pstLoad()); if(curTab==='acct') A.push(vszLoad()); }
+  return Promise.all(A).then(function(){ var k=Object.keys(keep).length;
+    return {keep:k, ng:!!(Object.keys(READ_NG).length||VAULT.err||RSV.err||VUP.jerr||curTab==='post'&&PST.err||curTab==='acct'&&VSZ.err||curTab==='tst'&&/^読めませんでした/.test(el('tst-out').textContent)||curTab==='rep'&&/読み取れませんでした/.test(el('report').textContent))}; });
+}
+function ptrStop(){   // 待つのをやめた時：後から届く返事を捨て、「読み込み中…」のままの札を今の中身に戻す
+  Object.keys(DOC_SEQ).forEach(function(k){ DOC_SEQ[k]++; });
+  [['broadcast/schedule','schedStatus',checkSched],['broadcast/cms','cmStatus',checkCm],['broadcast/sponsors','sponStatus',checkSpon]].forEach(function(x){
+    if(LOADED_UT[x[0]]){ x[2](); return; } READ_NG[x[0]]=1; el(x[1]).className='status bad'; el(x[1]).textContent='✖ 読めませんでした。「読み直す」を押してください'; });
+}
+function ptrSay(m){ toast(m.replace(/\|/g,'')); (m.charAt(0)==='✖'?el('errT'):el('toast')).innerHTML=ph(m); errPlace(); }   // ｜の所でだけ折る
+function ptrGo(){
+  var m=document.querySelector('main'), t0=Date.now(), slow, dead=false; PTR.busy=true; errClear(); m.classList.add('ptrLoad');
+  if(document.activeElement&&m.contains(document.activeElement)) document.activeElement.blur();   // 読み直している間に、キーボードで打ち続けないように
+  el('ptr').querySelector('svg').style.transform=''; el('ptr').classList.add('load'); ptrMove(PTR_GO,'更新しています…');
+  var never=function(){ return new Promise(function(){}); };
+  var work=ptrPage().then(function(nw){ if(dead) return never();
+    if(nw&&ptrCanReload()){ clearTimeout(slow); try{ sessionStorage.setItem('kanri_ptr','1'); }catch(_){} location.reload(); return never(); }
+    return (AUTH_NET?restoreLogin():Promise.resolve()).then(function(){ return dead?never():ptrData(); }).then(function(x){ return x.ng?'✖ 読み直せなかった|所があります。|少し待って、|もう一度|引っ張ってください':nw?'✔ 更新しました。|新しい版があるので、|後で開き直してください':x.keep?'✔ 更新しました。|反映していない直しは|残しています':'✔ 更新しました'; });
+  }).catch(function(e){ return e&&e.message==='net'?'✖ 通信できません。|電波を確かめて、|もう一度|引っ張ってください':'✖ 更新できませんでした。|もう一度|引っ張ってください'; });
+  return Promise.race([work,new Promise(function(ok){ slow=setTimeout(function(){ dead=true; ptrStop(); ok('✖ 返事が遅いので、|待つのをやめました。|電波を確かめて、|もう一度|引っ張ってください'); },20000); })]).then(function(msg){
+    clearTimeout(slow); setTimeout(function(){ PTR.busy=false; m.classList.remove('ptrLoad'); ptrMove(0); ptrSay(msg); },Math.max(0,600-(Date.now()-t0)));   // 速すぎると、更新したのかが分からない
+  });
+}
+document.addEventListener('touchstart',function(e){
+  PTR.a=0; if(PTR.on){ PTR.on=false; ptrMove(0); return; }   // 2本目の指が触れたらやめる
+  if(PTR.busy||e.touches.length>1||window.scrollY>0||(window.visualViewport&&visualViewport.scale>1.02)||!e.target.closest||e.target.closest('video,iframe,input[type=range]')) return;
+  PTR.a=e.target.closest('#tabs,.tbl,pre')?1:2; PTR.y=e.touches[0].clientY; PTR.x=e.touches[0].clientX;   // 1＝横に滑らせる所
+},{passive:true});
+document.addEventListener('touchmove',function(e){
+  if(!PTR.a) return; var dy=e.touches[0].clientY-PTR.y, dx=Math.abs(e.touches[0].clientX-PTR.x);
+  if(!PTR.on){
+    if(!dy&&!dx) return;
+    if(dy<=0||dx>dy*PTR.a||window.scrollY>0||!e.cancelable){ PTR.a=0; return; }
+    PTR.on=true; PTR.y=e.touches[0].clientY; dy=0; clearTimeout(PTR.t); ptrBack(false); el('ptr').classList.remove('load');
+  }
+  e.preventDefault(); var d=ptrPull(dy); ptrDraw(d,d>=PTR_GO?'指を離すと更新':'引っ張ると更新');
+},{passive:false});
+['touchend','touchcancel'].forEach(function(n){ document.addEventListener(n,function(){ PTR.a=0; if(!PTR.on) return; PTR.on=false; if(n==='touchend'&&PTR.d>=PTR_GO) ptrGo(); else ptrMove(0); }); });
 
 // ══════════════════════════════════════════════════════════════════════
 //  自己検査（?selftest=1）：形の検査・順番・期間・IDの取り出しを、わざと壊した入力で確かめる
@@ -3200,6 +3296,9 @@ function selfTest(){
   var _rq=RSV; rsvTake({now:1e12,seen:1e12-3e5-1,list:[{made:1}]}); var _l1=RSV.late; rsvTake({now:1e12,seen:1e12-1e5,list:[{made:1}]}); var _l2=RSV.late; rsvTake({now:1e12,list:[{made:1}]}); var _l3=RSV.late; rsvTake({now:1e12,seen:1,list:[{made:1e12-1000}]}); var _l4=RSV.late; RSV=_rq;
   t('予約：見回りが5分以上止まった時だけ知らせる（時刻が無い・予約してすぐは出さない）',_l1>0&&_l2===0&&_l3===0&&_l4===0);
   t('予約のお知らせ：台数・届かなかった台数・わけを出す。無ければ何も出さない',rsvPushHtml({})===''&&rsvPushHtml({sent:12,failed:3}).indexOf('届かなかった 3台')>0&&rsvPushHtml({sent:5,failed:0}).indexOf('届かなかった')<0&&rsvPushHtml({pushErr:'<b>'}).indexOf('<b>')<0);
+  t('引っ張って更新：引くほど重くなり、240pxより下がらない・上へは動かない',ptrPull(-5)===0&&ptrPull(60)>ptrPull(30)&&ptrPull(60)<60&&ptrPull(9999)<240);
+  t('引っ張って更新：同じ版では開き直さず、中身が変わった版は見つける',(function(){var x='a'+PAGE.join('\n')+'b';return PAGE.length>1&&!pageNew(x)&&pageNew(x.replace('function ptrGo','function ptrG0'));})());
+  t('引っ張って更新：何も触っていなければ、書きかけと数えない',!ptrTyped());
   el('selftest').hidden=false;el('selftestOut').textContent=out.join('\n')+'\n\n'+(ng?('★ 不合格 '+ng+' 件'):'◯ 自己検査：全部合格（'+out.length+'項目）');
   return ng===0;
 }
@@ -3211,10 +3310,11 @@ function selfTest(){
   el('dpick').value=dayStr(new Date());
   showTab(lsGet('kanri_tab')||'sched');
   if(ghToken()){el('ghStat').textContent='✔ 鍵はこの端末に保存済み（「つながるか試す」で確認できます）';el('ghSub').textContent='保存済み ✔ ▾';}
-  loadSchedule().then(function(){ if(cmLoadedSig) renderCms(); return loadSponsors(); }); loadVault(); loadCms();
+  loadSchedule().then(function(){ if(cmLoadedSig) renderCms(); if(!DOC_SEQ.spon) return loadSponsors(); }); loadVault(); loadCms();
   if(a&&a.r){REFRESH=a.r;EMAIL=a.e||'';KEPT=true;restoreLogin();}
   else setWho();
   if(/[?&]selftest=1/.test(location.search))selfTest();
+  try{ if(sessionStorage.getItem('kanri_ptr')){ sessionStorage.removeItem('kanri_ptr'); toast('✔ 更新しました'); } }catch(_){}   // 引っ張って更新で、新しい版に開き直した後
   // 放送中の印を30秒ごとに更新（入力中は触らない）
   setInterval(function(){if(curTab==='sched'&&sched.cycle.length&&!(document.activeElement&&document.activeElement.matches('input,select'))){var now=nowProgIndex(sched);var cur=-1;document.querySelectorAll('#progs .prog').forEach(function(r,i){if(r.classList.contains('now'))cur=i;});if(cur!==now){readSchedFromForm();renderSched();}}},30000);
 })();
