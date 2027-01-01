@@ -5,7 +5,7 @@
 <!-- ★この頁が読み込み・送信してよい相手の一覧（安全の点検 K2-26・2026-12-30）。ここに無い相手へは、ブラウザが通信を止める＝命令を差し込まれても、鍵やログインの控えを外へ送れない。
      新しい相手（住所）を使う時は、必ずここにも足す。頁の中の命令と onerror を使っているので 'unsafe-inline' は外せない -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://www.youtube.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; media-src blob:; img-src 'self' data: blob: https://shisochan.net https://video.shisochan.net https://vault.shisochan.net https://i.ytimg.com; connect-src 'self' https://shisochan.net https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://video.shisochan.net https://vault.shisochan.net https://api.github.com; frame-src https://www.youtube.com; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#1e3a28">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1e3a28">
@@ -15,7 +15,8 @@
 <link rel="apple-touch-icon" href="icon-kanri-180.png">
 <title>しそチャンNET 管理</title>
 <script>/* 他のサイトの枠の中に入れられたら、中身を出さない（ボタンを押させる罠を防ぐ。GitHub Pagesでは見出しで止められないため） */
-if(window.top!==window.self){document.documentElement.style.display='none';try{window.top.location.replace(window.self.location.href);}catch(_){}}</script>
+if(window.top!==window.self){document.documentElement.style.display='none';try{window.top.location.replace(window.self.location.href);}catch(_){}}
+if(navigator.standalone)document.documentElement.classList.add('hm');   /* iPhone のホーム画面から開いた印（下の横棒の分を空ける --sab に使う） */</script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap');
 /* ── アプリ本体（index.html）と同じ色・書体。管理アプリだけの色は作らない ── */
@@ -29,7 +30,19 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 body{font-family:'Zen Kaku Gothic New','Noto Sans JP',sans-serif;background:var(--off);color:var(--text);font-size:14px;line-height:1.5;min-height:100vh;}
 button,input,select{font-family:inherit;}
 /* ── 上の帯（本体のヘッダーと同じ深緑×金） ── */
-.top{background:var(--forest);color:#fff;height:calc(48px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 14px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap;position:relative;z-index:6;}
+/* iPhone のホーム画面版で、時計の下の帯がぼやけないための形（2027-01-02 iOS 27.2 で実測）。次の3つは組。1つでも外すと壊れる
+   ① 頭の viewport に viewport-fit=cover を付けない（付けると、下の②があってもぼやける）。この時 env(safe-area-inset-*) は上も下も 0 になり、頁は時計の下から始まる
+   ② 一番上に、動かない深緑の細い箱 .clk を常に置く。iPhone は上の端から4px下にある sticky の箱の色で時計の所を塗る。.top や .tabs に任せると、送って戻した時にタブの色が残って2色に割れる
+   ③ 下の横棒の分は --sab で自分で空ける（ホームボタンの無い iPhone は34px・横向きは21px、iPad は20px）。ホーム画面版かどうかは CSS の display-mode では分からなかったので、頭の命令が html に付ける印 hm で見る */
+:root{--clk:0px;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);}   /* --sat は今の iPhone では 0。0 にならない iOS でも題名が時計に重ならないように足してある */
+@supports (-webkit-touch-callout:none){   /* iPhone・iPad だけ */
+  :root{--clk:6px;}
+  @media (min-device-height:780px){html.hm{--sab:34px;}}
+  @media (min-device-height:780px) and (orientation:landscape){html.hm{--sab:21px;}}
+  @media (min-device-width:740px){html.hm{--sab:20px;}}
+}
+.clk{position:sticky;top:0;height:max(var(--clk),var(--sat));margin-bottom:calc(0px - max(var(--clk),var(--sat)));background:var(--forest);z-index:7;}
+.top{background:var(--forest);color:#fff;height:calc(48px + var(--sat));padding:var(--sat) 14px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap;position:relative;z-index:6;}
 .brand{font-weight:900;font-size:18px;letter-spacing:1px;white-space:nowrap;display:flex;align-items:center;gap:8px;}
 .brand em{color:var(--gold2);font-style:normal;}
 .brand .kanri{font-size:11px;font-weight:700;color:var(--gold2);border:1px solid var(--gold);border-radius:20px;padding:1px 8px;letter-spacing:2px;}
@@ -38,14 +51,14 @@ button,input,select{font-family:inherit;}
 .who button{padding:4px 10px;font-size:12px;background:transparent;color:var(--green4);border:1px solid var(--green3);border-radius:6px;min-height:28px;white-space:nowrap;flex-shrink:0;}
 .who button.in{background:var(--gold);color:#1e2a22;border-color:var(--gold);font-weight:700;}
 /* ── タブ（本体の見出し帯と同じ色。選択中は金の下線） ── */
-/* 時計の分のすき間は、上の帯の裏に隠しておく（ホーム画面から開いて下へ動かした時に、札が時計の下に入らない。点検 K2-24・2026-12-30） */
-.tabs{display:flex;background:var(--band);position:sticky;top:0;z-index:5;box-shadow:0 1px 0 rgba(0,0,0,.15);margin-top:calc(0px - env(safe-area-inset-top));padding-top:env(safe-area-inset-top);}
+/* 下へ送った時は .clk のすぐ下で止まる（札が時計の下に入らない。点検 K2-24・2026-12-30） */
+.tabs{display:flex;background:var(--band);position:sticky;top:max(var(--clk),var(--sat));z-index:5;box-shadow:0 1px 0 rgba(0,0,0,.15);}
 .tabs button{flex:1;padding:0 4px;height:48px;background:transparent;color:#d9e8dd;border:0;border-bottom:4px solid transparent;font-size:16px;font-weight:700;letter-spacing:1px;cursor:pointer;}
 .tabs button.mi::after{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gold2);margin:0 -11px 0 4px;vertical-align:7px;}   /* まだ反映していない直しがある札（点検 K2-10・2026-12-30） */
 .tabs button.on{color:#fff;border-bottom-color:var(--gold2);background:rgba(255,255,255,.06);}
-main{max-width:960px;margin:0 auto;padding:10px 10px calc(84px + env(safe-area-inset-bottom));}
+main{max-width:960px;margin:0 auto;padding:10px 10px calc(84px + var(--sab));}
 /* ── 画面下に固定する「書き込む」の帯。変更がある時だけ出る（9本の下まで探しに行かない） ── */
-#bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--forest);color:#fff;padding:8px 12px calc(8px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;box-shadow:0 -2px 8px rgba(0,0,0,.18);}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--forest);color:#fff;padding:8px 12px calc(8px + var(--sab));display:flex;align-items:center;gap:10px;box-shadow:0 -2px 8px rgba(0,0,0,.18);}
 #bar[hidden]{display:none;}
 #bar .t{flex:1;min-width:0;font-size:13px;line-height:1.35;}
 #bar .t b{color:var(--gold2);}
@@ -330,10 +343,11 @@ button.rg.on{background:var(--gold);color:#1e2a22;border-color:var(--gold);}
 .pi dl{display:grid;grid-template-columns:fit-content(40%) 1fr;gap:3px 12px;margin-top:9px;font-size:13px;line-height:1.5;}
 .pi dt{min-width:64px;color:var(--text2);font-size:12px;line-height:1.65;overflow-wrap:anywhere;}
 .pi dd{overflow-wrap:anywhere;}
-#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--forest);color:#fff;padding:9px 14px;border-radius:6px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;width:max-content;max-width:92vw;z-index:20;}
+#toast{position:fixed;left:50%;bottom:calc(20px + var(--sab));transform:translateX(-50%);background:var(--forest);color:#fff;padding:9px 14px;border-radius:6px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;width:max-content;max-width:92vw;z-index:20;}
 #toast.show{opacity:1;}
 /* ── 画面を下に引っ張って更新（2027-01-01）。タブの帯のすぐ下に場所が開き、印と言葉が出る ── */
 html{overscroll-behavior-y:contain;}   /* ブラウザが持っている「引っ張って再読み込み」を止める（書きかけの直しごと消えるため） */
+@supports (-webkit-touch-callout:none){html{overscroll-behavior-y:none;}}   /* iPhone：勢いよく一番上へ戻した反動で、時計と帯の間に白いすき間が出るのを止める。裏の色を変えても直らない（iPhone は body の色を使う・2027-01-02 実測） */
 #ptr{position:relative;height:0;}
 #ptr .in{position:absolute;left:0;right:0;top:0;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;visibility:hidden;color:var(--green);font-size:12px;font-weight:700;line-height:1.4;}
 #ptr svg{display:block;width:26px;height:26px;}
@@ -343,7 +357,7 @@ main.ptrBack,.ptrBack>.in{transition:transform .32s cubic-bezier(.2,.8,.2,1);}
 main.ptrLoad{pointer-events:none;}   /* 読み直している間に直し始めると、後から届いた中身で消えるため */
 @media (prefers-reduced-motion:reduce){main.ptrBack,.ptrBack>.in{transition:none;}#ptr.load svg{animation-duration:2.4s;}}
 /* 失敗の知らせ：閉じるまで消えない（点検 K2-08・2026-12-30） */
-#errb{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:21;display:flex;align-items:center;gap:10px;width:max-content;max-width:min(94vw,640px);background:#fdf0f0;color:var(--red);border:1px solid #e6b8b8;border-radius:6px;padding:9px 10px 9px 14px;font-size:14px;font-weight:700;line-height:1.5;box-shadow:0 2px 10px rgba(0,0,0,.22);}
+#errb{position:fixed;left:50%;bottom:calc(12px + var(--sab));transform:translateX(-50%);z-index:21;display:flex;align-items:center;gap:10px;width:max-content;max-width:min(94vw,640px);background:#fdf0f0;color:var(--red);border:1px solid #e6b8b8;border-radius:6px;padding:9px 10px 9px 14px;font-size:14px;font-weight:700;line-height:1.5;box-shadow:0 2px 10px rgba(0,0,0,.22);}
 #errb[hidden]{display:none;}
 #errb .t{min-width:0;overflow-wrap:anywhere;}
 #errb button{flex:none;white-space:nowrap;}
@@ -378,6 +392,7 @@ details summary{cursor:pointer;}
 </style>
 </head>
 <body>
+<div class="clk" aria-hidden="true"></div>
 <header class="top">
   <div class="brand">しそチャン<em>NET</em><span class="kanri">管理</span></div>
   <div class="who" id="who">未ログイン</div>
